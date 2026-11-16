@@ -214,6 +214,40 @@
             text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
         }
 
+        /* invisible notehead sized box so the number centers on the note */
+        .fingering {
+            position: absolute;
+            left: 120px;
+            height: 20%;
+            transform: translate(0, -47%);
+            pointer-events: none;
+
+            .fingering_spacer {
+                height: 100%;
+                visibility: hidden;
+            }
+
+            .finger_above, .finger_below {
+                position: absolute;
+                left: 50%;
+                transform: translateX(-50%);
+                font-size: 15px;
+                font-weight: bold;
+                line-height: 1;
+                color: #333;
+            }
+
+            .finger_above {
+                bottom: 100%;
+                margin-bottom: 6px;
+            }
+
+            .finger_below {
+                top: 100%;
+                margin-top: 6px;
+            }
+        }
+
         .accidental {
             height: 100%;
             position: absolute;

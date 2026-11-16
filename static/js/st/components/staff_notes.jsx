@@ -58,6 +58,7 @@ export default class StaffNotes extends React.Component {
       />
 
       {this.renderAnnotations()}
+      {this.renderFingering(keySignatureWidth)}
     </div>
   }
 
@@ -178,6 +179,44 @@ export default class StaffNotes extends React.Component {
 
   setOffset(amount) {
     this.refs.notes.style.transform = `translate3d(${amount}px, 0, 0)`;
+  }
+
+  // finger numbers attached to individual notes, right hand above the note
+  // and left hand below
+  renderFingering(offsetLeft) {
+    let out = []
+
+    this.props.notes.forEach((column, idx) => {
+      if (!column.fingering) {
+        return
+      }
+
+      for (let {note, finger, hand} of column.fingering) {
+        if (this.props.filterPitch && !this.props.filterPitch(parseNote(note))) {
+          continue
+        }
+
+        let row = noteStaffOffset(this.props.keySignature.enharmonic(note))
+        let fromTop = this.props.upperRow - row
+
+        let style = {
+          top: `${Math.floor(fromTop * 25/2)}%`,
+          left: `${offsetLeft + idx * this.props.noteWidth}px`,
+        }
+
+        out.push(<div
+          key={`fingering-${idx}-${hand}`}
+          style={style}
+          className={styles.fingering}>
+          <img className={styles.fingering_spacer} src="/static/svg/noteheads.s0.svg" />
+          <span className={hand == "left" ? styles.finger_below : styles.finger_above}>
+            {finger}
+          </span>
+        </div>)
+      }
+    })
+
+    return out
   }
 
   renderAnnotations() {

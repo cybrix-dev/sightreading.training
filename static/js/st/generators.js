@@ -3,6 +3,7 @@ import {parseNote, noteName, MajorScale, Chord} from "st/music"
 import MersenneTwister from "mersennetwister"
 
 import {shuffled} from "st/util"
+import {scaleFingering, arpeggioFingering} from "st/fingering"
 
 // takes generator object from data
 export function generatorDefaultSettings(generator, staff) {
@@ -611,6 +612,134 @@ export class PositionGenerator extends Generator {
     }
 
     return out
+  }
+}
+
+// plays a scale (or arpeggio of the tonic triad) up and down over a number
+// of octaves. The right hand starts on the tonic closest to middle C (C5),
+// the left hand an octave below that
+//
+// opts:
+//   octaves: number of octaves to ascend before turning around
+//   arpeggio: only play notes of the tonic triad
+//   inversion: 0 = root position, 1 = first, 2 = second (arpeggio only)
+//   hand: "right", "left", or "both" (both plays the hands an octave apart)
+//   startOctaveOffset: shift the starting note by this many octaves
+export class ScaleGenerator extends Generator {
+  static INVERSIONS = ["root position", "1st inversion", "2nd inversion"]
+  static HANDS = ["right", "left", "both"]
+
+  // octave offset of each hand relative to the right hand
+  static HAND_OFFSETS = {
+    left: -1,
+    right: 0,
+  }
+
+  constructor(scale, opts={}) {
+    super(opts)
+    this.scale = scale
+    this.octaves = opts.octaves || 1
+    this.arpeggio = !!opts.arpeggio
+    this.inversion = this.arpeggio ? (opts.inversion || 0) : 0
+    this.hand = opts.hand || "right"
+    this.startOctaveOffset = opts.startOctaveOffset || 0
+
+    // ordered low to high so each column is sorted by pitch
+    let hands = this.hand == "both" ? ["left", "right"] : [this.hand]
+
+    this.hands = hands
+    this.sequences = []
+    this.fingerings = []
+
+    for (let hand of hands) {
+      let offset = ScaleGenerator.HAND_OFFSETS[hand]
+      if (offset == null) {
+        throw new Error(`ScaleGenerator: invalid hand ${hand}`)
+      }
+
+      let up = this.ascendingNotes(this.startOctaveOffset + offset)
+      let upFingers = this.arpeggio ?
+        arpeggioFingering(up, hand) : scaleFingering(this.scale, up, hand)
+
+      this.sequences.push(this.upAndDown(up))
+      this.fingerings.push(this.upAndDown(upFingers))
+    }
+
+    this.position = 0
+  }
+
+  // pitch of the tonic closest to middle C, preferring the lower one on a tie
+  tonicPitch(octaveOffset=0) {
+    let middleC = parseNote("C5")
+    let pitch = parseNote(`${this.scale.root}5`)
+
+    while (pitch - middleC >= 6) {
+      pitch -= 12
+    }
+
+    while (middleC - pitch > 6) {
+      pitch += 12
+    }
+
+    return pitch + octaveOffset * 12
+  }
+
+  // all notes available to the exercise, spelled for the scale's key
+  availableNotes() {
+    let notes = this.scale.getFullRange()
+
+    if (this.arpeggio) {
+      let chord = new Chord(this.scale.root, this.scale.buildChordSteps(1, 2))
+      notes = notes.filter(n => chord.containsNote(n))
+    }
+
+    return notes
+  }
+
+  // the notes going up from the starting note, octaves * notes per octave + 1
+  ascendingNotes(octaveOffset=0) {
+    let notes = this.availableNotes()
+    let tonic = this.tonicPitch(octaveOffset)
+
+    let tonicIdx = notes.findIndex(n => parseNote(n) == tonic)
+    if (tonicIdx == -1) {
+      throw new Error(`ScaleGenerator: could not find tonic ${noteName(tonic)}`)
+    }
+
+    // inversions start on a later chord tone above the tonic
+    let start = tonicIdx + this.inversion
+    let notesPerOctave = this.arpeggio ? 3 : this.scale.steps.length
+    let end = start + notesPerOctave * this.octaves
+
+    return notes.slice(start, end + 1)
+  }
+
+  // one full cycle: up and back down, without repeating the starting note
+  // (the next cycle begins with it). Works for notes or their fingers
+  upAndDown(up) {
+    return up.concat(up.slice(1, -1).reverse())
+  }
+
+  nextNote() {
+    let idx = this.position % this.sequences[0].length
+    this.position += 1
+    return this.columnAt(idx)
+  }
+
+  // every column in the repeating cycle, lets the staff size itself up front
+  allColumns() {
+    return this.sequences[0].map((_, idx) => this.columnAt(idx))
+  }
+
+  columnAt(idx) {
+    let column = this.sequences.map(sequence => sequence[idx])
+    column.fingering = this.hands.map((hand, h) => ({
+      hand,
+      note: this.sequences[h][idx],
+      finger: this.fingerings[h][idx],
+    }))
+
+    return column
   }
 }
 

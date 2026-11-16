@@ -477,12 +477,41 @@ export default class SightReadingPage extends React.Component {
       let newGenerator = GENERATORS.find(g => staff.mode == g.mode)
       update.currentGenerator = newGenerator
       update.currentGeneratorSettings = {}
+    } else if (this.state.currentGenerator.settingsForStaff) {
+      // let the generator adjust settings that don't fit the new staff
+      let settings = this.state.currentGenerator.settingsForStaff(
+        staff,
+        this.state.currentGeneratorSettings
+      )
+
+      if (settings != this.state.currentGeneratorSettings) {
+        update.currentGeneratorSettings = settings
+      }
     }
 
     // The state change will trigger a call to this.refreshNoteList via
     // componentDidUpdate
     this.setState(update, callback)
     return update
+  }
+
+  setGenerator(generator, settings) {
+    let update = {
+      currentGenerator: generator,
+      currentGeneratorSettings: settings,
+    }
+
+    // some settings only work on a particular staff (eg. both hands needs grand)
+    let staffName = generator.requiredStaff && generator.requiredStaff(settings)
+    if (staffName && staffName != this.state.currentStaff.name) {
+      let staff = STAVES.find(s => s.name == staffName)
+      if (staff) {
+        update.currentStaff = staff
+        update.notes = null
+      }
+    }
+
+    this.setState(update)
   }
 
   // this is how slider offset is set
@@ -581,10 +610,7 @@ export default class SightReadingPage extends React.Component {
         currentStaff={this.state.currentStaff}
         currentKey={this.state.keySignature}
 
-        setGenerator={this._setGenerator ||= (g, settings) => this.setState({
-          currentGenerator: g,
-          currentGeneratorSettings: settings,
-        })}
+        setGenerator={this._setGenerator ||= this.setGenerator.bind(this)}
 
         setKeySignature={this._setKeySignature ||= this.setKeySignature.bind(this)}
         setStaff={this._setStaff ||= this.setStaff.bind(this)}
