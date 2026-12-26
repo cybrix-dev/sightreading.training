@@ -618,12 +618,7 @@ export class IntervalGenerator extends Generator {
   constructor(notes, opts) {
     super(opts)
     this.notes = notes
-    console.log(notes)
-
-    let seed = new Date().getTime()
-    seed = 1509875466444
-    console.log("interval with seed", seed)
-    this.generator = new MersenneTwister(seed)
+    this.generator = new MersenneTwister()
     this.opts = opts
   }
 
@@ -641,9 +636,17 @@ export class IntervalGenerator extends Generator {
       return "C5"
     }
 
-    if (this.currentNote != null) {
-      let intervalArray = Object.keys(intervals).map(i => +i - 1)
-      let interval = intervalArray[this.generator.int() % intervalArray.length]
+    let intervalArray = Object.keys(intervals).map(i => +i - 1)
+
+    // the intervals that can be played from a note without leaving the range
+    let usableIntervals = idx => intervalArray.filter(i =>
+      idx - i >= 0 || idx + i < this.notes.length
+    )
+
+    let available = this.currentNote != null ? usableIntervals(this.currentNote) : []
+
+    if (available.length) {
+      let interval = available[this.generator.int() % available.length]
       let sign = this.generator.int() % 2 == 0 ? -1 : 1
       let nextNote = this.currentNote + sign * interval
 
@@ -653,7 +656,16 @@ export class IntervalGenerator extends Generator {
 
       this.currentNote = this.currentNote + sign * interval
     } else {
-      this.currentNote = this.generator.int() % this.notes.length
+      // start on a note that has a usable interval. From there on there always
+      // is one, since it's possible to go back. If the range is too small for
+      // all of the intervals then any note will do
+      let all = [...this.notes.keys()]
+      let starts = all.filter(idx => usableIntervals(idx).length)
+      if (!starts.length) {
+        starts = all
+      }
+
+      this.currentNote = starts[this.generator.int() % starts.length]
     }
 
     return this.notes[this.currentNote]
