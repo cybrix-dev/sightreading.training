@@ -8,6 +8,7 @@ import styles from "st/components/staff.module.css"
 export default class LedgerLines extends React.PureComponent {
   static propTypes = {
     notes: types.array.isRequired,
+    keySignature: types.object,
     upperRow: types.number,
     lowerRow: types.number,
     pixelsPerBeat: types.number,
@@ -36,7 +37,9 @@ export default class LedgerLines extends React.PureComponent {
   renderLedgerLinesForNote(note, idx) {
     const props = this.props
 
-    let offset = noteStaffOffset(note.note)
+    // use the same spelling as the drawn note, eg. A#4 is drawn as Bb4 in flat keys
+    let noteName = props.keySignature ? props.keySignature.enharmonic(note.note) : note.note
+    let offset = noteStaffOffset(noteName)
     let outside = offset > props.upperRow || offset < props.lowerRow
     if (!outside) {
       return

@@ -3,6 +3,8 @@ name: "test"
 on: [push, pull_request]
 jobs:
   docker:
+    # full backend build, only meant for the original repo. This fork uses specs.yml
+    if: github.repository == 'leafo/sightreading.training'
     runs-on: ubuntu-latest
 
     steps:
