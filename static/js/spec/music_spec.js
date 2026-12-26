@@ -634,6 +634,31 @@ describe("key signature", function() {
       "Eb4", "F4", "G4", "Ab4", "Bb4", "C5", "D5", "Eb5"
     ])
   })
+
+  it("writes B as Cb in Gb only", function() {
+    let gFlat = new KeySignature(-6)
+    expect(["B5", "A#5", "Cb6", "F5"].map(n => gFlat.enharmonic(n))).toEqual([
+      "Cb6", "Bb5", "Cb6", "F5"
+    ])
+    expect(gFlat.accidentalsForNote("Cb6")).toBe(null)
+
+    for (let key of KeySignature.allKeySignatures()) {
+      if (key.count != -6) {
+        expect(key.enharmonic("B5")).toBe("B5")
+      }
+    }
+  })
+
+  it("spells the fourth degree of Gb as Cb without changing its pitch", function() {
+    let scale = new MajorScale(new KeySignature(-6))
+    expect(scale.degreeToName(4)).toBe("Cb")
+    expect(scale.getLooseRange("B4", "B5").map(parseNote)).toEqual([
+      59, 61, 63, 65, 66, 68, 70, 71
+    ])
+    expect(scale.allChords(3).map(c => c.toString())).toEqual([
+      "Gb", "Abm", "Bbm", "Cb", "Db", "Ebm", "Fdim"
+    ])
+  })
 })
 
 

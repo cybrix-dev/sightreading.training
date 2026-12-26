@@ -58,6 +58,12 @@ export function noteName(pitch, sharpen=true) {
   return `${name}${octave}`;
 }
 
+// B and Cb are the same key on the piano, but Cb counts as part of the octave
+// above: B5 -> Cb6. Any other note is returned unchanged
+function respellBAsCb(note) {
+  let match = note.match(/^B(\d+)$/)
+  return match ? `Cb${+match[1] + 1}` : note
+}
 
 function parseNoteAccidentals(note) {
   let [, letter, accidental] = note.match(/^([A-G])(#|b)?/);
@@ -227,6 +233,11 @@ export class KeySignature {
     if (this.isFlat()) {
       if (note.indexOf("#") != -1) {
         return noteName(parseNote(note), false)
+      }
+
+      // the sixth flat is Cb
+      if (this.count <= -6) {
+        return respellBAsCb(note)
       }
     }
 
@@ -426,7 +437,8 @@ export class Scale {
 
     for (let i = 0; i < count + offset; i++) {
       if (i >= offset) {
-        range.push(noteName(current, this.chromatic || !isFlat))
+        let note = noteName(current, this.chromatic || !isFlat)
+        range.push(this.hasCb ? respellBAsCb(note) : note)
       }
 
       current += this.steps[k++ % this.steps.length]
@@ -578,6 +590,7 @@ export class MajorScale extends Scale {
   constructor(root) {
     super(root)
     this.steps = [2, 2, 1, 2, 2, 2, 1]
+    this.hasCb = this.root == "Gb"
   }
 }
 

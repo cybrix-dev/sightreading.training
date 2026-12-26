@@ -12,6 +12,33 @@ Learn more on [the guide](https://sightreading.training/about).
 
 ![screenshot](http://leafo.net/shotsnb/2016-05-14_16-30-55.png)
 
+## About this fork
+
+This is a fork of [leafo/sightreading.training](https://github.com/leafo/sightreading.training)
+by Leaf Corcoran, extended with practice features for the piano. The original
+code and the site linked above are his work.
+
+Different from the original so far:
+
+* Gb major is written with a Cb instead of a B
+* Ledger lines match the written note when three or more notes are shown in a flat key
+* `npm test` runs the frontend specs without a browser or backend
+
+Planned, with credit to the forks they are based on: practice levels, scales and
+arpeggios with fingering ([Jonny-Skelton](https://github.com/Jonny-Skelton/sightreading.training)),
+practicing your own notes ([ppietrus007](https://github.com/ppietrus007/sightreading.training.pp))
+and note values with stems and beams ([thomaswoj](https://github.com/thomaswoj/sightreading.training)).
+
+`main` holds this fork's version. `master` is an unchanged copy of the original,
+used to bring in its updates:
+
+```bash
+git remote add upstream https://github.com/leafo/sightreading.training.git # only once
+git fetch upstream
+git switch master && git merge --ff-only upstream/master && git push origin master
+git switch main && git merge master # then run npm test and push
+```
+
 ## Frontend development
 
 The frontend is a React app that can be developed without the backend (Lua,
