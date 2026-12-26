@@ -7,6 +7,7 @@ import {generatorDefaultSettings, fixGeneratorSettings} from "st/generators"
 import styles from "st/components/settings_panel.module.css"
 
 import {KeySignature, ChromaticKeySignature, noteName, parseNote} from "st/music"
+import {levelNumber, levelLabel} from "st/levels"
 import * as types from "prop-types"
 
 import {ENABLE_PRESETS} from "st/globals"
@@ -20,6 +21,9 @@ export class SettingsPanel extends React.PureComponent {
     generators: types.array.isRequired,
     setStaff: types.func.isRequired,
     setGenerator: types.func.isRequired,
+    levels: types.array.isRequired,
+    currentLevel: types.object,
+    setLevel: types.func.isRequired,
   }
 
   constructor(props) {
@@ -41,6 +45,11 @@ export class SettingsPanel extends React.PureComponent {
       </div>
 
       {this.renderPresets()}
+
+      <section className={styles.settings_group}>
+        <h4>Level</h4>
+        {this.renderLevels()}
+      </section>
 
       <section className={styles.settings_group}>
         <h4>Staff</h4>
@@ -123,6 +132,43 @@ export class SettingsPanel extends React.PureComponent {
         </label>
         <button disabled={this.props.savePreset || false}>Save preset</button>
       </form>
+    </div>
+  }
+
+  renderLevels() {
+    let currentLevel = this.props.currentLevel
+    let options = this.props.levels.map(level => ({
+      name: `${levelNumber(level)}. ${levelLabel(level)}`,
+      value: level.id,
+    }))
+
+    // only offered while it's active, there's nothing to go back to
+    if (!currentLevel) {
+      options.unshift({ name: "Custom", value: "custom" })
+    }
+
+    return <>
+      <Select
+        className={styles.level_select}
+        value={currentLevel ? currentLevel.id : "custom"}
+        onChange={value => {
+          let level = this.props.levels.find(l => l.id == value)
+          if (level) {
+            this.props.setLevel(level)
+          }
+        }}
+        options={options} />
+      {currentLevel && this.renderLevelKeys(currentLevel)}
+    </>
+  }
+
+  renderLevelKeys(level) {
+    let names = level.keys.map(key => KeySignature.forCount(key).name())
+
+    return <div className={styles.level_keys}>
+      {names.length > 1 ?
+        `Switches between ${names.join(" and ")} major each time you start it` :
+        `Always in ${names[0]} major`}
     </div>
   }
 

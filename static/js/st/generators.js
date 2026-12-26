@@ -46,6 +46,9 @@ export function generatorDefaultSettings(generator, staff) {
 export function fixGeneratorSettings(generator, settings) {
   let out = {}
 
+  let isPitch = (value, input) =>
+    Number.isInteger(value) && value >= input.min && value <= input.max
+
   if (!generator.inputs) {
     return out
   }
@@ -55,10 +58,29 @@ export function fixGeneratorSettings(generator, settings) {
     if (currentValue != null) {
       switch (input.type) {
         case "select": {
-          let found = input.values.filter(v => v.name == currentValue)
+          let found = input.values.find(v => v.name == currentValue)
           if (!found) {
             currentValue = null
           }
+          break
+        }
+        case "note": {
+          if (!isPitch(currentValue, input)) {
+            currentValue = null
+          }
+          break
+        }
+        case "noteRange": {
+          let [min, max] = Array.isArray(currentValue) ? currentValue : []
+          if (!isPitch(min, input) || !isPitch(max, input) || min > max) {
+            currentValue = null
+          }
+          break
+        }
+        case "toggles": {
+          currentValue = Object.fromEntries(
+            input.options.map(name => [name, currentValue[name] === true])
+          )
           break
         }
         case "range": {

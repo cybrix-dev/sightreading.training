@@ -1,5 +1,3 @@
-import NoteList from "st/note_list"
-import ChordList from "st/chord_list"
 import NoteStats from "st/note_stats"
 import SlideToZero from "st/slide_to_zero"
 import Slider from "st/components/slider"
@@ -18,8 +16,12 @@ import {GeneratorSettings, SettingsPanel} from "st/components/sight_reading/sett
 import {setTitle, gaEvent, csrfToken} from "st/globals"
 import {dispatch, trigger} from "st/events"
 import {NOTE_EVENTS} from "st/midi"
-import {generatorDefaultSettings} from "st/generators"
 import {isBlackKey} from "st/fingering"
+import {
+  LEVELS, MIN_SPEED, MAX_SPEED,
+  loadSetup, saveSetup, createSetup, resolveSetup, generateNotes,
+  findLevel, startLevel, levelNumber, loadLevelKeys
+} from "st/levels"
 
 import * as React from "react"
 import classNames from "classnames"
@@ -87,14 +89,19 @@ export default class SightReadingPage extends React.Component {
     {
       this.refreshNoteList()
     }
+
+    if (this.state.mode && [
+      "currentStaff", "currentGenerator", "currentGeneratorSettings",
+      "keySignature", "mode", "scrollSpeed"
+    ].some(name => prevState[name] != this.state[name])) {
+      saveSetup(this.currentSetup())
+    }
   }
 
   componentDidMount() {
     setTitle()
 
-    this.setStaff(STAVES[0], () => {
-      this.enterWaitMode()
-    })
+    this.applySetup(loadSetup())
 
     dispatch(this, {
       saveGeneratorPreset: (e, form) => {
@@ -156,39 +163,13 @@ export default class SightReadingPage extends React.Component {
   // This generates a new set of notes, appropriate for when the generator or
   // generator parameters have changed in some say
   refreshNoteList() {
-    let generator = this.state.currentGenerator
+    let notes = generateNotes({
+      staff: this.state.currentStaff,
+      generator: this.state.currentGenerator,
+      keySignature: this.state.keySignature,
+      settings: this.state.currentGeneratorSettings,
+    }, this.state.bufferSize)
 
-    let generatorSettings = {
-      ...generatorDefaultSettings(
-        generator,
-        this.state.currentStaff
-      ),
-      ...this.state.currentGeneratorSettings
-    }
-
-    let generatorInstance = generator.create.call(
-      generator,
-      this.state.currentStaff,
-      this.state.keySignature,
-      generatorSettings
-    )
-
-    var notes
-
-    switch (generator.mode) {
-      case "notes":
-        notes = new NoteList([], { generator: generatorInstance })
-        break
-      case "chords":
-        notes = new ChordList([], { generator: generatorInstance })
-        break
-    }
-
-    if (!notes) {
-      throw new Error(`unknown generator mode: ${generator.mode}`)
-    }
-
-    notes.fillBuffer(this.state.bufferSize)
     return this.setState({ notes: notes })
   }
 
@@ -456,6 +437,48 @@ export default class SightReadingPage extends React.Component {
     }
   }
 
+  // the current configuration as described in st/levels
+  currentSetup() {
+    return createSetup({
+      staff: this.state.currentStaff,
+      generator: this.state.currentGenerator,
+      keySignature: this.state.keySignature,
+      settings: this.state.currentGeneratorSettings,
+      mode: this.state.mode,
+      speed: this.state.scrollSpeed,
+    })
+  }
+
+  // undefined when something else than a level is configured
+  currentLevel() {
+    return this.state.mode && findLevel(this.currentSetup())
+  }
+
+  applySetup(setup) {
+    let {staff, generator, keySignature, settings, mode, speed} = resolveSetup(setup)
+
+    this.setState({
+      currentStaff: staff,
+      currentGenerator: generator,
+      currentGeneratorSettings: settings,
+      keySignature,
+      scrollSpeed: speed || this.state.scrollSpeed,
+      notes: null,
+      heldNotes: {},
+      touchedNotes: {},
+    }, () => {
+      // componentDidUpdate has just requested the new notes, wait for them to
+      // be on the page because the mode starts moving them right away
+      this.setState({}, () => {
+        if (mode == "scroll") {
+          this.enterScrollMode()
+        } else {
+          this.enterWaitMode()
+        }
+      })
+    })
+  }
+
   setKeySignature(k) {
     this.setState({
       keySignature: k,
@@ -478,16 +501,17 @@ export default class SightReadingPage extends React.Component {
       let newGenerator = GENERATORS.find(g => staff.mode == g.mode)
       update.currentGenerator = newGenerator
       update.currentGeneratorSettings = {}
-    } else if (this.state.currentGenerator.settingsForStaff) {
-      // let the generator adjust settings that don't fit the new staff
-      let settings = this.state.currentGenerator.settingsForStaff(
-        staff,
-        this.state.currentGeneratorSettings
-      )
+    } else {
+      // the note range was chosen for the old staff and might not even overlap
+      // with the new one, go back to using the entire staff
+      let {noteRange, ...settings} = this.state.currentGeneratorSettings
 
-      if (settings != this.state.currentGeneratorSettings) {
-        update.currentGeneratorSettings = settings
+      // let the generator adjust settings that don't fit the new staff
+      if (this.state.currentGenerator.settingsForStaff) {
+        settings = this.state.currentGenerator.settingsForStaff(staff, settings)
       }
+
+      update.currentGeneratorSettings = settings
     }
 
     // The state change will trigger a call to this.refreshNoteList via
@@ -611,6 +635,11 @@ export default class SightReadingPage extends React.Component {
         currentStaff={this.state.currentStaff}
         currentKey={this.state.keySignature}
 
+        levels={LEVELS}
+        currentLevel={this.currentLevel()}
+        setLevel={this._setLevel ||= level =>
+          this.applySetup(startLevel(level, loadLevelKeys()[level.id]))}
+
         setGenerator={this._setGenerator ||= this.setGenerator.bind(this)}
 
         setKeySignature={this._setKeySignature ||= this.setKeySignature.bind(this)}
@@ -653,6 +682,19 @@ export default class SightReadingPage extends React.Component {
       onKeyUp={this.releaseNote} />;
   }
 
+  renderCurrentLevel() {
+    if (!this.state.mode) { return }
+    let level = this.currentLevel()
+
+    return <div className={styles.current_level}>
+      <strong>{level ? `Level ${levelNumber(level)}` : "Custom"}</strong>
+      {" "}
+      {level && <span className={styles.level_name}>
+        {level.name} in {this.state.keySignature.name()} major
+      </span>}
+    </div>
+  }
+
   renderWorkspace() {
     if (this.state.stats.streak) {
       var streak = <div className={sharedStyles.stat_container}>
@@ -679,6 +721,8 @@ export default class SightReadingPage extends React.Component {
         {" "}
         {fullscreenButton}
       </div>
+
+      {this.renderCurrentLevel()}
 
       <div className={styles.stats}>
         {streak}
@@ -720,8 +764,8 @@ export default class SightReadingPage extends React.Component {
       <span className={classNames("speed_picker", sliderStyles.slider_input, "slider_input")}>
         <span className={classNames(sliderStyles.slider_label, "slider_label")}>Speed</span>
         <Slider
-          min={50}
-          max={300}
+          min={MIN_SPEED}
+          max={MAX_SPEED}
           onChange={this._setScrollSpeed ||= this.setScrollSpeed.bind(this)}
           value={+this.state.scrollSpeed} />
         <span className={classNames(sliderStyles.slider_value, "slider_value")}>{ this.state.scrollSpeed }</span>

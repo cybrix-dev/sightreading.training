@@ -60,10 +60,26 @@
     .workspace_header {
         margin-bottom: 20px;
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
 
         > button {
             margin-right: 10px;
+        }
+
+        :global(.header_buttons) {
+            white-space: nowrap;
+        }
+
+        .current_level {
+            margin: 5px 10px;
+            font-size: 14px;
+            color: #666;
+            white-space: nowrap;
+
+            .level_name {
+                margin-left: 8px;
+            }
         }
 
         .stats {
