@@ -445,6 +445,16 @@ export default class SightReadingPage extends React.Component {
     });
   }
 
+  setScrollSpeed(value) {
+    let scrollSpeed = Math.round(value)
+    this.setState({ scrollSpeed })
+
+    // change the speed of the running animation without restarting it
+    if (this.state.mode == "scroll") {
+      this.state.slider.speed = scrollSpeed / 100
+    }
+  }
+
   setKeySignature(k) {
     this.setState({
       keySignature: k,
@@ -667,10 +677,7 @@ export default class SightReadingPage extends React.Component {
         <Slider
           min={50}
           max={300}
-          disabled={this.state.mode == "scroll"}
-          onChange={(value) => this.setState({
-            scrollSpeed: Math.round(value)
-          })}
+          onChange={this._setScrollSpeed ||= this.setScrollSpeed.bind(this)}
           value={+this.state.scrollSpeed} />
         <span className={classNames(sliderStyles.slider_value, "slider_value")}>{ this.state.scrollSpeed }</span>
       </span>
