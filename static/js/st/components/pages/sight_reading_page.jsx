@@ -19,6 +19,7 @@ import {setTitle, gaEvent, csrfToken} from "st/globals"
 import {dispatch, trigger} from "st/events"
 import {NOTE_EVENTS} from "st/midi"
 import {generatorDefaultSettings} from "st/generators"
+import {isBlackKey} from "st/fingering"
 
 import * as React from "react"
 import classNames from "classnames"
@@ -618,12 +619,30 @@ export default class SightReadingPage extends React.Component {
     </CSSTransition>
   }
 
+  // the range of the staff, extended to fit exercises that go beyond it
+  keyboardRange() {
+    let [lower, upper] = this.state.currentStaff.range.map(parseNote)
+    let generator = this.state.notes && this.state.notes.generator
+
+    if (generator && generator.allColumns) {
+      let pitches = generator.allColumns().flat().map(parseNote)
+      lower = Math.min(lower, ...pitches)
+      upper = Math.max(upper, ...pitches)
+
+      // always end on white keys
+      if (isBlackKey(noteName(lower))) { lower -= 1 }
+      if (isBlackKey(noteName(upper))) { upper += 1 }
+    }
+
+    return [lower, upper]
+  }
+
   renderKeyboard() {
     if (!this.state.currentStaff) { return }
     if (this.state.currentStaff.mode != "notes") { return }
     if (!this.state.keyboardOpen) { return }
 
-    let [lower, upper] = this.state.currentStaff.range;
+    let [lower, upper] = this.keyboardRange()
 
     return <Keyboard
       lower={lower}

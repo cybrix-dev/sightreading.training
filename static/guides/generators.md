@@ -25,6 +25,7 @@ The available generator types:
 *   **Sevens** — Chooses a random [seventh chord](https://en.wikipedia.org/wiki/Seventh_chord) with open voicing (this one sounds the most pleasant)
 *   **Progression** — Chooses a random chord from a popular progression within the key signature
 *   **Position** — Generates notes in a way that encourages you to use all of your fingers. See below for more information
+*   **Scales** and **Arpeggios** — Plays the scale or the tonic chord of the chosen key up and down, with finger numbers. See below for more information
 
 ## The smoothness parameter
 
@@ -45,3 +46,13 @@ The following parameters are available for the **Random** generator:
 ### The Position Generator
 
 The **Position Generator** is designed to have you utilize all of your fingers while sight reading. You'll be given notes in sets of 5, the first note will contain a fingering. All subsequent notes should be played without moving your hand, and with using each of your fingers.
+
+### Scales and Arpeggios
+
+These exercises repeat the scale or arpeggio of the chosen **Key**, going up and back down. The numbers next to the notes tell you which finger to use, from 1 (thumb) to 5 (little finger). Right hand fingers are written above the notes, left hand fingers below.
+
+*   **Hand** — Right, left, or both hands an octave apart. Both hands always use the grand staff
+*   **Octaves** — How many octaves to go up before turning around
+*   **Inversion** — Which note of the chord to start on (arpeggios only)
+
+The fingerings are the common ones from scale books. If your teacher or your hand prefers a different one, use that instead.
