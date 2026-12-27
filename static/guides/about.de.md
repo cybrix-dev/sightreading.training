@@ -1,0 +1,81 @@
+# Über den Sight Reading Trainer
+
+Mit dieser App übst du kostenlos, [vom Blatt zu
+spielen](https://de.wikipedia.org/wiki/Vom-Blatt-Spiel): mit zufällig erzeugten
+Noten oder indem du zu fertigen Liedern mitspielst. Dazu kommen Werkzeuge für
+Gehörbildung und Musiktheorie.
+
+**Die App ist kostenlos und quelloffen.** Das Original stammt von Leaf Corcoran:
+<https://github.com/leafo/sightreading.training>. Du benutzt eine erweiterte
+Fassung davon: <https://github.com/cybrix-dev/sightreading.training>
+
+## In Arbeit
+
+Die App ist nicht fertig und wird weiterentwickelt. Ideen und Fehler kannst du
+[auf GitHub melden](https://github.com/cybrix-dev/sightreading.training/issues).
+
+## Kurze Hilfen
+
+Manche Übungen haben viele Einstellungen. Bei einigen Knöpfen, Feldern und
+Reglern erscheint eine kurze Erklärung, wenn du mit der Maus darauf zeigst.
+
+> Auf Handys und Tablets geht das nicht so gut. Lern die App am besten zuerst am
+> Computer kennen.
+
+## Klang
+
+Die App hat ein eingebautes Klavier und ein Metronom. Du kannst auch ein
+MIDI-Gerät als Ausgabe wählen und jeden beliebigen Synthesizer spielen lassen.
+Beides stellst du oben rechts über den Knopf **MIDI** ein.
+
+Wenn du beim [Mitspielen](/play-along) ein MIDI-Gerät als Ausgabe benutzt, kommt
+das Metronom auf Kanal 10. Damit es richtig klingt, sollte dort ein Schlagzeug
+nach dem Standard General MIDI liegen.
+
+## Die Übungen
+
+* **[Noten lesen](/)** – Zufällige Noten, die du liest und spielst. So liest du wirklich und spielst nicht aus dem Gedächtnis. Am Anfang ist es ein Ton nach dem anderen. Unter **Einstellungen** wählst du ein Level oder stellst selbst ein, wie schwer es wird. Für mehrere Töne gleichzeitig brauchst du ein MIDI-Klavier.
+* **[Mitspielen](/play-along)** – Fertige Lieder zum Mitspielen. Du bestimmst das Tempo und kannst ein Metronom mitlaufen lassen.
+* **[Gehörbildung](/ear-training)** – Übungen für dein Gehör: Intervalle erkennen und Melodien nachspielen.
+* **[Karteikarten](/flash-cards)** – Zufällige Karten, mit denen du dir Musiktheorie einprägst und sie schneller abrufst.
+
+## Ein MIDI-Klavier benutzen
+
+Du kannst mit der Maus oder der Computertastatur spielen. Besser ist es, dein
+Digitalpiano oder MIDI-Keyboard an den Computer anzuschließen. Für mehrere Töne
+gleichzeitig ist es nötig.
+
+MIDI funktioniert zum Beispiel mit Chrome und Edge. Der Browser fragt beim ersten
+Mal, ob die App darauf zugreifen darf. Mit einem USB-OTG-Kabel kannst du dein
+Klavier sogar an ein Android-Handy oder -Tablet anschließen.
+
+# Tipps für das Blattspiel
+
+## Übe täglich
+
+Vom Blatt zu spielen lernt man nicht schnell. Übe oft, damit dir das Notenlesen
+in Fleisch und Blut übergeht. Das Ziel: Du siehst Noten und weißt sofort, wohin
+deine Hände müssen. Wenn du schneller liest, nimm mehr Töne gleichzeitig dazu.
+
+## Benutze echte Noten
+
+Diese App allein reicht nicht. Lies zusätzlich richtige Noten, und zwar solche,
+die du auch spielen kannst. Beim Blattspiel geht es nicht nur darum, Noten zu
+erkennen, sondern auch darum, sie zu spielen. Ist ein Stück noch zu schwer für
+deine Hände, dann lern es auswendig und such dir zum Blattspielen ein anderes.
+
+> **Tipp des Autors:** Schau in Secondhandläden oder auf dem Flohmarkt nach. Dort
+> gibt es oft viele unbekannte Noten in allen Schwierigkeitsgraden.
+
+## Übe, ohne auf die Hände zu schauen
+
+Wer auf die Hände schaut, liest in dieser Zeit nicht. Übe, ohne nach unten zu
+sehen. Du musst dir dafür nicht jede Taste merken. Es geht darum, ein Gefühl
+dafür zu bekommen, wie sich die Hände von den letzten Tönen zu den nächsten
+bewegen.
+
+## Lies in Gruppen und voraus
+
+Lies mehrere Noten auf einmal und spiel sie dann aus dem Kurzzeitgedächtnis. Wenn
+du vorausliest, hast du Zeit zu überlegen, wohin deine Hände als Nächstes müssen,
+während du noch spielst.

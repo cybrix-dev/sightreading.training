@@ -2,12 +2,20 @@ import * as React from "react"
 import {NavLink, Route, Outlet, Navigate} from "react-router-dom"
 import classNames from "classnames"
 import {setTitle} from "st/globals"
+import {t, getLanguage} from "st/i18n"
 import * as types from "prop-types"
 
 import {toggleActive} from "st/components/util"
 
 import styles from "./guide_pages.module.css"
 import pageContainerStyles from "../page_container.module.css"
+
+// The pages are in static/guides, about.md is the English one and about.de.md the
+// German one
+function localizedSource(pageSource) {
+  let language = getLanguage()
+  return language == "en" ? pageSource : `${pageSource}.${language}`
+}
 
 export class GuideContents extends React.PureComponent {
   static propTypes = {
@@ -39,7 +47,7 @@ export class GuideContents extends React.PureComponent {
     setTitle(this.props.title)
 
     const request = new XMLHttpRequest()
-    const url = `/static/guides/${this.props.pageSource}.json`
+    const url = `/static/guides/${localizedSource(this.props.pageSource)}.json`
     request.open("GET", url)
     request.send()
 
@@ -47,7 +55,7 @@ export class GuideContents extends React.PureComponent {
       if (request.status != 200) {
         console.error("Failed to load guide page", url)
         this.setState({
-          contents: "Failed to load guide page. Check console."
+          contents: t("guide.load_failed")
         })
         return
       }
@@ -76,13 +84,13 @@ export class GuideContents extends React.PureComponent {
         }} />
         <section className={classNames(pageContainerStyles.page_container, styles.page_container)}>
           <a target="_blank"
-            href={`https://github.com/leafo/sightreading.training/edit/master/static/guides/${this.props.pageSource}.md`}>
-              Edit this page on GitHub
+            href={`https://github.com/cybrix-dev/sightreading.training/edit/main/static/guides/${localizedSource(this.props.pageSource)}.md`}>
+              {t("guide.edit")}
           </a>
         </section>
       </div>
     } else {
-      return <div className={classNames(pageContainerStyles.page_container, styles.page_container, "loading_message")}>Loading...</div>
+      return <div className={classNames(pageContainerStyles.page_container, styles.page_container, "loading_message")}>{t("songs.loading")}</div>
     }
   }
 }
@@ -95,16 +103,16 @@ export class GuidePage extends React.PureComponent {
     return <main className={styles.guide_page}>
       <section className={styles.page_navigation}>
         <section>
-          <div className={styles.nav_header}>Overview</div>
+          <div className={styles.nav_header}>{t("guide.overview")}</div>
           <ul>
-            <li>{link("/about", "About")}</li>
-            <li>{link("/guide/generators", "Generators")}</li>
-            <li>{link("/guide/chords", "Chords")}</li>
-            <li>{link("/guide/ear-training", "Ear Training")}</li>
+            <li>{link("/about", t("guide.about"))}</li>
+            <li>{link("/guide/generators", t("guide.generators"))}</li>
+            <li>{link("/guide/chords", t("guide.chords"))}</li>
+            <li>{link("/guide/ear-training", t("nav.ear_training"))}</li>
           </ul>
         </section>
         <section>
-          <div className={styles.nav_header}>Play Along</div>
+          <div className={styles.nav_header}>{t("nav.play_along")}</div>
           <ul>
             <li>{link("/guide/lml", "LML")}</li>
           </ul>
@@ -118,20 +126,20 @@ export class GuidePage extends React.PureComponent {
 export function guideRoutes() {
   return <>
     <Route path="/about" element={<GuidePage />}>
-      <Route index element={<GuideContents title="About Sight Reading Trainer" pageSource="about" />}/>
+      <Route index element={<GuideContents title={t("guide.title.about")} pageSource="about" />}/>
     </Route>
     <Route path="/guide" element={<GuidePage />}>
-      <Route path="generators" element={<GuideContents title="Sight Reading Random Notes" pageSource="generators" />} />
-      <Route path="chords" element={<GuideContents title="Sight Reading Random Chords" pageSource="chord_generators" />} />
-      <Route path="ear-training" element={<GuideContents title="Ear Training Tools" pageSource="ear_training" />} />
-      <Route path="lml" element={<GuideContents title="Programming a song with LML" pageSource="lml" />} />
+      <Route path="generators" element={<GuideContents title={t("guide.title.generators")} pageSource="generators" />} />
+      <Route path="chords" element={<GuideContents title={t("guide.title.chords")} pageSource="chord_generators" />} />
+      <Route path="ear-training" element={<GuideContents title={t("guide.title.ear_training")} pageSource="ear_training" />} />
+      <Route path="lml" element={<GuideContents title={t("guide.title.lml")} pageSource="lml" />} />
 
       <Route index element={<Navigate replace to="/about" />} />
 
       <Route path="*" element={
         <div className={classNames(pageContainerStyles.page_container, styles.page_container)}>
-          <h2>Not found</h2>
-          <p>Failed to find documentation page</p>
+          <h2>{t("not_found.title")}</h2>
+          <p>{t("guide.not_found")}</p>
         </div>
       }/>
     </Route>

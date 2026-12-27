@@ -333,4 +333,17 @@ export default {
   "not_found.details": "The URL you requested doesn't exist.",
   "latency.start": "Start metronome",
   "latency.no_output": "Configure output to test latency",
+
+  "guide.about": "About",
+  "guide.generators": "Generators",
+  "guide.chords": "Chords",
+  "guide.overview": "Overview",
+  "guide.title.about": "About Sight Reading Trainer",
+  "guide.title.generators": "Sight Reading Random Notes",
+  "guide.title.chords": "Sight Reading Random Chords",
+  "guide.title.ear_training": "Ear Training Tools",
+  "guide.title.lml": "Programming a song with LML",
+  "guide.edit": "Edit this page on GitHub",
+  "guide.load_failed": "Failed to load guide page. Check console.",
+  "guide.not_found": "Failed to find documentation page",
 }

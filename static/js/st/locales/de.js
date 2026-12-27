@@ -333,4 +333,17 @@ export default {
   "not_found.details": "Diese Seite gibt es nicht.",
   "latency.start": "Metronom starten",
   "latency.no_output": "Wähle zuerst ein Ausgabegerät, um die Verzögerung zu messen.",
+
+  "guide.about": "Über die App",
+  "guide.generators": "Noten lesen",
+  "guide.chords": "Akkordsymbole",
+  "guide.overview": "Übersicht",
+  "guide.title.about": "Über den Sight Reading Trainer",
+  "guide.title.generators": "Noten lesen",
+  "guide.title.chords": "Akkordsymbole",
+  "guide.title.ear_training": "Gehörbildung",
+  "guide.title.lml": "Lieder schreiben mit LML",
+  "guide.edit": "Diese Seite auf GitHub bearbeiten",
+  "guide.load_failed": "Die Seite konnte nicht geladen werden.",
+  "guide.not_found": "Diese Seite der Anleitung gibt es nicht.",
 }
