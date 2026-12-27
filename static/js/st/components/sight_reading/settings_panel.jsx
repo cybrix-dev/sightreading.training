@@ -26,6 +26,8 @@ export class SettingsPanel extends React.PureComponent {
     levels: types.array.isRequired,
     currentLevel: types.object,
     setLevel: types.func.isRequired,
+    showComputerKeys: types.bool.isRequired,
+    setShowComputerKeys: types.func.isRequired,
   }
 
   constructor(props) {
@@ -69,6 +71,8 @@ export class SettingsPanel extends React.PureComponent {
         <h4>{t("settings.key")}</h4>
         {this.renderKeys()}
       </section>
+
+      {this.renderKeyboardSettings()}
     </section>
   }
 
@@ -260,6 +264,23 @@ export class SettingsPanel extends React.PureComponent {
         ]).map(key => keyButton(key))
       }
     </div>
+  }
+
+  renderKeyboardSettings() {
+    // there's no keyboard for chord symbols
+    if (this.props.currentStaff.mode != "notes") { return }
+
+    return <section className={classNames(styles.settings_group, styles.keyboard_settings)}>
+      <h4>{t("settings.keyboard")}</h4>
+      <label>
+        <input
+          type="checkbox"
+          checked={this.props.showComputerKeys}
+          onChange={e => this.props.setShowComputerKeys(e.target.checked)} />
+        {" "}
+        {t("settings.computer_keys")}
+      </label>
+    </section>
   }
 }
 

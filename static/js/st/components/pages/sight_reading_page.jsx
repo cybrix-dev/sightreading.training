@@ -24,6 +24,7 @@ import {
   loadLevelKeys
 } from "st/levels"
 import LevelProgress from "st/level_progress"
+import {loadShowComputerKeys, saveShowComputerKeys} from "st/keyboard_input"
 import {t} from "st/i18n"
 import {majorKeyLabel} from "st/note_labels"
 
@@ -79,6 +80,7 @@ export default class SightReadingPage extends React.Component {
 
       bufferSize: 10,
       keyboardOpen: true,
+      showComputerKeys: loadShowComputerKeys(),
       settingsOpen: false,
       scale: window.innerWidth < 1000 ? 0.8 : 1,
       stats: new NoteStats(session.currentUser),
@@ -608,6 +610,11 @@ export default class SightReadingPage extends React.Component {
     this.recalcFlex();
   }
 
+  setShowComputerKeys(showComputerKeys) {
+    saveShowComputerKeys(showComputerKeys)
+    this.setState({ showComputerKeys })
+  }
+
   recalcFlex() {
     this.refs.workspace.style.height = "0px";
     this.refs.workspace.offsetHeight;
@@ -679,6 +686,9 @@ export default class SightReadingPage extends React.Component {
 
         setKeySignature={this._setKeySignature ||= this.setKeySignature.bind(this)}
         setStaff={this._setStaff ||= this.setStaff.bind(this)}
+
+        showComputerKeys={this.state.showComputerKeys}
+        setShowComputerKeys={this._setShowComputerKeys ||= this.setShowComputerKeys.bind(this)}
       />
     </CSSTransition>
   }
@@ -713,6 +723,8 @@ export default class SightReadingPage extends React.Component {
       upper={upper}
       midiOutput={this.props.midiOutput}
       heldNotes={this.state.heldNotes}
+      showComputerKeys={this.state.showComputerKeys}
+      computerKeysRoot={this.state.currentStaff.computerKeysRoot}
       onKeyDown={this.pressNote}
       onKeyUp={this.releaseNote} />;
   }

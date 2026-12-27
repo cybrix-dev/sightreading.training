@@ -66,6 +66,8 @@ export default {
   "settings.note": "Note",
   "settings.min": "Min",
   "settings.max": "Max",
+  "settings.keyboard": "Keyboard",
+  "settings.computer_keys": "Show computer keys",
 
   "staff.treble": "treble",
   "staff.bass": "bass",

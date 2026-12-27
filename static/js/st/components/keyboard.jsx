@@ -4,7 +4,9 @@ import classNames from "classnames"
 
 import {parseNote, noteName, LETTER_OFFSETS} from "st/music"
 import {noteLabel} from "st/note_labels"
-import {keyCodeToChar, noteForKey} from "st/keyboard_input"
+import {
+  noteForKey, keysForNote, computerKeyLabel, loadKeyboardLayout, loadShowComputerKeys
+} from "st/keyboard_input"
 import * as types from "prop-types"
 
 import styles from "./keyboard.module.css"
@@ -15,6 +17,12 @@ export default class Keyboard extends React.PureComponent {
     upper: types.oneOfType([types.string, types.number]),
     heldNotes: types.object,
     className: types.string,
+    showComputerKeys: types.bool, // uses the saved setting by default
+    computerKeysRoot: types.string, // the note of the first key on the computer keyboard
+  }
+
+  static defaultProps = {
+    computerKeysRoot: "C5",
   }
 
   defaultLower = "C5"
@@ -24,9 +32,11 @@ export default class Keyboard extends React.PureComponent {
     super(props);
     this.state = {
       // used for showing :active effect on keys when using touch device
-      activeNotes: {}
+      activeNotes: {},
+      layoutLoaded: false,
     }
-    this.heldKeyboardKeys = {}
+    this.savedShowComputerKeys = loadShowComputerKeys()
+    this.heldKeyboardKeys = {} // event.code to the note it has started
     this.activeTouches = {}
 
     this.onMouseDown = this.onMouseDown.bind(this)
@@ -43,6 +53,13 @@ export default class Keyboard extends React.PureComponent {
   }
 
   componentDidMount() {
+    this.mounted = true
+    loadKeyboardLayout().then(layout => {
+      if (this.mounted) {
+        this.setState({ layout, layoutLoaded: true })
+      }
+    })
+
     this.downListener = event => {
       if (event.shiftKey || event.altKey || event.ctrlKey) {
         return
@@ -52,21 +69,28 @@ export default class Keyboard extends React.PureComponent {
         return
       }
 
-      const key = keyCodeToChar(event.keyCode)
-      const note = noteForKey("C5", key)
+      const note = noteForKey(this.props.computerKeysRoot, event.code)
 
-      if (note && !this.heldKeyboardKeys[note]) {
-        this.heldKeyboardKeys[note] = true
+      // held keys repeat the event
+      if (!note || this.heldKeyboardKeys[event.code]) {
+        return
+      }
+
+      // some notes have two keys
+      const playing = this.isHeldByKeyboard(note)
+      this.heldKeyboardKeys[event.code] = note
+
+      if (!playing) {
         this.triggerNoteDown(note)
       }
     }
 
     this.upListener = event => {
-      const key = keyCodeToChar(event.keyCode)
-      const note = noteForKey("C5", key)
+      // the root might have changed since the key was pressed
+      const note = this.heldKeyboardKeys[event.code]
+      delete this.heldKeyboardKeys[event.code]
 
-      if (note && this.heldKeyboardKeys[note]) {
-        this.heldKeyboardKeys[note] = false
+      if (note && !this.isHeldByKeyboard(note)) {
         this.triggerNoteUp(note)
       }
     }
@@ -76,8 +100,13 @@ export default class Keyboard extends React.PureComponent {
   }
 
   componentWillUnmount() {
+    this.mounted = false
     window.removeEventListener("keydown", this.downListener)
     window.removeEventListener("keyup", this.upListener)
+  }
+
+  isHeldByKeyboard(note) {
+    return Object.values(this.heldKeyboardKeys).includes(note)
   }
 
   triggerNoteDown(note) {
@@ -190,11 +219,24 @@ export default class Keyboard extends React.PureComponent {
           onTouchEnd={this.onTouchEnd}
           data-note={name}
           data-label={noteLabel(name)}
-          className={classes} />
+          className={classes}>{this.renderComputerKeys(name)}</div>
       </div>)
     }
 
     return <div className={classNames(styles.keyboard, "keyboard", this.props.className)}>{keys}</div>
+  }
+
+  // the keys on the computer keyboard that play the note
+  renderComputerKeys(note) {
+    if (!(this.props.showComputerKeys ?? this.savedShowComputerKeys)) { return }
+    if (!this.state.layoutLoaded) { return }
+
+    let codes = keysForNote(this.props.computerKeysRoot, note)
+    if (!codes.length) { return }
+
+    return <span className={styles.computer_keys}>
+      {codes.map(code => <kbd key={code}>{computerKeyLabel(code, this.state.layout)}</kbd>)}
+    </span>
   }
 
 }

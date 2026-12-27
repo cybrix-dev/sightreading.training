@@ -45,6 +45,8 @@ Du kannst jede andere Einstellung trotzdem ändern. Passt sie zu keinem Level me
 
 Das Notensystem bestimmt, welche Töne vorkommen können. Die Klaviatur am Bildschirm zeigt nur die Tasten, die du dafür brauchst.
 
+Auf den Tasten steht, womit du sie auf deiner Computertastatur spielst. Sie beginnt beim mittleren C, im Bassschlüssel zwei Oktaven tiefer. Wenn dich das stört, schalte unten in den Einstellungen **Computertasten anzeigen** aus.
+
 Wenn du das Notensystem wechselst, wird der Tonumfang auf alle Töne des neuen Systems zurückgesetzt.
 
 Zur Auswahl stehen:

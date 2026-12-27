@@ -165,4 +165,19 @@
             margin-bottom: 10px;
         }
     }
+
+    .keyboard_settings {
+        margin-bottom: 15px;
+
+        label {
+            display: block;
+            margin: 0 10px;
+            font-size: 14px;
+        }
+
+        /* phones and tablets don't show the computer keys */
+        @media (hover: none) {
+            display: none;
+        }
+    }
 }
