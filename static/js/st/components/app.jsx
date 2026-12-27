@@ -16,7 +16,7 @@ import DevicePickerLightbox from "st/components/device_picker_lightbox"
 
 import {dispatch, trigger} from "st/events"
 import {readConfig, writeConfig} from "st/config"
-import {csrfToken} from "st/globals"
+import {csrfToken, FRONTEND_ONLY} from "st/globals"
 
 import * as React from "react"
 import {BrowserRouter, Route, Routes, Navigate} from "react-router-dom"
@@ -118,8 +118,8 @@ class Layout extends React.Component {
       <Routes>
         <Route path="/" element={<SightReadingPage {...pageProps} />} />
         <Route path="/staff2" element={<SightReadingPage useStaffTwo={true} {...pageProps} />} />
-        <Route path="/login" element={<LoginPage/>} />
-        <Route path="/register" element={<RegisterPage/>} />
+        {!FRONTEND_ONLY && <Route path="/login" element={<LoginPage/>} />}
+        {!FRONTEND_ONLY && <Route path="/register" element={<RegisterPage/>} />}
 
         <Route path="/ear-training">
           <Route path="interval-melodies" element={<EarTrainingPage exercise="melody_recognition" {...pageProps} />} />

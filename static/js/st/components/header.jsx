@@ -10,6 +10,7 @@ import {IconDownArrow} from "st/components/icons"
 import Lightbox from "st/components/lightbox"
 
 import {getSession} from "st/app"
+import {FRONTEND_ONLY} from "st/globals"
 
 import {toggleActive} from "st/components/util"
 
@@ -92,7 +93,7 @@ export default class Header extends React.Component {
           </span>
           <a href="#" onClick={this.props.doLogout}>Log out</a>
         </div>
-      } else {
+      } else if (!FRONTEND_ONLY) {
         accountArea = <div className={classNames(styles.account_area, styles.logged_out)}>
           <NavLink to="/login" {...toggleActive}>Log in</NavLink>
           <NavLink to="/register" {...toggleActive}>Register</NavLink>
@@ -143,7 +144,7 @@ export default class Header extends React.Component {
         <a href="#" onClick={this.props.doLogout}>Log out</a>
       </div>
 
-    } else {
+    } else if (!FRONTEND_ONLY) { // accounts need the server
       userPanel = <div className={styles.right_section} key="user_out">
         <NavLink to="/login" {...toggleActive}>Log in</NavLink>
         {" or "}
