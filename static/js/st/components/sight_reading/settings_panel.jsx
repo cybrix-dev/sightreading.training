@@ -8,6 +8,8 @@ import styles from "st/components/settings_panel.module.css"
 
 import {KeySignature, ChromaticKeySignature, noteName, parseNote} from "st/music"
 import {levelNumber, levelLabel} from "st/levels"
+import {t} from "st/i18n"
+import {noteLabel, keyLabel} from "st/note_labels"
 import * as types from "prop-types"
 
 import {ENABLE_PRESETS} from "st/globals"
@@ -40,31 +42,31 @@ export class SettingsPanel extends React.PureComponent {
   render() {
     return <section className={styles.settings_panel}>
       <div className={styles.settings_header}>
-        <h3>Settings</h3>
-        <button onClick={this.props.close}>Close</button>
+        <h3>{t("common.settings")}</h3>
+        <button onClick={this.props.close}>{t("common.close")}</button>
       </div>
 
       {this.renderPresets()}
 
       <section className={styles.settings_group}>
-        <h4>Level</h4>
+        <h4>{t("settings.level")}</h4>
         {this.renderLevels()}
       </section>
 
       <section className={styles.settings_group}>
-        <h4>Staff</h4>
+        <h4>{t("settings.staff")}</h4>
         {this.renderStaves()}
       </section>
 
       <section className={styles.settings_group}>
-        <h4>Generator</h4>
+        <h4>{t("settings.generator")}</h4>
         {this.renderGenerators()}
       </section>
 
       {this.renderGeneratorInputs()}
 
       <section className={styles.settings_group}>
-        <h4>Key</h4>
+        <h4>{t("settings.key")}</h4>
         {this.renderKeys()}
       </section>
     </section>
@@ -144,7 +146,7 @@ export class SettingsPanel extends React.PureComponent {
 
     // only offered while it's active, there's nothing to go back to
     if (!currentLevel) {
-      options.unshift({ name: "Custom", value: "custom" })
+      options.unshift({ name: t("levels.custom"), value: "custom" })
     }
 
     return <>
@@ -163,12 +165,12 @@ export class SettingsPanel extends React.PureComponent {
   }
 
   renderLevelKeys(level) {
-    let names = level.keys.map(key => KeySignature.forCount(key).name())
+    let [first, second] = level.keys.map(key => keyLabel(KeySignature.forCount(key)))
 
     return <div className={styles.level_keys}>
-      {names.length > 1 ?
-        `Switches between ${names.join(" and ")} major each time you start it` :
-        `Always in ${names[0]} major`}
+      {second ?
+        t("levels.alternating_keys", { first, second }) :
+        t("levels.fixed_key", { key: first })}
     </div>
   }
 
@@ -186,7 +188,7 @@ export class SettingsPanel extends React.PureComponent {
             className={classNames(styles.toggle_option, {
               [styles.active]: this.props.currentStaff == staff
             })}>
-            {staff.name}</button>;
+            {t(`staff.${staff.name}`)}</button>;
         })
       }
     </div>
@@ -218,7 +220,7 @@ export class SettingsPanel extends React.PureComponent {
             className={classNames(styles.toggle_option, {
               [styles.active]: this.props.currentGenerator == generator
             })}>
-            {generator.name}</button>;
+            {t(`generator.${generator.name}`)}</button>;
         })
       }
     </div>
@@ -248,7 +250,7 @@ export class SettingsPanel extends React.PureComponent {
           [styles.active]: this.props.currentKey.name() == key.name()
         })}
         key={key.name()}>
-          {key.name()}
+          {keyLabel(key)}
         </button>
 
     return <div className={styles.button_group}>
@@ -312,7 +314,7 @@ export class GeneratorSettings extends React.PureComponent {
         let el = input.type == "toggles" ? "div" : "label"
 
         let inside = React.createElement(el, null, ...[
-          <div className={styles.input_label}>{input.label || input.name}</div>,
+          <div className={styles.input_label}>{t(`input.${input.name}`)}</div>,
           fn.call(this, input, idx)
         ])
 
@@ -334,7 +336,7 @@ export class GeneratorSettings extends React.PureComponent {
     let currentValue = this.cachedSettings[input.name]
     let options = input.values.map((input_val, input_val_idx) => {
       return {
-        name: input_val.name,
+        name: t(`option.${input.name}.${input_val.name}`),
         value: input_val.name,
       }
     })
@@ -357,14 +359,14 @@ export class GeneratorSettings extends React.PureComponent {
 
     return <div className={styles.note_range_row}>
       <label>
-        Note
+        {t("settings.note")}
         <Select
           className={styles.select_component}
           onChange={value => {
             this.updateInputValue(input, parseNote(value))
           }}
           value={noteName(currentValue)}
-          options={options.map(name => ({ value: name, name }))}
+          options={options.map(name => ({ value: name, name: noteLabel(name) }))}
         />
       </label>
     </div>
@@ -403,7 +405,7 @@ export class GeneratorSettings extends React.PureComponent {
 
     return <div className={styles.note_range_row}>
       <label>
-        Min
+        {t("settings.min")}
         <Select
           className={styles.select_component}
           onChange={value => {
@@ -413,12 +415,12 @@ export class GeneratorSettings extends React.PureComponent {
             ])
           }}
           value={noteName(currentValue[0])}
-          options={possibleMin.map(name => ({ value: name, name }))}
+          options={possibleMin.map(name => ({ value: name, name: noteLabel(name) }))}
         />
       </label>
 
       <label>
-        Max
+        {t("settings.max")}
         <Select
           className={styles.select_component}
           onChange={value => {
@@ -428,7 +430,7 @@ export class GeneratorSettings extends React.PureComponent {
             ])
           }}
           value={noteName(currentValue[1])}
-          options={possibleMax.map(name => ({ value: name, name }))}
+          options={possibleMax.map(name => ({ value: name, name: noteLabel(name) }))}
         />
       </label>
     </div>
@@ -455,7 +457,8 @@ export class GeneratorSettings extends React.PureComponent {
         type="checkbox"
         checked={currentValue}
         onChange={e => this.updateInputValue(input, e.target.checked)} />
-      {input.hint}
+      {" "}
+      {input.hint && t(`hint.${input.name}`)}
     </div>
   }
 

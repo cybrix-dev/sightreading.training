@@ -2,6 +2,8 @@
 import * as React from "react"
 import Lightbox from "st/components/lightbox"
 import Tabs from "st/components/tabs"
+import {t} from "st/i18n"
+import {noteLabel} from "st/note_labels"
 import commonStyles from "st/components/common.module.css"
 import styles from "./stats_lightbox.module.css"
 
@@ -34,13 +36,13 @@ export default class StatsLightbox extends Lightbox {
       }
     } else {
       statsContent = <p className={commonStyles.empty_message}>
-        You don't have any stats yet. Try playing some notes first.
+        {t("stats.empty")}
       </p>
     }
 
     if (this.props.stats.averageHitTime) {
       var hitTime = <div className={styles.hit_time}>
-        Average hit time
+        {t("stats.average_hit_time")}
         <strong> {Math.round(this.props.stats.averageHitTime)}ms</strong>
       </div>
     }
@@ -49,7 +51,7 @@ export default class StatsLightbox extends Lightbox {
       var clearButton = <button onClick={() => {
         this.props.resetStats()
         this.close()
-      }}>Clear stats</button>
+      }}>{t("stats.clear")}</button>
     }
 
     let statTabs
@@ -58,19 +60,19 @@ export default class StatsLightbox extends Lightbox {
         onChangeTab={opt => this.setState({ tab: opt.name })}
         currentTab={this.state.tab}
         tabs={[
-          {name: "ratios", label: "Ratios"},
-          {name: "timings", label: "Timings"},
+          {name: "ratios", label: t("stats.ratios")},
+          {name: "timings", label: t("stats.timings")},
         ]}
       />
     }
 
     return <div>
-      <h2>Session stats</h2>
+      <h2>{t("stats.title")}</h2>
       {statTabs}
       {statsContent}
       {hitTime}
       <div className={styles.footer_buttons}>
-        <button onClick={this.close.bind(this)}>Close</button>
+        <button onClick={this.close.bind(this)}>{t("common.close")}</button>
         <div className={styles.spacer}></div>
         {clearButton}
       </div>
@@ -101,7 +103,7 @@ export default class StatsLightbox extends Lightbox {
       }
 
       return <div key={note} className={styles.note_stat_row}>
-        <div className={styles.note_name}>{note}</div>
+        <div className={styles.note_name}>{noteLabel(note)}</div>
         <div className={styles.note_rates}>
           {hit_bar}
           {miss_bar}
@@ -137,7 +139,7 @@ export default class StatsLightbox extends Lightbox {
       let widthPercent = 0.5 + (stats.averageHitTime - globalAverage) / (graphRange * 2)
 
       return <div key={note} className={styles.note_timing_row}>
-        <div className={styles.note_name}>{note}</div>
+        <div className={styles.note_name}>{noteLabel(note)}</div>
         <div className={styles.note_timing}>
         <div className={styles.timing_progress} style={{
           width: widthPercent * 100 + "%"
@@ -150,7 +152,7 @@ export default class StatsLightbox extends Lightbox {
     });
 
     return <div className={styles.note_timings_container}>
-      <div className={styles.timing_legend}>Average</div>
+      <div className={styles.timing_legend}>{t("stats.average")}</div>
       <div className={styles.line_container}>
         <div className={styles.average_line}></div>
       </div>

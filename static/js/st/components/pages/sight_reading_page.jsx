@@ -20,9 +20,12 @@ import {isBlackKey} from "st/fingering"
 import {
   LEVELS, MIN_SPEED, MAX_SPEED,
   loadSetup, saveSetup, createSetup, resolveSetup, generateNotes,
-  findLevel, startLevel, nextLevel, levelNumber, levelLabel, loadLevelKeys
+  findLevel, startLevel, nextLevel, levelNumber, levelName, levelLabel,
+  loadLevelKeys
 } from "st/levels"
 import LevelProgress from "st/level_progress"
+import {t} from "st/i18n"
+import {majorKeyLabel} from "st/note_labels"
 
 import * as React from "react"
 import classNames from "classnames"
@@ -647,7 +650,7 @@ export default class SightReadingPage extends React.Component {
     return <button
       onClick={this.toggleKeyboard.bind(this)}
       className={styles.keyboard_toggle}>
-      {this.state.keyboardOpen ? "Hide Keyboard" : "Show Keyboard"}
+      {this.state.keyboardOpen ? t("practice.hide_keyboard") : t("practice.show_keyboard")}
     </button>
   }
 
@@ -719,10 +722,13 @@ export default class SightReadingPage extends React.Component {
     let level = this.currentLevel()
 
     return <div className={styles.current_level}>
-      <strong>{level ? `Level ${levelNumber(level)}` : "Custom"}</strong>
+      <strong>{level ? t("levels.level", { number: levelNumber(level) }) : t("levels.custom")}</strong>
       {" "}
       {level && <span className={styles.level_name}>
-        {level.name} in {this.state.keySignature.name()} major
+        {t("levels.name_in_key", {
+          name: levelName(level),
+          key: majorKeyLabel(this.state.keySignature),
+        })}
       </span>}
     </div>
   }
@@ -734,9 +740,9 @@ export default class SightReadingPage extends React.Component {
     let next = nextLevel(level)
 
     return <div className={styles.level_suggestion} role="status">
-      <span title={levelLabel(next)}>Ready for level {levelNumber(next)}?</span>
-      <button type="button" onClick={() => this.setLevel(next)}>Start</button>
-      <button type="button" className="outline" onClick={() => this.resetLevelProgress()}>Not now</button>
+      <span title={levelLabel(next)}>{t("levels.ready", { number: levelNumber(next) })}</span>
+      <button type="button" onClick={() => this.setLevel(next)}>{t("levels.start")}</button>
+      <button type="button" className="outline" onClick={() => this.resetLevelProgress()}>{t("levels.not_now")}</button>
     </div>
   }
 
@@ -744,7 +750,7 @@ export default class SightReadingPage extends React.Component {
     if (this.state.stats.streak) {
       var streak = <div className={sharedStyles.stat_container}>
         <div className={sharedStyles.value}>{this.state.stats.streak}</div>
-        <div className={sharedStyles.label}>streak</div>
+        <div className={sharedStyles.label}>{t("practice.streak")}</div>
       </div>
     }
 
@@ -753,7 +759,7 @@ export default class SightReadingPage extends React.Component {
       fullscreenButton = <button
         type="button"
         onClick={e => this.toggleFullscreen()}
-      >Fullscreen</button>
+      >{t("practice.fullscreen")}</button>
     }
 
     let header = <div className={styles.workspace_header}>
@@ -761,7 +767,7 @@ export default class SightReadingPage extends React.Component {
         <button
           onClick={this.toggleSettings.bind(this)}
           className="settings_toggle">
-          Configure
+          {t("practice.configure")}
         </button>
         {" "}
         {fullscreenButton}
@@ -774,12 +780,12 @@ export default class SightReadingPage extends React.Component {
 
         <div className={sharedStyles.stat_container} onClick={this.openStatsLightbox.bind(this)}>
           <div className={sharedStyles.value}>{this.state.stats.hits}</div>
-          <div className={sharedStyles.label}>hits</div>
+          <div className={sharedStyles.label}>{t("practice.hits")}</div>
         </div>
 
         <div className={sharedStyles.stat_container} onClick={this.openStatsLightbox.bind(this)}>
           <div className={sharedStyles.value}>{this.state.stats.misses}</div>
-          <div className={sharedStyles.label}>misses</div>
+          <div className={sharedStyles.label}>{t("practice.misses")}</div>
         </div>
       </div>
     </div>
@@ -796,20 +802,20 @@ export default class SightReadingPage extends React.Component {
       {this.renderLevelSuggestion()}
 
       <div className={styles.labeled_tool}>
-        <span className={styles.label}>Mode</span>
+        <span className={styles.label}>{t("practice.mode")}</span>
         <div
           onClick={this.toggleMode.bind(this)}
           className={classNames(styles.toggle_switch, {
             first: this.state.mode == "wait",
             [styles.second]: this.state.mode == "scroll",
           })}>
-          <span className={styles.toggle_option}>Wait</span>
-          <span className={styles.toggle_option}>Scroll</span>
+          <span className={styles.toggle_option}>{t("practice.wait")}</span>
+          <span className={styles.toggle_option}>{t("practice.scroll")}</span>
         </div>
       </div>
 
       <span className={classNames("speed_picker", sliderStyles.slider_input, "slider_input")}>
-        <span className={classNames(sliderStyles.slider_label, "slider_label")}>Speed</span>
+        <span className={classNames(sliderStyles.slider_label, "slider_label")}>{t("practice.speed")}</span>
         <Slider
           min={MIN_SPEED}
           max={MAX_SPEED}
