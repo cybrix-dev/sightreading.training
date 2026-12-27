@@ -44,6 +44,15 @@ describe("levels", function() {
     }
   })
 
+  it("has notes with sharps or flats when the level is about them", function() {
+    for (let level of LEVELS.filter(l => l.keys[0] != 0)) {
+      let notes = setupsFor(level)
+        .flatMap(setup => [...generateNotes(resolveSetup(setup), 300)].flat())
+
+      expect(notes.some(note => /[#b]/.test(note))).withContext(level.id).toBe(true)
+    }
+  })
+
   it("generates valid notes for every level in all of its keys", function() {
     for (let level of LEVELS) {
       for (let setup of setupsFor(level)) {
@@ -79,6 +88,7 @@ describe("levels", function() {
 
   it("labels levels", function() {
     expect(levelLabel(find("both-staves-0"))).toBe("Both staves")
+    expect(levelLabel(find("right-hand-five-notes-1"))).toBe("Right hand, five notes, 1♯ or 1♭")
     expect(levelLabel(find("three-notes-3"))).toBe("Three notes at once, 3♯ or 3♭")
     expect(new Set(LEVELS.map(levelLabel)).size).toBe(LEVELS.length)
   })

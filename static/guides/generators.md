@@ -12,28 +12,32 @@ The levels are ordered from easy to hard, and each one adds a single new thing. 
 
 1.  **Right hand, five notes** from middle C — C
 2.  **Left hand, five notes** — C
-3.  **Both staves**, two octaves — C
-4.  **Both staves** — G and F
-5.  **Wider range** — C
-6.  **Wider range** — G and F
-7.  **One note per hand** at the same time — C
-8.  **One note per hand** — G and F
-9.  **Right hand triads** — C
-10. **Right hand triads** — G and F
-11. **Left hand triads** — C
-12. **Left hand triads** — G and F
-13. **One note per hand**, two sharps or flats — D and Bb
-14. **Moving notes** — C
-15. **Moving notes** — G and F
-16. **Three notes at once** — C
-17. **Three notes at once** — G and F
-18. **Three notes at once**, three sharps or flats — A and Eb
-19. **Four note chords** — C
-20. **Four note chords** — G and F
-21. **Moving chords** — C
-22. **Moving chords** — G and F
+3.  **Right hand, five notes** — G and F
+4.  **Left hand, five notes** — G and F
+5.  **Both staves**, two octaves — C
+6.  **Both staves** — G and F
+7.  **Wider range** — C
+8.  **Wider range** — G and F
+9.  **One note per hand** at the same time — C
+10. **One note per hand** — G and F
+11. **Right hand triads** — C
+12. **Right hand triads** — G and F
+13. **Left hand triads** — C
+14. **Left hand triads** — G and F
+15. **One note per hand**, two sharps or flats — D and Bb
+16. **Moving notes** — C
+17. **Moving notes** — G and F
+18. **Three notes at once** — C
+19. **Three notes at once** — G and F
+20. **Three notes at once**, three sharps or flats — A and Eb
+21. **Four note chords** — C
+22. **Four note chords** — G and F
+23. **Moving chords** — C
+24. **Moving chords** — G and F
 
 Levels with two keys switch between them each time you start them, so you read both sharps and flats. You can also switch yourself under **Key**.
+
+When 37 of your last 40 notes or chords were right on the first try, the app suggests the next level below the staff. Choose **Not now** to stay, it will ask again after another 40. Skipping a note with the space key doesn't count either way.
 
 You can still change any other setting. If it doesn't match a level anymore it's shown as **Custom**. Your level or custom settings are remembered in this browser for your next visit.
 
