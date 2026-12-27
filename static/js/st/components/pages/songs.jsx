@@ -5,6 +5,7 @@ import {Link, NavLink} from "react-router-dom"
 
 import {getSession} from "st/app"
 import {FRONTEND_ONLY} from "st/globals"
+import {t} from "st/i18n"
 
 import {toggleActive} from "st/components/util"
 
@@ -20,14 +21,17 @@ class SongCell extends React.PureComponent {
     let timePlayed
 
     if (song.publish_status == "draft") {
-      publishStatus = <div className={styles.publish_status}>Draft</div>
+      publishStatus = <div className={styles.publish_status}>{t("songs.draft")}</div>
     }
 
     if (song.current_user_time) {
       let minutes = song.current_user_time.time_spent / 60
+      let formatted = minutes.toFixed(2).replace(/0+$/, "").replace(/\.$/, "")
 
       timePlayed = <div className={styles.time_played}>
-        Played for {minutes.toFixed(2).replace(/0+$/, "").replace(/\.$/, "")} {minutes == 1 ? "minute" : "minutes"}
+        {minutes == 1 ?
+          t("songs.played_minute", { minutes: formatted }) :
+          t("songs.played_minutes", { minutes: formatted })}
       </div>
     }
 
@@ -42,8 +46,8 @@ class SongCell extends React.PureComponent {
       </div>
       {timePlayed}
       <div className={styles.song_stats}>
-        <span>Notes: {song.notes_count}</span>
-        <span>Duration: {song.beats_duration}</span>
+        <span>{t("songs.notes", { count: song.notes_count })}</span>
+        <span>{t("songs.duration", { beats: song.beats_duration })}</span>
       </div>
     </div>
   }
@@ -70,7 +74,7 @@ export default class SongsPage extends React.Component {
   refreshSongs() {
     if (FRONTEND_ONLY) {
       this.setState({
-        error_message: "The song library requires the backend server, which is not available in frontend-only development mode."
+        error_message: t("songs.needs_server")
       })
       return
     }
@@ -102,7 +106,7 @@ export default class SongsPage extends React.Component {
           mySongs: res.my_songs || [],
         })
       } catch (e) {
-        this.setState({loading: false, error_message: "Failed to load songs."})
+        this.setState({loading: false, error_message: t("songs.load_failed")})
       }
     }
 
@@ -111,15 +115,15 @@ export default class SongsPage extends React.Component {
 
   renderSidebar() {
     return <section className={classNames(sidebarStyles.sidebar, styles.sidebar)}>
-      <Link to="/new-song" className={classNames("button", styles.new_song_button)}>Create a new song</Link>
+      <Link to="/new-song" className={classNames("button", styles.new_song_button)}>{t("songs.create")}</Link>
 
       <nav>
         <ul>
           <li>
-            <NavLink end {...toggleActive} to="/play-along">Overview</NavLink>
+            <NavLink end {...toggleActive} to="/play-along">{t("songs.overview")}</NavLink>
           </li>
           <li>
-            <NavLink end {...toggleActive} to="/play-along/recent">Recently played</NavLink>
+            <NavLink end {...toggleActive} to="/play-along/recent">{t("songs.recent")}</NavLink>
           </li>
         </ul>
       </nav>
@@ -141,20 +145,20 @@ export default class SongsPage extends React.Component {
         </li>
       )}</ul>
     } else {
-      songList = <p className={commonStyles.empty_message}>No results</p>
+      songList = <p className={commonStyles.empty_message}>{t("songs.no_results")}</p>
     }
 
     if (!songList) {
       songList = <React.Fragment>
-        <p>Any songs you create or edit will show up here.</p>
+        <p>{t("songs.my_songs_empty")}</p>
         <p>
-          <Link to="/new-song" className={classNames("button", styles.new_song_button)}>Create a new song</Link>
+          <Link to="/new-song" className={classNames("button", styles.new_song_button)}>{t("songs.create")}</Link>
         </p>
       </React.Fragment>
     }
 
     return <section>
-      <h2>My Songs</h2>
+      <h2>{t("songs.my_songs")}</h2>
       {songList}
     </section>
   }
@@ -167,7 +171,7 @@ export default class SongsPage extends React.Component {
     }
 
     if (!this.state.songs) {
-      return <div className={classNames(pageContainerStyles.page_container, styles.page_container)}>Loading...</div>
+      return <div className={classNames(pageContainerStyles.page_container, styles.page_container)}>{t("songs.loading")}</div>
     }
 
     let songList
@@ -179,12 +183,12 @@ export default class SongsPage extends React.Component {
         </li>
       )}</ul>
     } else {
-      songList = <p className={commonStyles.empty_message}>No results</p>
+      songList = <p className={commonStyles.empty_message}>{t("songs.no_results")}</p>
     }
 
     return <section className={classNames(sidebarStyles.content_column, styles.content_column)}>
       <section>
-        <h2>Songs</h2>
+        <h2>{t("songs.songs")}</h2>
       {songList}
       </section>
       {this.renderMySongs()}
@@ -193,7 +197,7 @@ export default class SongsPage extends React.Component {
 
   renderRecent() {
     if (!this.state.songs) {
-      return <div className={classNames(pageContainerStyles.page_container, styles.page_container)}>Loading...</div>
+      return <div className={classNames(pageContainerStyles.page_container, styles.page_container)}>{t("songs.loading")}</div>
     }
 
     let songList
@@ -205,12 +209,12 @@ export default class SongsPage extends React.Component {
         </li>
       )}</ul>
     } else {
-      songList = <p className={commonStyles.empty_message}>No results</p>
+      songList = <p className={commonStyles.empty_message}>{t("songs.no_results")}</p>
     }
 
     return <section className={classNames(sidebarStyles.content_column, styles.content_column)}>
       <section>
-        <h2>Recently played</h2>
+        <h2>{t("songs.recent")}</h2>
         {songList}
       </section>
     </section>
@@ -223,8 +227,8 @@ export default class SongsPage extends React.Component {
       }
       case "invalid": {
         return <div className={classNames(pageContainerStyles.page_container, styles.page_container)}>
-          <h2>Not found</h2>
-          <p>Invalid filter</p>
+          <h2>{t("not_found.title")}</h2>
+          <p>{t("songs.invalid_filter")}</p>
         </div>
       }
       default: {

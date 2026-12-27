@@ -1,6 +1,8 @@
 import {keyCodeToChar} from "st/keyboard_input"
 
 import {CardHolder} from "st/components/flash_cards/common"
+import {t} from "st/i18n"
+import {noteLabel} from "st/note_labels"
 
 import * as React from "react"
 import classNames from "classnames"
@@ -13,7 +15,7 @@ import staffStyles from "st/components/staff.module.css"
 import * as types from "prop-types"
 
 export default class NoteMathExercise extends React.PureComponent {
-  static exerciseName = "Note Math"
+  static exerciseName = t("flash_cards.note_math")
   static exerciseId = "note_math"
   static notes = ["C", "D", "E", "F", "G", "A", "B"]
 
@@ -35,7 +37,7 @@ export default class NoteMathExercise extends React.PureComponent {
       let settings = this.props.currentSettings
 
       return <section className={settingsPanelStyles.settings_group}>
-        <h4>Root notes</h4>
+        <h4>{t("flash_cards.root_notes")}</h4>
         <div className={settingsPanelStyles.button_group}>
           {notes.map((note) =>
             <label
@@ -56,7 +58,7 @@ export default class NoteMathExercise extends React.PureComponent {
                   })
                 }}
                 />
-              {note}
+              {noteLabel(note)}
             </label>
           )}
         </div>
@@ -119,7 +121,7 @@ export default class NoteMathExercise extends React.PureComponent {
 
   render() {
     let card = this.state.currentCard
-    let errorMessage = card ? null : <strong className={flashCardStyles.no_cards_error}>Please enable some cards from settings</strong>
+    let errorMessage = card ? null : <strong className={flashCardStyles.no_cards_error}>{t("flash_cards.none_enabled")}</strong>
 
     return <div className="note_math_exercise flash_card_exercise">
       {errorMessage}
@@ -159,7 +161,7 @@ export default class NoteMathExercise extends React.PureComponent {
           e.preventDefault()
           this.checkAnswer(a)
         }}
-      >{a}</button>
+      >{noteLabel(a)}</button>
     )
 
     return <div className={flashCardStyles.card_options} ref="cardOptions">
@@ -203,7 +205,7 @@ export default class NoteMathExercise extends React.PureComponent {
 
         cards.push({
           score: 1,
-          label: `${offset + 1} of ${note} is`,
+          label: t(`flash_cards.question.${offset + 1}`, { note: noteLabel(note) }),
           answer: answer,
           options: notes,
         })

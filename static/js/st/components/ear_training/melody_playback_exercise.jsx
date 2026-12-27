@@ -18,6 +18,8 @@ import {STAVES} from "st/data"
 import Keyboard from "st/components/keyboard"
 
 import {setTitle} from "st/globals"
+import {t} from "st/i18n"
+import {noteLabel} from "st/note_labels"
 
 import pageContainerStyles from "../page_container.module.css"
 import parentStyles from "../pages/ear_training_page.module.css"
@@ -57,7 +59,7 @@ export default class MelodyPlaybackExercise extends React.Component {
   }
 
   componentDidMount() {
-    setTitle("Play Back Melodies Ear Training Exercise")
+    setTitle(t("ear.play_back_melodies"))
   }
 
   midiOutputs() {
@@ -112,7 +114,7 @@ export default class MelodyPlaybackExercise extends React.Component {
         noteHistory: new NoteList([]),
         locked: true,
         successes: this.state.successes + 1,
-        statusMessage: "You got it"
+        statusMessage: t("melody.correct")
       })
 
       setTimeout(() => {
@@ -195,17 +197,18 @@ export default class MelodyPlaybackExercise extends React.Component {
       repeatButton = <button disabled={locked} onClick={(e) => {
         e.preventDefault()
         this.playMelody()
-      }}>Repeat melody</button>
+      }}>{t("melody.repeat")}</button>
 
       firstToggle = <details>
-        <summary>First Note</summary>
-        {this.state.currentNotes[0]}
+        <summary>{t("melody.first_note")}</summary>
+        {this.state.currentNotes[0].map(note => noteLabel(note)).join(" ")}
       </details>
     }
 
     let ranges = [
       {
         name: "singing",
+        label: t("melody.range.singing"),
         range: ["C4", "C6"]
       },
       ...STAVES.filter(s => s.mode == "notes")
@@ -214,19 +217,15 @@ export default class MelodyPlaybackExercise extends React.Component {
 
     let page = <div className={classNames(pageContainerStyles.page_container, styles.page_container)}>
       <details className={styles.instructions}>
-        <summary>How does this work?</summary>
-        <p>Click <em>New melody</em> to listen to a randomly generated melody.
-          Play it back using the on-screen keyboard or your MIDI input device to
-          complete the exercise. You'll be given a new melody after figuring out what
-          you heard. You can trigger current the melody to replay by interacting with
-          any of the sliders or pedals on your MIDI controller.</p>
+        <summary>{t("melody.how")}</summary>
+        <p>{t("melody.instructions")}</p>
       </details>
       <div className={styles.stat_controls}>
         {repeatButton}
         <button disabled={locked} onClick={(e) => {
           e.preventDefault()
           this.pushMelody()
-        }}>New melody</button>
+        }}>{t("melody.new")}</button>
         {firstToggle}
 
         <strong>{this.state.statusMessage}</strong>
@@ -234,13 +233,13 @@ export default class MelodyPlaybackExercise extends React.Component {
         <div className={styles.stats_row}>
           <div className={sharedStyles.stat_container}>
             <div className={sharedStyles.value}>{this.state.successes}</div>
-            <div className={sharedStyles.label}>Melodies</div>
+            <div className={sharedStyles.label}>{t("melody.melodies")}</div>
           </div>
         </div>
       </div>
 
       <fieldset>
-        <legend>Notes per melody</legend>
+        <legend>{t("melody.notes_per_melody")}</legend>
         <div className={parentStyles.slider_group}>
           <Slider
             min={2}
@@ -260,12 +259,12 @@ export default class MelodyPlaybackExercise extends React.Component {
               this.setState({continuousMelody: e.target.checked})
             }} />
 
-          <span className="label">Continuous melody</span>
+          <span className="label">{t("melody.continuous")}</span>
         </label>
       </fieldset>
 
       <fieldset>
-        <legend>Notes per column</legend>
+        <legend>{t("melody.notes_per_column")}</legend>
         <div className={parentStyles.slider_group}>
           <Slider
             min={1}
@@ -279,7 +278,7 @@ export default class MelodyPlaybackExercise extends React.Component {
       </fieldset>
 
       <fieldset className={parentStyles.range_picker}>
-        <legend>Range</legend>
+        <legend>{t("melody.range")}</legend>
         {ranges.map(r => {
           return <button
             className={classNames({
@@ -291,15 +290,15 @@ export default class MelodyPlaybackExercise extends React.Component {
                 melodyRange: r.range
               })
             }}
-            key={r.name}>{r.name}</button>
+            key={r.name}>{r.label || t(`staff.${r.name}`)}</button>
         })}
         <span className={parentStyles.current_range}>
-          {this.state.melodyRange.join(" - ")}
+          {this.state.melodyRange.map(note => noteLabel(note)).join(" – ")}
         </span>
       </fieldset>
 
       <fieldset>
-        <legend>Direction</legend>
+        <legend>{t("melody.direction")}</legend>
         <Select
           value={this.state.melodyDirection}
           onChange={(val) => {
@@ -307,17 +306,15 @@ export default class MelodyPlaybackExercise extends React.Component {
               melodyDirection: val
             })
           }}
-          options={[
-            {name: "Any", value: "any"},
-            {name: "Ascending", value: "asc"},
-            {name: "Descending", value: "desc"},
-          ]}
+          options={["any", "asc", "desc"].map(value => ({
+            name: t(`melody.direction.${value}`), value
+          }))}
       />
 
       </fieldset>
 
       <fieldset>
-        <legend>Scale</legend>
+        <legend>{t("melody.scale")}</legend>
         {this.renderScalePicker()}
       </fieldset>
     </div>
@@ -325,7 +322,7 @@ export default class MelodyPlaybackExercise extends React.Component {
     return <div className={styles.melody_playback_exercise}>
       <div className={parentStyles.exercise_header}>
         {this.props.toggleSidebarButton}
-        <h1 className={parentStyles.exercise_label}>Melody Playback</h1>
+        <h1 className={parentStyles.exercise_label}>{t("melody.title")}</h1>
       </div>
       {page}
       {this.renderKeyboard()}
@@ -342,8 +339,8 @@ export default class MelodyPlaybackExercise extends React.Component {
         value={this.state.melodyScaleRoot}
         onChange={(val) => this.setState({ melodyScaleRoot: val})}
         options={[
-          { name: "Random", value: "random"},
-          ...MelodyPlaybackExercise.ROOTS.map((r) => ({ name: `${r} major`, value: r }))
+          { name: t("melody.random_scale"), value: "random"},
+          ...MelodyPlaybackExercise.ROOTS.map((r) => ({ name: t("key.major", { key: noteLabel(r) }), value: r }))
         ]}/>
     </label>
   }

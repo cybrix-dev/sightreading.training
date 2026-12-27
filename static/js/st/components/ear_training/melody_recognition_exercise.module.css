@@ -14,7 +14,7 @@
             margin: 0 0 20px 0;
 
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
             grid-gap: 10px;
             align-items: start;
 

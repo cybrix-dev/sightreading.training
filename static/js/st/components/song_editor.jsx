@@ -12,6 +12,7 @@ import styles from "st/components/song_editor.module.css"
 
 import { KeySignature } from "st/music"
 import {readConfig, writeConfig} from "st/config"
+import {t} from "st/i18n"
 
 const DeleteSongForm = React.memo(function DeleteSongForm(props) {
   const navigate = useNavigate()
@@ -28,8 +29,8 @@ const DeleteSongForm = React.memo(function DeleteSongForm(props) {
     action={props.action}
     afterSubmit={afterSubmit}
     className="delete_song_form">
-      <p>Are you sure you want to delete this song? You can't un-delete</p>
-      <button>Delete</button>
+      <p>{t("editor.confirm_delete")}</p>
+      <button>{t("editor.delete")}</button>
   </JsonForm>
 })
 
@@ -41,13 +42,13 @@ class SongDetailsLightbox extends Lightbox {
 
   renderContent() {
     return <React.Fragment>
-      <h2>More options</h2>
+      <h2>{t("editor.more_options")}</h2>
       <Tabs
         currentTab={this.state.tab}
-        onChangeTab={t => this.setState({tab: t.name})}
+        onChangeTab={tab => this.setState({tab: tab.name})}
         tabs={[
-          {name: "details", label: "Details"},
-          {name: "delete", label: "Delete"},
+          {name: "details", label: t("editor.details")},
+          {name: "delete", label: t("editor.delete")},
         ]}
       />
       {this.renderCurrentTab()}
@@ -66,12 +67,12 @@ class SongDetailsLightbox extends Lightbox {
   renderDetails() {
     return<div>
       <p>
-        <strong>Created at: </strong>
+        <strong>{t("editor.created_at")} </strong>
         {this.props.song.created_at}
       </p>
 
       <p>
-        <strong>Updated at: </strong>
+        <strong>{t("editor.updated_at")} </strong>
         {this.props.song.updated_at}
       </p>
     </div>
@@ -190,15 +191,15 @@ export default class SongEditor extends React.Component {
           trigger(this, "showLightbox",
             <SongDetailsLightbox action={action} song={this.state.song}/>)
         }}
-        type="button" className="outline">More...</button>
+        type="button" className="outline">{t("editor.more")}</button>
     }
 
     if (this.state.song && !this.state.song.allowed_to_edit) {
-      saveButton = <button>Save copy</button>
+      saveButton = <button>{t("editor.save_copy")}</button>
     } else if (this.state.song) {
-      saveButton = <button>Save</button>
+      saveButton = <button>{t("editor.save")}</button>
     } else {
-      saveButton = <button>Save new song</button>
+      saveButton = <button>{t("editor.save_new")}</button>
     }
 
     let originalSongIdInput
@@ -220,8 +221,8 @@ export default class SongEditor extends React.Component {
           })
         }}
         options={[
-          {value: "draft", name: "Unlisted"},
-          {value: "public", name: "Public"},
+          {value: "draft", name: t("editor.unlisted")},
+          {value: "public", name: t("editor.public")},
         ]}
       />
     }
@@ -245,7 +246,7 @@ export default class SongEditor extends React.Component {
 
       <textarea
         ref={this.codeInputRef}
-        placeholder="Type some LML"
+        placeholder={t("editor.placeholder")}
         disabled={this.state.loading}
         name="song[song]"
         value={this.state.code}
@@ -253,12 +254,12 @@ export default class SongEditor extends React.Component {
 
       <div className={styles.song_editor_tools}>
         {errors}
-        {this.textInput("Title", "title", {
+        {this.textInput(t("editor.title"), "title", {
           required: true
         })}
-        {this.textInput("Source", "source")}
-        {this.textInput("Artist", "artist")}
-        {this.textInput("Album", "album")}
+        {this.textInput(t("editor.source"), "source")}
+        {this.textInput(t("editor.artist"), "artist")}
+        {this.textInput(t("editor.album"), "album")}
 
         <div className={styles.form_tools}>
           {saveButton}

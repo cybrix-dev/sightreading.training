@@ -17,6 +17,8 @@ import {isMobile} from "st/browser"
 import {IconShuffle} from "st/components/icons"
 
 import {setTitle} from "st/globals"
+import {t} from "st/i18n"
+import {noteLabel} from "st/note_labels"
 
 import pageContainerStyles from "../page_container.module.css"
 import parentStyles from "../pages/ear_training_page.module.css"
@@ -173,7 +175,7 @@ export default class MelodyRecognitionExercise extends React.Component {
   componentDidMount() {
     let loadingCount = 0
 
-    setTitle("Learn Intervals Ear Training Exercise")
+    setTitle(t("ear.learn_intervals"))
 
     this.setState({
       loading: true
@@ -383,11 +385,11 @@ export default class MelodyRecognitionExercise extends React.Component {
     return <div className={styles.melody_recognition_exercise}>
       <div className={parentStyles.exercise_header}>
         {this.props.toggleSidebarButton}
-        <h1 className={parentStyles.exercise_label}>Interval Recognition</h1>
+        <h1 className={parentStyles.exercise_label}>{t("intervals.title")}</h1>
       </div>
 
       {this.state.loading ?
-        <div className={classNames(pageContainerStyles.page_container, styles.page_container)}>Loading</div>
+        <div className={classNames(pageContainerStyles.page_container, styles.page_container)}>{t("ear.loading")}</div>
       :
         <div className={classNames(pageContainerStyles.page_container, styles.page_container)}>
           {this.renderSongPlayer()}
@@ -405,16 +407,16 @@ export default class MelodyRecognitionExercise extends React.Component {
         onClick={(e) => {
           this.state.autoplayTimer.stop("skip")
         }}
-      >Skip</button>
+      >{t("intervals.skip")}</button>
     }
 
 
     return <section className={styles.auto_player}>
-      <h3>Autoplay Mode</h3>
-      <p>Repeatedly plays a random interval, a pause, then the associated melody. No input required, listen along and try to identify the intervals.</p>
+      <h3>{t("intervals.autoplay")}</h3>
+      <p>{t("intervals.autoplay_details")}</p>
 
       <fieldset className={styles.autoplay_options}>
-        <legend>Autoplay options</legend>
+        <legend>{t("intervals.autoplay_options")}</legend>
         <ul >
           <li>
             <label>
@@ -426,20 +428,18 @@ export default class MelodyRecognitionExercise extends React.Component {
                   })
                 }}
                 type="checkbox" />
-                <span className="input_label">Randomly transpose</span>
+                <span className="input_label">{t("intervals.random_transpose")}</span>
             </label>
           </li>
           <li>
             <label>
-              <span className="input_label">Playback mode</span>
+              <span className="input_label">{t("intervals.playback_mode")}</span>
               <Select
                 value={this.state.autoplayIntervalOrder}
                 onChange={(v) => this.setState({ autoplayIntervalOrder: v })}
-                options={[
-                  {name: "In order", value: "default"},
-                  {name: "Reverse", value: "reverse"},
-                  {name: "Harmonic", value: "harmonic"},
-                ]}
+                options={["default", "reverse", "harmonic"].map(value => ({
+                  name: t(`intervals.order.${value}`), value
+                }))}
               />
             </label>
           </li>
@@ -466,7 +466,7 @@ export default class MelodyRecognitionExercise extends React.Component {
               this.autoplayNextInterval()
             }
           }}
-          >{this.state.autoplayTimer ? "Stop" : "Start autoplay"}</button>
+          >{this.state.autoplayTimer ? t("ear.stop") : t("intervals.start_autoplay")}</button>
         {" "}
         {skipButton}
       </p>
@@ -484,21 +484,21 @@ export default class MelodyRecognitionExercise extends React.Component {
       if (this.state.playingTimer && !this.state.autoplayTimer) {
         stopSong = <button
           type="button"
-          onClick={e => this.state.playingTimer.stop() }>Stop</button>
+          onClick={e => this.state.playingTimer.stop() }>{t("ear.stop")}</button>
       }
 
       let firstNote = noteName(parseNote(currentSong[0].note) + this.state.playbackTranspose)
 
       let disabled = !!(this.state.playing || this.state.autoplayTimer)
 
-      let title = `${current.interval} - ${current.title} (${firstNote})`
+      let title = `${t(`interval.${current.interval}`)} - ${current.title} (${noteLabel(firstNote)})`
       if (this.state.autoplayState == "playingInterval") {
-        title = "Listen to interval..."
+        title = t("intervals.listen")
       }
 
       currentSongTools = <div className={styles.current_song}>
         <details>
-          <summary>Show Interval & Title</summary>
+          <summary>{t("intervals.show_title")}</summary>
           <div className={styles.song_title}>{title}</div>
         </details>
 
@@ -508,7 +508,7 @@ export default class MelodyRecognitionExercise extends React.Component {
             type="button"
             onClick={e => {
               this.playCurrentRoot()
-            }}>Play root</button>
+            }}>{t("intervals.play_root")}</button>
 
           <button
             disabled={disabled}
@@ -516,20 +516,20 @@ export default class MelodyRecognitionExercise extends React.Component {
             onClick={e => {
               this.playCurrentInterval()
             }}
-            >Play interval</button>
+            >{t("intervals.play_interval")}</button>
 
           <button
             type="button"
             disabled={disabled}
             onClick={e => {
               this.playCurrentSong()
-          }}>Play melody</button>
+          }}>{t("intervals.play_melody")}</button>
           {stopSong}
         </div>
       </div>
     } else {
       currentSongTools = <div className={styles.current_song}>
-        <p>Press <strong>Next melody</strong> to randomly pick a interval to practice</p>
+        <p>{t("intervals.press_next")}</p>
       </div>
     }
 
@@ -539,7 +539,7 @@ export default class MelodyRecognitionExercise extends React.Component {
       <div className={styles.global_controls}>
         <button
           disabled={disabled}
-          onClick={(e) => { this.nextMelody() }}>Next melody</button>
+          onClick={(e) => { this.nextMelody() }}>{t("intervals.next_melody")}</button>
 
         <label className={parentStyles.slider_group}>
           <span>BPM</span>
@@ -554,7 +554,7 @@ export default class MelodyRecognitionExercise extends React.Component {
         </label>
 
         <label className={parentStyles.slider_group}>
-          <span>Transpose</span>
+          <span>{t("intervals.transpose")}</span>
           <Slider
             min={-24}
             max={24}
@@ -565,7 +565,7 @@ export default class MelodyRecognitionExercise extends React.Component {
           <code>{this.state.playbackTranspose}</code>
           <button
           type="button"
-          title="Randomize Transpose"
+          title={t("intervals.randomize_transpose")}
             onClick={e=>
               this.setState({
                 playbackTranspose: (this.state.rand.int() % 36) - 18
@@ -598,7 +598,7 @@ export default class MelodyRecognitionExercise extends React.Component {
             }}
             checked={this.state.enabledIntervals[key] || false} />
           {" "}
-          <span className="label">{m.interval} {m.name} ({m.direction})</span>
+          <span className="label">{t(`interval.${m.interval}`)} {t(`direction.${m.direction}`)}</span>
         </label>
       </li>
     })
@@ -622,17 +622,17 @@ export default class MelodyRecognitionExercise extends React.Component {
       toggleAllButton = <button
         type="button"
         onClick={e => this.setState({ enabledIntervals: enabledFiltered(m => true)})}
-        >All on</button>
+        >{t("intervals.all_on")}</button>
     } else {
       toggleAllButton = <button
         type="button"
         onClick={e => this.setState({ enabledIntervals: {} })}
-        >All off</button>
+        >{t("intervals.all_off")}</button>
     }
 
     return <section className={styles.interval_settings}>
       <fieldset className={styles.enabled_intervals}>
-        <legend>Intervals</legend>
+        <legend>{t("intervals.intervals")}</legend>
 
         <ul>
           {inputs}
@@ -648,7 +648,7 @@ export default class MelodyRecognitionExercise extends React.Component {
                 enabledIntervals: enabledFiltered(m => m.direction == "asc")
               })
             }
-            >All Ascending</button>
+            >{t("intervals.all_ascending")}</button>
           {" "}
           <button
             type="button"
@@ -657,7 +657,7 @@ export default class MelodyRecognitionExercise extends React.Component {
                 enabledIntervals: enabledFiltered(m => m.direction == "desc")
               })
             }
-            >All Descending</button>
+            >{t("intervals.all_descending")}</button>
         </div>
       </fieldset>
     </section>

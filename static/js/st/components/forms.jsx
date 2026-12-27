@@ -1,6 +1,7 @@
 
 import * as React from "react"
 import {csrfToken, FRONTEND_ONLY} from "st/globals"
+import {t} from "st/i18n"
 import * as types from "prop-types"
 
 import classNames from "classnames"
@@ -59,7 +60,7 @@ export class JsonForm extends React.Component {
     if (FRONTEND_ONLY) {
       if (this.props.afterSubmit) {
         this.props.afterSubmit({
-          errors: ["This form requires the backend server, which is not available in frontend-only development mode"]
+          errors: [t("forms.needs_server")]
         })
       }
       return

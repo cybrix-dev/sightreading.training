@@ -3,6 +3,8 @@ import classNames from "classnames"
 import * as types from "prop-types"
 
 import {setTitle} from "st/globals"
+import {t} from "st/i18n"
+import {noteLabel} from "st/note_labels"
 import {parseMidiMessage} from "st/midi"
 
 import pageContainerStyles from "../page_container.module.css"
@@ -38,7 +40,7 @@ export default class MidiMonitorPage extends React.Component {
   }
 
   componentDidMount() {
-    setTitle("MIDI Monitor")
+    setTitle(t("monitor.title"))
     this.attachMidi(this.props.midi)
   }
 
@@ -92,7 +94,7 @@ export default class MidiMonitorPage extends React.Component {
       timestamp: timestamp,
       timeDelta: this.state.events.length > 0 ?
         timestamp - this.state.events[this.state.events.length - 1].timestamp : 0,
-      source: message.target ? message.target.name : "Unknown",
+      source: message.target ? message.target.name : t("monitor.type.unknown"),
       raw: Array.from(message.data),
       eventType: eventType,
       note: note,
@@ -157,14 +159,14 @@ export default class MidiMonitorPage extends React.Component {
   getMidiMessageType(eventType, pitch) {
     switch (eventType) {
       case "noteOn":
-        return "Note ON"
+        return t("monitor.type.noteOn")
       case "noteOff":
-        return "Note OFF"
+        return t("monitor.type.noteOff")
       case "dataEntry":
-        if (pitch === 64) return "Sustain"
-        return "Controller"
+        if (pitch === 64) return t("monitor.type.sustain")
+        return t("monitor.type.controller")
       default:
-        return "Unknown"
+        return t("monitor.type.unknown")
     }
   }
 
@@ -177,19 +179,19 @@ export default class MidiMonitorPage extends React.Component {
     const inputs = this.midiInputs()
 
     if (inputs.length == 0) {
-      return <p>No MIDI input devices are connected. Devices will be picked up automatically when plugged in.</p>
+      return <p>{t("monitor.no_devices")}</p>
     }
 
     const selected = this.props.midiInput
 
     return <p className={styles.device_list}>
-      Listening to all connected inputs:
+      {t("monitor.listening")}
       {" "}
       {inputs.map((input, i) => (
         <React.Fragment key={input.id}>
           {i > 0 && ", "}
           <strong>{input.name}</strong>
-          {selected && selected.id == input.id && " (selected)"}
+          {selected && selected.id == input.id && ` ${t("monitor.selected")}`}
         </React.Fragment>
       ))}
     </p>
@@ -198,7 +200,7 @@ export default class MidiMonitorPage extends React.Component {
   renderFilters() {
     return (
       <div className={styles.filter_controls}>
-        <span className={styles.filter_label}>Show:</span>
+        <span className={styles.filter_label}>{t("monitor.show")}</span>
         {Object.entries(this.state.filters).map(([key, value]) => (
           <label key={key} className={styles.filter_checkbox}>
             <input
@@ -207,10 +209,7 @@ export default class MidiMonitorPage extends React.Component {
               onChange={() => this.toggleFilter(key)}
             />
             <span className={styles.filter_name}>
-              {key === "noteOn" ? "Note On" :
-               key === "noteOff" ? "Note Off" :
-               key === "dataEntry" ? "Controllers" :
-               "Other"}
+              {t(`monitor.filter.${key}`)}
             </span>
           </label>
         ))}
@@ -229,10 +228,10 @@ export default class MidiMonitorPage extends React.Component {
               checked={this.state.autoScroll}
               onChange={(e) => this.setState({ autoScroll: e.target.checked })}
             />
-            <span>Auto-scroll</span>
+            <span>{t("monitor.auto_scroll")}</span>
           </label>
           <button onClick={() => this.clearEvents()}>
-            Clear Events ({this.state.events.length})
+            {t("monitor.clear", { count: this.state.events.length })}
           </button>
         </div>
       </div>
@@ -250,14 +249,14 @@ export default class MidiMonitorPage extends React.Component {
         <table ref={this.tableRef} className={styles.events_table}>
           <thead>
             <tr>
-              <th>Time Δ</th>
-              <th>Source</th>
-              <th>Data (hex)</th>
-              <th>Data (dec)</th>
-              <th>Ch</th>
-              <th>Message</th>
-              <th>Note</th>
-              <th>Velocity</th>
+              <th>{t("monitor.time")}</th>
+              <th>{t("monitor.source")}</th>
+              <th>{t("monitor.hex")}</th>
+              <th>{t("monitor.dec")}</th>
+              <th>{t("monitor.channel")}</th>
+              <th>{t("monitor.message")}</th>
+              <th>{t("monitor.note")}</th>
+              <th>{t("monitor.velocity")}</th>
             </tr>
           </thead>
           <tbody>
@@ -269,7 +268,7 @@ export default class MidiMonitorPage extends React.Component {
                 <td className={styles.data_dec}>{this.formatDecimal(event.raw)}</td>
                 <td className={styles.channel}>{event.channel !== undefined ? event.channel + 1 : "-"}</td>
                 <td className={styles.message_type}>{this.getMidiMessageType(event.eventType, event.pitch)}</td>
-                <td className={styles.note}>{event.note || event.pitch || "-"}</td>
+                <td className={styles.note}>{event.note ? noteLabel(event.note) : event.pitch || "-"}</td>
                 <td className={styles.velocity}>{event.velocity || "-"}</td>
               </tr>
             ))}
@@ -280,8 +279,8 @@ export default class MidiMonitorPage extends React.Component {
       {filteredEvents.length === 0 && (
         <div className={styles.no_events}>
           {this.state.events.length === 0 ?
-            "No MIDI events received yet. Play some notes on your MIDI device." :
-            "No events match the current filters."
+            t("monitor.no_events") :
+            t("monitor.no_matches")
           }
         </div>
       )}
@@ -294,16 +293,14 @@ export default class MidiMonitorPage extends React.Component {
     if (this.props.midi) {
       body = this.renderMonitor()
     } else if (navigator.requestMIDIAccess) {
-      body = <p>Waiting for MIDI access...</p>
+      body = <p>{t("monitor.waiting")}</p>
     } else {
-      body = <p><strong>MIDI support not detected in your browser.</strong> Try Chrome for MIDI device support.</p>
+      body = <p>{t("monitor.not_supported")}</p>
     }
 
     return <div className={classNames(pageContainerStyles.page_container, styles.midi_monitor_page)}>
-      <h2>MIDI Monitor</h2>
-      <p>Shows incoming events from every connected MIDI input, regardless of
-      which device is selected. Use this to verify your device is sending data
-      and to see which port it arrives on.</p>
+      <h2>{t("monitor.title")}</h2>
+      <p>{t("monitor.details")}</p>
       {body}
     </div>
   }

@@ -14,11 +14,12 @@ describe("i18n usage", function() {
   let used = new Set([...source.matchAll(/\bt\("([^"]+)"/g)].map(m => m[1]))
 
   // t(`staff.${name}`), these are checked in i18n_spec
-  let prefixes = [...source.matchAll(/\bt\(`([a-z_]+\.)\$\{/g)].map(m => m[1])
+  let prefixes = [...source.matchAll(/\bt\(`([a-z_.]+\.)\$\{/g)].map(m => m[1])
 
   it("finds texts in the source", function() {
     expect(used.size).toBeGreaterThan(20)
     expect(prefixes).toContain("staff.")
+    expect(prefixes).toContain("flash_cards.question.")
   })
 
   it("has a text for every key that's used", function() {

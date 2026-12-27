@@ -3,6 +3,7 @@ import {noteLabel, keyLabel, majorKeyLabel, chordLabel} from "st/note_labels"
 import {KeySignature, ChromaticKeySignature, Chord, noteName} from "st/music"
 import {STAVES, GENERATORS} from "st/data"
 import {LEVELS, levelName} from "st/levels"
+import {AutoChords} from "st/auto_chords"
 
 describe("i18n", function() {
   let placeholders = text => (text.match(/\{\w+\}/g) || []).sort()
@@ -44,6 +45,12 @@ describe("i18n", function() {
 
     keys.push(...LEVELS.map(level => `level.${level.exercise}`))
     expect(keys.filter(key => !(key in LOCALES.en))).toEqual([])
+  })
+
+  it("has texts for all kinds of autochords", function() {
+    for (let {displayName} of AutoChords.allGenerators) {
+      expect(`autochords.${displayName}` in LOCALES.en).withContext(displayName).toBe(true)
+    }
   })
 
   it("fills in parameters", function() {
