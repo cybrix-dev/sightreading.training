@@ -29,6 +29,8 @@ export class SettingsPanel extends React.PureComponent {
     setLevel: types.func.isRequired,
     autoLevel: types.bool.isRequired,
     setAutoLevel: types.func.isRequired,
+    handHints: types.object.isRequired, // see st/hand_hints
+    setHandHints: types.func.isRequired,
     showComputerKeys: types.bool.isRequired,
     setShowComputerKeys: types.func.isRequired,
   }
@@ -75,6 +77,7 @@ export class SettingsPanel extends React.PureComponent {
         {this.renderKeys()}
       </section>
 
+      {this.renderHandHints()}
       {this.renderKeyboardSettings()}
     </section>
   }
@@ -275,6 +278,28 @@ export class SettingsPanel extends React.PureComponent {
         ]).map(key => keyButton(key))
       }
     </div>
+  }
+
+  renderHandHints() {
+    // chord symbols can be played in any way
+    if (this.props.currentStaff.mode != "notes") { return }
+
+    let {handHints, setHandHints} = this.props
+
+    let checkbox = (name, label) => <label className={styles.checkbox_row}>
+      <input
+        type="checkbox"
+        checked={handHints[name]}
+        onChange={e => setHandHints({...handHints, [name]: e.target.checked})} />
+      {" "}
+      {label}
+    </label>
+
+    return <section className={styles.settings_group}>
+      <h4>{t("settings.hand_hints")}</h4>
+      {checkbox("hands", t("settings.show_hands"))}
+      {checkbox("fingers", t("settings.show_fingers"))}
+    </section>
   }
 
   renderKeyboardSettings() {

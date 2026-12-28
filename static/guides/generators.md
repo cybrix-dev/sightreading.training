@@ -80,6 +80,16 @@ If there are multiple notes, then it will minimize the average position of the n
 
 The higher you set the smoothnesss, the more iterations the generator will perform to find a next set of notes, the smoother the movements will be.
 
+## Hands and fingers
+
+The letters beside the notes tell you which hand plays them: **R** for the right hand, **L** for the left. They are shown for the note that's next, when the hands change, and when a hand plays on the staff of the other one.
+
+The numbers are your fingers, from 1 (thumb) to 5 (little finger). They are above the notes for the right hand, below them for the left hand, and beside every note in chords. You'll find them in the levels with five notes, and for triads, positions, scales and arpeggios. Random notes in a wider range don't have them, because there isn't a single right fingering.
+
+The numbers help in the beginning, but it's tempting to read only them and not the notes. Turn off **Show finger numbers** at the bottom of the settings as soon as you can do without them. The hands can be hidden there too.
+
+The app only knows which key you press. It can't check if you used the right hand and finger.
+
 ## The Random generator
 
 The following parameters are available for the **Random** generator:
@@ -90,11 +100,13 @@ The following parameters are available for the **Random** generator:
 
 ### The Position Generator
 
-The **Position Generator** is designed to have you utilize all of your fingers while sight reading. You'll be given notes in sets of 5, the first note will contain a fingering. All subsequent notes should be played without moving your hand, and with using each of your fingers.
+The **Position Generator** is designed to have you utilize all of your fingers while sight reading. You'll be given notes in sets of 5. The first one is always the lowest: it's for the thumb (**1**) of the right hand, or the little finger (**5**) of the left hand. All subsequent notes should be played without moving your hand, and with using each of your fingers.
+
+If you've turned off the finger numbers, only the first note of each set shows its finger. That way you can still see where a new position begins.
 
 ### Scales and Arpeggios
 
-These exercises repeat the scale or arpeggio of the chosen **Key**, going up and back down. The numbers next to the notes tell you which finger to use, from 1 (thumb) to 5 (little finger). Right hand fingers are written above the notes, left hand fingers below.
+These exercises repeat the scale or arpeggio of the chosen **Key**, going up and back down. The numbers next to the notes tell you which finger to use.
 
 *   **Hand** — Right, left, or both hands an octave apart. Both hands always use the grand staff
 *   **Octaves** — How many octaves to go up before turning around

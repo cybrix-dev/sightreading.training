@@ -73,6 +73,11 @@ export default {
   "settings.note": "Ton",
   "settings.min": "Von",
   "settings.max": "Bis",
+  "settings.hand_hints": "Hände und Finger",
+  "settings.show_hands": "Hand anzeigen (R, L)",
+  "settings.show_fingers": "Fingerzahlen anzeigen",
+  "hand.right_short": "R",
+  "hand.left_short": "L",
   "settings.keyboard": "Klaviatur",
   "settings.computer_keys": "Computertasten anzeigen",
 

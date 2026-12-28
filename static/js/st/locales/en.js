@@ -73,6 +73,11 @@ export default {
   "settings.note": "Note",
   "settings.min": "Min",
   "settings.max": "Max",
+  "settings.hand_hints": "Hands and fingers",
+  "settings.show_hands": "Show hands (R, L)",
+  "settings.show_fingers": "Show finger numbers",
+  "hand.right_short": "R",
+  "hand.left_short": "L",
   "settings.keyboard": "Keyboard",
   "settings.computer_keys": "Show computer keys",
 

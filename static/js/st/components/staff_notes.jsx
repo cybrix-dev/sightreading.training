@@ -2,6 +2,9 @@ import * as React from "react"
 
 import * as types from "prop-types"
 import {parseNote, noteStaffOffset, MIDDLE_C_PITCH} from "st/music"
+import {columnFingering, fingerPlace, needsHands} from "st/fingering"
+import {t} from "st/i18n"
+import classNames from "classnames"
 
 import {SongNoteList, SongNote} from "st/song_note_list"
 import LedgerLines from "st/components/staff/ledger_lines"
@@ -18,6 +21,10 @@ export default class StaffNotes extends React.Component {
     lowerRow: types.number.isRequired,
     heldNotes: types.object.isRequired,
     noteShaking: types.bool,
+
+    staffHand: types.string,
+    showHands: types.bool,
+    showFingers: types.bool,
   }
 
   render() {
@@ -181,42 +188,53 @@ export default class StaffNotes extends React.Component {
     this.refs.notes.style.transform = `translate3d(${amount}px, 0, 0)`;
   }
 
-  // finger numbers attached to individual notes, right hand above the note
-  // and left hand below
+  // finger numbers, and the hands beside the notes where it's not clear
   renderFingering(offsetLeft) {
-    let out = []
+    let {notes, keySignature, staffHand, showHands, showFingers, filterPitch} = this.props
 
-    this.props.notes.forEach((column, idx) => {
-      if (!column.fingering) {
-        return
-      }
+    if (!showHands && !showFingers) {
+      return null
+    }
 
-      for (let {note, finger, hand} of column.fingering) {
-        if (this.props.filterPitch && !this.props.filterPitch(parseNote(note))) {
-          continue
+    let toRow = note => noteStaffOffset(keySignature.enharmonic(note))
+
+    return [...notes].flatMap((column, idx) => {
+      let fingering = columnFingering(column, staffHand)
+      let visible = fingering.filter(({note}) => !filterPitch || filterPitch(parseNote(note)))
+      let showHand = showHands && needsHands(notes, idx, staffHand)
+
+      let rows = new Set(visible.map(({note}) => toRow(note)))
+
+      return visible.map(({note, hand, finger}) => {
+        let row = toRow(note)
+        // one of two notes in neighboring rows is moved to the right, see convertToSongNotes
+        let hasOffset = rows.has(row - 1) || rows.has(row + 1)
+
+        let place = fingerPlace(fingering, hand)
+        let number = showFingers && finger &&
+          <span className={classNames(styles.finger, styles[`finger_${place}`])}>{finger}</span>
+
+        if (!showHand && !number) {
+          return null
         }
 
-        let row = noteStaffOffset(this.props.keySignature.enharmonic(note))
-        let fromTop = this.props.upperRow - row
-
         let style = {
-          top: `${Math.floor(fromTop * 25/2)}%`,
+          top: `${Math.floor((this.props.upperRow - row) * 25/2)}%`,
           left: `${offsetLeft + idx * this.props.noteWidth}px`,
         }
 
-        out.push(<div
-          key={`fingering-${idx}-${hand}`}
-          style={style}
-          className={styles.fingering}>
+        return <div key={`${idx}-${note}`} style={style} className={styles.fingering}>
           <img className={styles.fingering_spacer} src="/static/svg/noteheads.s0.svg" />
-          <span className={hand == "left" ? styles.finger_below : styles.finger_above}>
-            {finger}
+          {place != "beside" && number}
+          <span className={classNames(styles.beside, { [styles.after_offset]: hasOffset })}>
+            {place == "beside" && number}
+            {showHand && <span className={styles.hand}>
+              {hand == "right" ? t("hand.right_short") : t("hand.left_short")}
+            </span>}
           </span>
-        </div>)
-      }
+        </div>
+      })
     })
-
-    return out
   }
 
   renderAnnotations() {
@@ -226,7 +244,8 @@ export default class StaffNotes extends React.Component {
 
     let out = []
     this.props.notes.forEach((column, idx) => {
-      if (column.annotation) {
+      // it's the finger for the first note, not needed when there's one for every note
+      if (column.annotation && !(this.props.showFingers && column.fingering)) {
         let style = {
           top: "-60%",
           left: `${idx * this.props.noteWidth}px`

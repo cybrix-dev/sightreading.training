@@ -9,6 +9,7 @@ import ChordList from "st/chord_list"
 
 import {parseNote, noteStaffOffset, MIDDLE_C_PITCH} from "st/music"
 import {chordLabel} from "st/note_labels"
+import {columnFingering, fingerPlace} from "st/fingering"
 
 import StaffNotes from "st/components/staff_notes"
 import StaffSongNotes from "st/components/staff_song_notes"
@@ -37,6 +38,11 @@ export class Staff extends React.PureComponent {
     heldNotes: types.object.isRequired,
     inGrand: types.bool,
     scale: types.number,
+
+    // hints next to the notes, see st/fingering
+    staffHand: types.string, // the hand that plays the staff, if it's always the same
+    showHands: types.bool,
+    showFingers: types.bool,
   }
 
   // skips react for performance
@@ -96,17 +102,26 @@ export class Staff extends React.PureComponent {
           include(row, row)
         }
 
-        // finger numbers sit above (right hand) or below (left hand) the note
-        for (let {note, hand} of column.fingering || []) {
-          if (!visible(note)) {
+        if (!this.props.showFingers) {
+          return
+        }
+
+        let fingering = columnFingering(column, this.props.staffHand)
+
+        for (let {note, hand, finger} of fingering) {
+          if (!finger || !visible(note)) {
             continue
           }
 
           let row = toRow(note)
-          if (hand == "left") {
-            include(row - FINGERING_ROWS, row)
-          } else {
-            include(row, row + FINGERING_ROWS)
+
+          switch (fingerPlace(fingering, hand)) {
+            case "above":
+              include(row, row + FINGERING_ROWS)
+              break
+            case "below":
+              include(row - FINGERING_ROWS, row)
+              break
           }
         }
       })
@@ -114,12 +129,15 @@ export class Staff extends React.PureComponent {
       // only grow while the same generator is running so the staff doesn't
       // jump around as notes scroll through the buffer
       if (generator) {
+        let {showFingers} = this.props
         let previous = this.rowRangeCache
-        if (previous && previous.generator == generator && previous.min != null) {
+        if (previous && previous.generator == generator &&
+          previous.showFingers == showFingers && previous.min != null
+        ) {
           include(previous.min, previous.max)
         }
 
-        this.rowRangeCache = {generator, min, max}
+        this.rowRangeCache = {generator, showFingers, min, max}
       }
     }
 
@@ -236,6 +254,7 @@ export class GStaff extends Staff {
     lowerRow: 37,
     cleffImage: "/static/svg/clefs.G.svg",
     staffClass: styles.g_staff,
+    staffHand: "right",
   }
 }
 
@@ -246,6 +265,7 @@ export class FStaff extends Staff {
     lowerRow: 25,
     cleffImage: "/static/svg/clefs.F_change.svg",
     staffClass: styles.f_staff,
+    staffHand: "left",
   }
 }
 
@@ -291,10 +311,12 @@ export class GrandStaff extends React.PureComponent {
       <GStaff
         ref={this.gstaff}
         filterPitch={this.filterGStaff}
+        staffHand={null}
         {...this.props} />
       <FStaff
         ref={this.fstaff}
         filterPitch={this.filterFStaff}
+        staffHand={null}
         showAnnotations={false}
         {...this.props} />
     </div>;

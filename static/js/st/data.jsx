@@ -10,6 +10,7 @@ import {
 
 import {ChordGenerator, MultiKeyChordGenerator} from "st/chord_generators"
 import {GStaff, FStaff, GrandStaff, ChordStaff} from "st/components/staves"
+import {handForStaff} from "st/fingering"
 
 let smoothInput = {
   name: "smoothness",
@@ -157,7 +158,7 @@ export const GENERATORS = [
         }
       }
 
-      return new RandomNotes(notes, options)
+      return new RandomNotes(notes, { ...options, staffHand: handForStaff(staff) })
     }
   },
   {
@@ -190,7 +191,7 @@ export const GENERATORS = [
     create: function(staff, keySignature, options) {
       let notes = new MajorScale(keySignature)
         .getLooseRange(...staff.range);
-      return new TriadNotes(notes, options);
+      return new TriadNotes(notes, { ...options, staffHand: handForStaff(staff) });
     }
   },
   {
@@ -278,7 +279,9 @@ export const GENERATORS = [
       let scale = new MajorScale(keySignature)
       let progressionInputs = this.inputs.find(i => i.name == "progression")
       let progression = progressionInputs.values.find(v => v.name == options.progression)
-      return new ProgressionGenerator(scale, staff.range, progression.value, options)
+      return new ProgressionGenerator(scale, staff.range, progression.value, {
+        ...options, staffHand: handForStaff(staff)
+      })
     }
   },
   {
@@ -289,7 +292,7 @@ export const GENERATORS = [
       let notes = new MajorScale(keySignature)
         .getLooseRange(...staff.range);
 
-      return new PositionGenerator(notes, options)
+      return new PositionGenerator(notes, { ...options, staffHand: handForStaff(staff) })
     }
   },
   {
