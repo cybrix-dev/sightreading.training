@@ -42,6 +42,14 @@
 
     &:global(.settings_open) .workspace {
         left: var(--settings-panel-width);
+
+        /* the notes use the entire width, keep the rest away from the edges */
+        @media (max-width: 1210px) {
+            .workspace_header, .toolbar {
+                padding-left: 20px;
+                padding-right: 20px;
+            }
+        }
     }
 
     &.fullscreen {
@@ -127,13 +135,17 @@
         }
 
         /* next to the other tools so that the staff doesn't move when it shows up */
-        > .level_suggestion {
+        > .level_message {
             display: flex;
             align-items: center;
             gap: 10px;
             margin-right: auto;
             font-weight: bold;
             white-space: nowrap;
+
+            @media (max-width: 500px) {
+                flex-wrap: wrap;
+            }
         }
 
         > .labeled_tool {

@@ -44,6 +44,9 @@ export default {
   "levels.fixed_key": "Immer in {key}-Dur",
   "levels.alternating_keys": "Wechselt bei jedem Start zwischen {first}-Dur und {second}-Dur",
   "levels.ready": "Bist du bereit für Level {number}?",
+  "levels.go_back": "Zurück zu Level {number}?",
+  "levels.moved_up": "Geschafft! Weiter mit Level {number}.",
+  "levels.moved_down": "Zurück zu Level {number}, um es zu festigen.",
   "levels.start": "Starten",
   "levels.not_now": "Nicht jetzt",
 
@@ -60,6 +63,7 @@ export default {
   "level.moving-chords": "Laufende Akkorde",
 
   "settings.level": "Level",
+  "settings.auto_level": "Level automatisch wechseln",
   "settings.staff": "Notensystem",
   "settings.generator": "Übung",
   "settings.key": "Tonart",

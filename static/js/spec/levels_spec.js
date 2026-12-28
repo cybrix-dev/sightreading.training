@@ -1,6 +1,7 @@
 import {
   LEVELS, levelNumber, levelLabel, startLevel, resolveSetup, createSetup, generateNotes,
-  findLevel, restoreSetup, saveSetup, loadSetup, loadLevelKeys
+  findLevel, restoreSetup, saveSetup, loadSetup, loadLevelKeys, nextLevel, previousLevel,
+  loadAutoLevel, saveAutoLevel
 } from "st/levels"
 import {fixGeneratorSettings} from "st/generators"
 import {GENERATORS} from "st/data"
@@ -19,6 +20,15 @@ describe("levels", function() {
     expect(new Set(LEVELS.map(l => l.id)).size).toBe(LEVELS.length)
     expect(levelNumber(LEVELS[0])).toBe(1)
     expect(levelNumber(LEVELS[LEVELS.length - 1])).toBe(LEVELS.length)
+  })
+
+  it("finds the levels before and after", function() {
+    let last = LEVELS[LEVELS.length - 1]
+    expect(nextLevel(LEVELS[0])).toBe(LEVELS[1])
+    expect(previousLevel(LEVELS[1])).toBe(LEVELS[0])
+    expect(previousLevel(last)).toBe(LEVELS[LEVELS.length - 2])
+    expect(previousLevel(LEVELS[0])).toBe(undefined)
+    expect(nextLevel(last)).toBe(undefined)
   })
 
   // see the comment on LEVELS
@@ -218,6 +228,14 @@ describe("levels", function() {
         saveSetup(startLevel(LEVELS[0]))
         saveSetup({...setup, key: 5})
       }
+    })
+
+    it("only changes levels automatically when it was turned on", function() {
+      expect(loadAutoLevel()).toBe(false)
+      saveAutoLevel(true)
+      expect(loadAutoLevel()).toBe(true)
+      saveAutoLevel(false)
+      expect(loadAutoLevel()).toBe(false)
     })
 
     it("loads what was saved", function() {

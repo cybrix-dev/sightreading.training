@@ -26,6 +26,8 @@ export class SettingsPanel extends React.PureComponent {
     levels: types.array.isRequired,
     currentLevel: types.object,
     setLevel: types.func.isRequired,
+    autoLevel: types.bool.isRequired,
+    setAutoLevel: types.func.isRequired,
     showComputerKeys: types.bool.isRequired,
     setShowComputerKeys: types.func.isRequired,
   }
@@ -165,6 +167,14 @@ export class SettingsPanel extends React.PureComponent {
         }}
         options={options} />
       {currentLevel && this.renderLevelKeys(currentLevel)}
+      <label className={styles.checkbox_row}>
+        <input
+          type="checkbox"
+          checked={this.props.autoLevel}
+          onChange={e => this.props.setAutoLevel(e.target.checked)} />
+        {" "}
+        {t("settings.auto_level")}
+      </label>
     </>
   }
 
@@ -272,7 +282,7 @@ export class SettingsPanel extends React.PureComponent {
 
     return <section className={classNames(styles.settings_group, styles.keyboard_settings)}>
       <h4>{t("settings.keyboard")}</h4>
-      <label>
+      <label className={styles.checkbox_row}>
         <input
           type="checkbox"
           checked={this.props.showComputerKeys}

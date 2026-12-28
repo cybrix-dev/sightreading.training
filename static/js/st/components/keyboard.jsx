@@ -11,6 +11,9 @@ import * as types from "prop-types"
 
 import styles from "./keyboard.module.css"
 
+// the computer keys are needed for typing in these
+const TEXT_INPUTS = 'input:not([type="checkbox"]):not([type="radio"]):not([type="range"])'
+
 export default class Keyboard extends React.PureComponent {
   static propTypes = {
     lower: types.oneOfType([types.string, types.number]),
@@ -65,14 +68,23 @@ export default class Keyboard extends React.PureComponent {
         return
       }
 
-      if (event.target.matches("input")) {
+      if (event.target.matches(TEXT_INPUTS)) {
         return
       }
 
       const note = noteForKey(this.props.computerKeysRoot, event.code)
 
+      if (!note) {
+        return
+      }
+
+      // a select that was used last would jump to the option with that letter
+      if (event.target.matches("select")) {
+        event.preventDefault()
+      }
+
       // held keys repeat the event
-      if (!note || this.heldKeyboardKeys[event.code]) {
+      if (this.heldKeyboardKeys[event.code]) {
         return
       }
 

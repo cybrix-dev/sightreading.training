@@ -37,7 +37,9 @@ Die Levels werden der Reihe nach schwerer, und jedes bringt genau eine neue Sach
 
 Levels mit zwei Tonarten wechseln bei jedem Start zwischen ihnen. So liest du Kreuze und Bs. Du kannst unter **Tonart** auch selbst wechseln.
 
-Wenn 37 deiner letzten 40 Töne oder Akkorde beim ersten Versuch richtig waren, schlägt dir die App unter den Noten das nächste Level vor. Mit **Nicht jetzt** bleibst du im Level, und die App fragt nach weiteren 40 wieder. Noten, die du mit der Leertaste überspringst, zählen nicht mit.
+Nach mindestens 40 Tönen oder Akkorden in einem Level achtet die App darauf, wie es läuft. Waren die letzten 20 hintereinander beim ersten Versuch richtig, schlägt sie dir unter den Noten das nächste Level vor. Waren 8 der letzten 20 falsch, schlägt sie dir das vorige vor. Mit **Nicht jetzt** bleibst du im Level, und die Zählung beginnt von vorn. Noten, die du mit der Leertaste überspringst, zählen nicht mit.
+
+Wenn du nicht gefragt werden möchtest, schalte unter dem Level **Level automatisch wechseln** ein. Dann wechselt die App nach denselben Regeln von allein, hinauf und hinunter.
 
 Du kannst jede andere Einstellung trotzdem ändern. Passt sie zu keinem Level mehr, steht dort **Eigene Einstellungen**. Dein Level oder deine eigenen Einstellungen merkt sich dieser Browser bis zum nächsten Mal.
 
