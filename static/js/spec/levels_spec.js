@@ -231,11 +231,12 @@ describe("levels", function() {
     })
 
     it("only changes levels automatically when it was turned on", function() {
-      expect(loadAutoLevel()).toBe(false)
-      saveAutoLevel(true)
-      expect(loadAutoLevel()).toBe(true)
-      saveAutoLevel(false)
-      expect(loadAutoLevel()).toBe(false)
+      expect(loadAutoLevel("sight_reading")).toBe(false)
+      saveAutoLevel("sight_reading", true)
+      expect(loadAutoLevel("sight_reading")).toBe(true)
+      expect(loadAutoLevel("flash_cards")).toBe(false)
+      saveAutoLevel("sight_reading", false)
+      expect(loadAutoLevel("sight_reading")).toBe(false)
     })
 
     it("loads what was saved", function() {

@@ -64,6 +64,13 @@
         grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
     }
 
+    /* for names that are too long for two columns */
+    .button_list {
+        display: grid;
+        grid-gap: 5px;
+        text-align: center;
+    }
+
     .toggle_option {
         /* leave room for long names in other languages */
         padding-left: 4px;

@@ -131,7 +131,7 @@ describe("fingering", function() {
     })
 
     it("fingers every key and inversion without errors", function() {
-      for (let root of ["C", "G", "D", "A", "E", "B", "F", "Bb", "Eb", "Ab", "Db", "Gb"]) {
+      for (let root of ["C", "G", "D", "A", "E", "B", "F#", "F", "Bb", "Eb", "Ab", "Db", "Gb"]) {
         for (let hand of ["left", "right", "both"]) {
           for (let octaves of [1, 2, 3]) {
             new ScaleGenerator(new MajorScale(root), { hand, octaves })

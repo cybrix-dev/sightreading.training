@@ -20,7 +20,6 @@ export const MIN_SPEED = 50
 export const MAX_SPEED = 300
 
 const CONFIG_NAME = "sight_reading:setup"
-const AUTO_LEVEL_CONFIG_NAME = "sight_reading:autoLevel"
 
 let range = (min, max) => [parseNote(min), parseNote(max)]
 
@@ -288,10 +287,11 @@ export function saveSetup(setup) {
 }
 
 // if the level changes by itself instead of suggesting it
-export function loadAutoLevel() {
-  return readConfig(AUTO_LEVEL_CONFIG_NAME) === true
+// page: "sight_reading" or "flash_cards"
+export function loadAutoLevel(page) {
+  return readConfig(`${page}:autoLevel`) === true
 }
 
-export function saveAutoLevel(autoLevel) {
-  writeConfig(AUTO_LEVEL_CONFIG_NAME, autoLevel)
+export function saveAutoLevel(page, autoLevel) {
+  writeConfig(`${page}:autoLevel`, autoLevel)
 }

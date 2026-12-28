@@ -6,9 +6,11 @@ import Keyboard from "st/components/keyboard"
 import StatsLightbox from "st/components/sight_reading/stats_lightbox"
 import Hotkeys from "st/components/hotkeys"
 
+import ExerciseLayout from "st/components/exercise_layout"
+
 import styles from "./sight_reading_page.module.css"
+import layoutStyles from "st/components/exercise_layout.module.css"
 import staffStyles from "st/components/staff.module.css"
-import sharedStyles from "st/components/shared.module.css"
 
 import {KeySignature, noteName, parseNote} from "st/music"
 import {STAVES, GENERATORS} from "st/data"
@@ -24,6 +26,8 @@ import {
   loadLevelKeys, loadAutoLevel, saveAutoLevel
 } from "st/levels"
 import LevelProgress from "st/level_progress"
+import LevelMessage from "st/components/level_message"
+import LevelBar from "st/components/level_bar"
 import NoteResults from "st/note_results"
 import {loadShowComputerKeys, saveShowComputerKeys} from "st/keyboard_input"
 import {t} from "st/i18n"
@@ -31,13 +35,8 @@ import {majorKeyLabel} from "st/note_labels"
 
 import * as React from "react"
 import classNames from "classnames"
-import NoSleep from "nosleep.js"
-
-import {isMobile} from "st/browser"
 
 import * as types from "prop-types"
-
-import {TransitionGroup, CSSTransition} from "react-transition-group"
 
 import {getSession} from "st/app"
 
@@ -45,9 +44,6 @@ import {StaffTwo} from "st/components/staff_two"
 
 const DEFAULT_NOTE_WIDTH = 100
 const DEFAULT_SPEED = 4
-
-// the settings are open at first unless there'd be no room left for the notes
-const MIN_WIDTH_FOR_SETTINGS = 700
 
 // how long the message about an automatic level change is shown
 const LEVEL_CHANGE_MESSAGE_TIME = 8000
@@ -58,7 +54,6 @@ export default class SightReadingPage extends React.Component {
 
     this.pressNote = this.pressNote.bind(this)
     this.releaseNote = this.releaseNote.bind(this)
-    this.onFullscreenChange = this.onFullscreenChange.bind(this)
 
     this.keyMap = {
       " ": e => this.skipCurrentNote(),
@@ -71,7 +66,7 @@ export default class SightReadingPage extends React.Component {
     const session = getSession()
 
     this.state = {
-      autoLevel: loadAutoLevel(),
+      autoLevel: loadAutoLevel("sight_reading"),
       // the level that's offered below the staff
       suggestedLevel: null,
       // the level that was started automatically, while there's a message about it
@@ -92,9 +87,7 @@ export default class SightReadingPage extends React.Component {
       noteWidth: DEFAULT_NOTE_WIDTH,
 
       bufferSize: 10,
-      keyboardOpen: true,
       showComputerKeys: loadShowComputerKeys(),
-      settingsOpen: window.innerWidth >= MIN_WIDTH_FOR_SETTINGS,
       scale: window.innerWidth < 1000 ? 0.8 : 1,
       stats: new NoteStats(session.currentUser),
       keySignature: new KeySignature(0),
@@ -159,37 +152,13 @@ export default class SightReadingPage extends React.Component {
       }
     })
 
-    document.addEventListener("webkitfullscreenchange", this.onFullscreenChange)
     window.addEventListener("pagehide", this.saveNoteResults)
   }
 
   componentWillUnmount() {
-    document.removeEventListener("webkitfullscreenchange", this.onFullscreenChange)
     window.removeEventListener("pagehide", this.saveNoteResults)
     this.saveNoteResults()
     clearTimeout(this.startedLevelTimeout)
-
-    if (this.nosleep && this.state.fullscreen) {
-      this.nosleep.disable()
-    }
-  }
-
-  onFullscreenChange(event) {
-    if (document.webkitIsFullScreen) {
-      console.log("is mobile", isMobile())
-      if (isMobile()) {
-        this.nosleep = this.nosleep || new NoSleep()
-        this.nosleep.enable()
-      }
-    } else {
-      if (this.nosleep) {
-        this.nosleep.disable()
-      }
-    }
-
-    this.setState({
-      fullscreen: document.webkitIsFullScreen
-    })
   }
 
   // This generates a new set of notes, appropriate for when the generator or
@@ -217,6 +186,10 @@ export default class SightReadingPage extends React.Component {
         gaEvent("sight_reading", "note", "miss");
         this.state.stats.missNotes(missed);
         this.levelProgress.miss()
+
+        if (this.changeLevel()) {
+          break
+        }
 
         this.setState({
           noteShaking: true,
@@ -281,9 +254,7 @@ export default class SightReadingPage extends React.Component {
           this.noteResults.add(this.currentSetup().key, column, !this.levelProgress.missed)
           this.levelProgress.hit()
 
-          let betterLevel = this.betterLevel()
-          if (betterLevel && this.state.autoLevel) {
-            this.startLevelAutomatically(betterLevel)
+          if (this.changeLevel()) {
             return true
           }
 
@@ -292,8 +263,6 @@ export default class SightReadingPage extends React.Component {
           notes.pushRandom();
 
           this.setState({
-            // stays until it's answered, or until the other direction fits better
-            suggestedLevel: betterLevel || this.state.suggestedLevel,
             notes,
             noteShaking: false,
             heldNotes: {},
@@ -521,8 +490,28 @@ export default class SightReadingPage extends React.Component {
     }
   }
 
+  // Offers a level that fits better, or starts it. Returns true if it was started
+  changeLevel() {
+    let level = this.betterLevel()
+    if (!level) { return false }
+
+    if (this.state.autoLevel) {
+      this.startLevelAutomatically(level)
+      return true
+    }
+
+    // stays until it's answered, or until the other direction fits better
+    this.setState({ suggestedLevel: level })
+    return false
+  }
+
   resetLevelProgress() {
-    this.levelProgress.reset()
+    let level = this.currentLevel()
+
+    this.levelProgress.reset({
+      hasPrevious: !!level && !!previousLevel(level),
+      hasNext: !!level && !!nextLevel(level),
+    })
     this.setState({ suggestedLevel: null })
   }
 
@@ -542,7 +531,7 @@ export default class SightReadingPage extends React.Component {
   }
 
   setAutoLevel(autoLevel) {
-    saveAutoLevel(autoLevel)
+    saveAutoLevel("sight_reading", autoLevel)
     this.setState({ autoLevel })
   }
 
@@ -641,42 +630,9 @@ export default class SightReadingPage extends React.Component {
     this.staff.setOffset(value);
   }
 
-  toggleFullscreen() {
-    let el = this.refs.page_container
-    if (el.webkitRequestFullscreen) {
-      if (this.state.fullscreen) {
-        document.webkitExitFullscreen()
-        return
-      }
-
-      el.webkitRequestFullscreen()
-      if (window.screen && window.screen.orientation && window.screen.orientation.lock) {
-        window.screen.orientation.lock("landscape")
-      }
-    }
-  }
-
-  toggleSettings() {
-    this.setState({
-      settingsOpen: !this.state.settingsOpen
-    });
-    this.recalcFlex();
-  }
-
-  toggleKeyboard() {
-    this.setState({keyboardOpen: !this.state.keyboardOpen});
-    this.recalcFlex();
-  }
-
   setShowComputerKeys(showComputerKeys) {
     saveShowComputerKeys(showComputerKeys)
     this.setState({ showComputerKeys })
-  }
-
-  recalcFlex() {
-    this.refs.workspace.style.height = "0px";
-    this.refs.workspace.offsetHeight;
-    this.refs.workspace.style.height = "auto";
   }
 
   openStatsLightbox() {
@@ -687,71 +643,52 @@ export default class SightReadingPage extends React.Component {
   }
 
   render() {
-    return <div
-      ref="page_container"
+    return <ExerciseLayout
       className={classNames(styles.sight_reading_page, {
-        [styles.fullscreen]: this.state.fullscreen,
-        keyboard_open: this.state.keyboardOpen,
-        settings_open: this.state.settingsOpen,
         [styles.scroll_mode]: this.state.mode == "scroll",
         [styles.wait_mode]: this.state.mode == "wait",
-    })}>
-      {this.renderWorkspace()}
-      {this.renderKeyboard()}
-
-      <TransitionGroup>
-        {this.renderSettings()}
-      </TransitionGroup>
-
-      {this.renderKeyboardToggle()}
+      })}
+      title={this.renderCurrentLevel()}
+      stats={this.state.stats}
+      onShowStats={this._openStatsLightbox ||= this.openStatsLightbox.bind(this)}
+      toolbar={this.renderToolbar()}
+      keyboard={this.renderKeyboard()}
+      // there's nothing to configure until the setup has been loaded
+      renderSettings={this.state.mode && (close => this.renderSettings(close))}
+    >
+      <div className={classNames(staffStyles.staff_wrapper, styles.staff_wrapper)}>
+        {this.renderStaff()}
+      </div>
       <Hotkeys keyMap={this.keyMap} />
-    </div>;
+    </ExerciseLayout>
   }
 
-  renderKeyboardToggle() {
-    if (!this.state.currentStaff) { return }
-    if (this.state.currentStaff.mode != "notes") { return }
+  renderSettings(close) {
+    return <SettingsPanel
+      close={close}
+      staves={STAVES}
+      generators={GENERATORS}
+      saveGeneratorPreset={this.state.savingPreset}
 
-    return <button
-      onClick={this.toggleKeyboard.bind(this)}
-      className={styles.keyboard_toggle}>
-      {this.state.keyboardOpen ? t("practice.hide_keyboard") : t("practice.show_keyboard")}
-    </button>
-  }
+      currentGenerator={this.state.currentGenerator}
+      currentGeneratorSettings={this.state.currentGeneratorSettings}
+      currentStaff={this.state.currentStaff}
+      currentKey={this.state.keySignature}
 
-  renderSettings() {
-    // there's nothing to configure until the setup has been loaded
-    if (!this.state.settingsOpen || !this.state.mode) {
-      return;
-    }
+      levels={LEVELS}
+      currentLevel={this.currentLevel()}
+      setLevel={this._setLevel ||= this.setLevel.bind(this)}
+      autoLevel={this.state.autoLevel}
+      setAutoLevel={this._setAutoLevel ||= this.setAutoLevel.bind(this)}
 
-    return <CSSTransition classNames="slide_right" timeout={{enter: 200, exit: 100}}>
-      <SettingsPanel
-        close={this._toggleSettings ||= this.toggleSettings.bind(this)}
-        staves={STAVES}
-        generators={GENERATORS}
-        saveGeneratorPreset={this.state.savingPreset}
+      setGenerator={this._setGenerator ||= this.setGenerator.bind(this)}
 
-        currentGenerator={this.state.currentGenerator}
-        currentGeneratorSettings={this.state.currentGeneratorSettings}
-        currentStaff={this.state.currentStaff}
-        currentKey={this.state.keySignature}
+      setKeySignature={this._setKeySignature ||= this.setKeySignature.bind(this)}
+      setStaff={this._setStaff ||= this.setStaff.bind(this)}
 
-        levels={LEVELS}
-        currentLevel={this.currentLevel()}
-        setLevel={this._setLevel ||= this.setLevel.bind(this)}
-        autoLevel={this.state.autoLevel}
-        setAutoLevel={this._setAutoLevel ||= this.setAutoLevel.bind(this)}
-
-        setGenerator={this._setGenerator ||= this.setGenerator.bind(this)}
-
-        setKeySignature={this._setKeySignature ||= this.setKeySignature.bind(this)}
-        setStaff={this._setStaff ||= this.setStaff.bind(this)}
-
-        showComputerKeys={this.state.showComputerKeys}
-        setShowComputerKeys={this._setShowComputerKeys ||= this.setShowComputerKeys.bind(this)}
-      />
-    </CSSTransition>
+      showComputerKeys={this.state.showComputerKeys}
+      setShowComputerKeys={this._setShowComputerKeys ||= this.setShowComputerKeys.bind(this)}
+    />
   }
 
   // the range of the staff, extended to fit exercises that go beyond it
@@ -775,7 +712,6 @@ export default class SightReadingPage extends React.Component {
   renderKeyboard() {
     if (!this.state.currentStaff) { return }
     if (this.state.currentStaff.mode != "notes") { return }
-    if (!this.state.keyboardOpen) { return }
 
     let [lower, upper] = this.keyboardRange()
 
@@ -794,100 +730,52 @@ export default class SightReadingPage extends React.Component {
     if (!this.state.mode) { return }
     let level = this.currentLevel()
 
-    return <div className={styles.current_level}>
+    return <>
       <strong>{level ? t("levels.level", { number: levelNumber(level) }) : t("levels.custom")}</strong>
       {" "}
-      {level && <span className={styles.level_name}>
+      {level && <span className={layoutStyles.title_details}>
         {t("levels.name_in_key", {
           name: levelName(level),
           key: majorKeyLabel(this.state.keySignature),
         })}
       </span>}
-    </div>
+      {level && this.renderLevelBar(level)}
+    </>
   }
 
-  // shows either a suggestion or what has just been changed
+  renderLevelBar(level) {
+    let previous = previousLevel(level)
+    let next = nextLevel(level)
+
+    return <LevelBar
+      position={this.levelProgress.position}
+      remaining={this.levelProgress.remaining(true)}
+      previous={previous && levelNumber(previous)}
+      next={next && levelNumber(next)} />
+  }
+
   renderLevelMessage() {
     let currentLevel = this.currentLevel()
     if (!currentLevel) { return }
 
     let {startedLevel, suggestedLevel} = this.state
 
-    if (startedLevel && startedLevel.level == currentLevel) {
-      let number = levelNumber(currentLevel)
-
-      return <div className={styles.level_message} role="status">
-        {startedLevel.isHarder ? t("levels.moved_up", { number }) : t("levels.moved_down", { number })}
-      </div>
-    }
-
-    if (!suggestedLevel) { return }
-
-    let number = levelNumber(suggestedLevel)
-    let isHarder = number > levelNumber(currentLevel)
-
-    return <div className={styles.level_message} role="status">
-      <span title={levelLabel(suggestedLevel)}>
-        {isHarder ? t("levels.ready", { number }) : t("levels.go_back", { number })}
-      </span>
-      <button type="button" onClick={() => this.setLevel(suggestedLevel)}>{t("levels.start")}</button>
-      <button type="button" className="outline" onClick={() => this.resetLevelProgress()}>{t("levels.not_now")}</button>
-    </div>
+    return <LevelMessage
+      started={startedLevel && startedLevel.level == currentLevel ? {
+        number: levelNumber(currentLevel),
+        isHarder: startedLevel.isHarder,
+      } : null}
+      suggested={suggestedLevel && {
+        number: levelNumber(suggestedLevel),
+        isHarder: levelNumber(suggestedLevel) > levelNumber(currentLevel),
+        name: levelLabel(suggestedLevel),
+      }}
+      onStart={() => this.setLevel(suggestedLevel)}
+      onDismiss={() => this.resetLevelProgress()} />
   }
 
-  renderWorkspace() {
-    if (this.state.stats.streak) {
-      var streak = <div className={sharedStyles.stat_container}>
-        <div className={sharedStyles.value}>{this.state.stats.streak}</div>
-        <div className={sharedStyles.label}>{t("practice.streak")}</div>
-      </div>
-    }
-
-    let fullscreenButton
-    if (document.body.webkitRequestFullscreen && !this.state.fullscreen) {
-      fullscreenButton = <button
-        type="button"
-        onClick={e => this.toggleFullscreen()}
-      >{t("practice.fullscreen")}</button>
-    }
-
-    let header = <div className={styles.workspace_header}>
-      <div className="header_buttons">
-        <button
-          onClick={this.toggleSettings.bind(this)}
-          className="settings_toggle">
-          {t("practice.configure")}
-        </button>
-        {" "}
-        {fullscreenButton}
-      </div>
-
-      {this.renderCurrentLevel()}
-
-      <div className={styles.stats}>
-        {streak}
-
-        <div className={sharedStyles.stat_container} onClick={this.openStatsLightbox.bind(this)}>
-          <div className={sharedStyles.value}>{this.state.stats.hits}</div>
-          <div className={sharedStyles.label}>{t("practice.hits")}</div>
-        </div>
-
-        <div className={sharedStyles.stat_container} onClick={this.openStatsLightbox.bind(this)}>
-          <div className={sharedStyles.value}>{this.state.stats.misses}</div>
-          <div className={sharedStyles.label}>{t("practice.misses")}</div>
-        </div>
-      </div>
-    </div>
-
-    let debug = <div className="debug">
-      <pre>
-        held: {JSON.stringify(this.state.heldNotes)}
-        {" "}
-        touched: {JSON.stringify(this.state.touchedNotes)}
-      </pre>
-    </div>
-
-    let toolbar = <div className={styles.toolbar}>
+  renderToolbar() {
+    return <>
       {this.renderLevelMessage()}
 
       <div className={styles.labeled_tool}>
@@ -912,44 +800,33 @@ export default class SightReadingPage extends React.Component {
           value={+this.state.scrollSpeed} />
         <span className={classNames(sliderStyles.slider_value, "slider_value")}>{ this.state.scrollSpeed }</span>
       </span>
-    </div>
-
-    let staff
-
-    if (this.state.currentStaff) {
-      // new renderer with mode notes only
-      if (this.state.newRenderer && this.state.currentStaff.mode == "notes") {
-        staff = <StaffTwo
-           ref= {staff => this.staff = staff}
-           type = {this.state.currentStaff.name}
-           heldNotes = {this.state.heldNotes}
-           notes = {this.state.notes}
-           keySignature = {this.state.keySignature}
-           noteWidth = {this.state.noteWidth}
-           noteShaking = {this.state.noteShaking}
-           scale = {this.state.scale}
-          />
-      } else {
-        staff = this.state.currentStaff.render.call(this, {
-          heldNotes: this.state.heldNotes,
-          notes: this.state.notes,
-          keySignature: this.state.keySignature,
-          noteWidth: this.state.noteWidth,
-          noteShaking: this.state.noteShaking,
-          scale: this.state.scale,
-        })
-      }
-    }
-
-    return <div ref="workspace" className={styles.workspace}>
-      <div className={styles.workspace_wrapper}>
-        {header}
-        <div className={classNames(staffStyles.staff_wrapper, styles.staff_wrapper)}>
-          {staff}
-        </div>
-        {toolbar}
-      </div>
-    </div>;
+    </>
   }
 
+  renderStaff() {
+    if (!this.state.currentStaff) { return }
+
+    // new renderer with mode notes only
+    if (this.state.newRenderer && this.state.currentStaff.mode == "notes") {
+      return <StaffTwo
+        ref={staff => this.staff = staff}
+        type={this.state.currentStaff.name}
+        heldNotes={this.state.heldNotes}
+        notes={this.state.notes}
+        keySignature={this.state.keySignature}
+        noteWidth={this.state.noteWidth}
+        noteShaking={this.state.noteShaking}
+        scale={this.state.scale}
+      />
+    }
+
+    return this.state.currentStaff.render.call(this, {
+      heldNotes: this.state.heldNotes,
+      notes: this.state.notes,
+      keySignature: this.state.keySignature,
+      noteWidth: this.state.noteWidth,
+      noteShaking: this.state.noteShaking,
+      scale: this.state.scale,
+    })
+  }
 }

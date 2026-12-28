@@ -1,0 +1,115 @@
+.key_exercise {
+    text-align: center;
+
+    /* leaves enough room for the keyboard in small windows */
+    > :first-child {
+        margin-bottom: 10px;
+    }
+
+    .card {
+        /* just enough for the highest sharp and the treble clef, there are no ledger
+         * lines that need more */
+        > * {
+            margin-top: 50px;
+            margin-bottom: 38px;
+        }
+    }
+
+    .key_name {
+        /* as high as the staff so that nothing moves when it's replaced */
+        height: 120px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        white-space: nowrap;
+        font-size: 80px;
+        font-weight: bold;
+
+        @media (max-width: 1100px) {
+            font-size: 60px;
+        }
+
+        @media (max-width: 999px) {
+            height: 96px;
+        }
+    }
+
+    .question {
+        padding: 0 20px;
+        /* the same with one and with two sizes of text */
+        line-height: 24px;
+
+        strong {
+            margin-right: 10px;
+            font-size: 20px;
+
+            @media (max-width: 1100px) {
+                display: block;
+                margin-right: 0;
+            }
+        }
+
+        span {
+            color: #666;
+        }
+    }
+
+    .answer {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px;
+        padding: 12px 20px 0;
+        /* keeps the space when there's nothing to show yet */
+        min-height: 44px;
+
+        button {
+            font-size: 18px;
+            min-width: 46px;
+            padding: 8px 4px;
+
+            /* all keys fit into two rows on phones */
+            @media (max-width: 500px) {
+                font-size: 16px;
+                min-width: 41px;
+                padding: 8px 2px;
+            }
+        }
+
+        .solution {
+            box-shadow: 0 0 0 3px var(--green);
+        }
+
+        /* "show answer" and "next" */
+        button:last-child {
+            padding-left: 14px;
+            padding-right: 14px;
+        }
+    }
+
+    .note {
+        box-sizing: border-box;
+        min-width: 50px;
+        height: 42px;
+        line-height: 38px;
+        padding: 0 8px;
+        border: 2px solid var(--border-color);
+        border-radius: 4px;
+        background: white;
+        color: #888;
+        font-size: 18px;
+        font-weight: bold;
+
+        &.played {
+            border-color: color-mix(in oklab, var(--green), black 15%);
+            background: color-mix(in oklab, var(--green), white 60%);
+            color: #333;
+        }
+    }
+}
+
+.task_details {
+    margin: 8px 10px 0;
+    font-size: 13px;
+    color: #666;
+}

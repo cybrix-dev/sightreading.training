@@ -1,10 +1,11 @@
 import {keyCodeToChar} from "st/keyboard_input"
 
-import {CardHolder} from "st/components/flash_cards/common"
+import {CardHolder, SelectAllButton, RevealButton, NextButton} from "st/components/flash_cards/common"
 import {t} from "st/i18n"
 import {noteLabel} from "st/note_labels"
 
 import * as React from "react"
+import {flushSync} from "react-dom"
 import classNames from "classnames"
 import MersenneTwister from "mersennetwister"
 import {shuffled} from "st/util"
@@ -21,10 +22,17 @@ export default class NoteMathExercise extends React.PureComponent {
 
   static propTypes = {
     settings: types.object.isRequired,
+    onHit: types.func.isRequired,
+    onMiss: types.func.isRequired,
+    onSkip: types.func.isRequired,
   }
 
   static defaultSettings() {
-    return { enabledRoots: { "D": true } }
+    return { enabledRoots: this.allRoots(true) }
+  }
+
+  static allRoots(enabled) {
+    return Object.fromEntries(this.notes.map(note => [note, enabled]))
   }
 
   static ExerciseOptions = class extends React.PureComponent {
@@ -62,6 +70,12 @@ export default class NoteMathExercise extends React.PureComponent {
             </label>
           )}
         </div>
+        <SelectAllButton
+          allSelected={notes.every(note => settings.enabledRoots[note])}
+          onSelect={selected => this.props.updateSettings({
+            ...settings,
+            enabledRoots: NoteMathExercise.allRoots(selected)
+          })} />
       </section>
     }
   }
@@ -111,6 +125,13 @@ export default class NoteMathExercise extends React.PureComponent {
   }
 
 
+  // The octave doesn't matter. Black keys are always wrong, the cards only ask for
+  // the letters
+  pressNote(note) {
+    // the next note might arrive before React would have updated the card
+    flushSync(() => this.checkAnswer(note.replace(/\d+$/, "")))
+  }
+
   componentDidUpdate(prevProps) {
     if (prevProps.settings != this.props.settings) {
       this.refreshCards(() => {
@@ -153,6 +174,15 @@ export default class NoteMathExercise extends React.PureComponent {
       return
     }
 
+    if (this.state.revealed) {
+      return <div className={flashCardStyles.card_options}>
+        <p className={flashCardStyles.solution} role="status">
+          {card.label} <strong>{noteLabel(card.answer)}</strong>
+        </p>
+        <NextButton onClick={() => this.skipCard()} />
+      </div>
+    }
+
     let options = card.options.map(a =>
       <button
         key={a}
@@ -166,7 +196,22 @@ export default class NoteMathExercise extends React.PureComponent {
 
     return <div className={flashCardStyles.card_options} ref="cardOptions">
       {options}
+      <RevealButton onClick={() => this.reveal()} />
     </div>
+  }
+
+  reveal() {
+    // it was wrong already if there were mistakes
+    if (!this.state.cardMistakes) {
+      this.props.onMiss()
+    }
+    this.setState({ revealed: true })
+  }
+
+  // the next card after the answer was shown
+  skipCard() {
+    this.props.onSkip()
+    this.showNext()
   }
 
   normalizeScores() {
@@ -247,6 +292,7 @@ export default class NoteMathExercise extends React.PureComponent {
     this.setState({
       cardMistakes: null,
       cardError: false,
+      revealed: false,
       cardNumber: this.state.cardNumber + 1,
       currentCard: chosenCard,
       cardOrder
@@ -258,14 +304,24 @@ export default class NoteMathExercise extends React.PureComponent {
       return
     }
 
+    if (this.state.revealed) {
+      // playing the answer that's shown is another way to go on
+      if (answer == this.state.currentCard.answer) {
+        this.skipCard()
+      }
+      return
+    }
+
     if (answer == this.state.currentCard.answer) {
       if (!this.state.cardMistakes) {
         this.state.currentCard.score += 1
         this.normalizeScores()
       }
 
+      this.props.onHit()
       this.showNext()
     } else {
+      this.props.onMiss()
 
       let card = this.state.currentCard
       let cardNumber = this.state.cardNumber
@@ -275,11 +331,8 @@ export default class NoteMathExercise extends React.PureComponent {
         this.normalizeScores()
       }
 
-      let mistakes = this.state.cardMistakes || {}
-      mistakes[answer] = true
-
       this.setState({
-        cardMistakes: mistakes,
+        cardMistakes: {...this.state.cardMistakes, [answer]: true},
         cardError: true
       })
 

@@ -37,7 +37,9 @@ The levels are ordered from easy to hard, and each one adds a single new thing. 
 
 Levels with two keys switch between them each time you start them, so you read both sharps and flats. You can also switch yourself under **Key**.
 
-Once you've played at least 40 notes or chords in a level, the app looks at how it's going. If you got the last 20 in a row right on the first try, it suggests the next level below the staff. If 8 of the last 20 were wrong, it suggests the level before. Choose **Not now** to stay and start counting again. Skipping a note with the space key doesn't count either way.
+Once you've played at least 40 notes or chords in a level, the app looks at how it's going. If you got the last 20 in a row right on the first try, it suggests the next level below the staff. If 8 of the last 20 were wrong, it suggests the level before. Choose **Not now** to stay and start counting again. Skipping a note with the space key doesn't count either way, unless you've already made a mistake.
+
+The bar at the level shows how close you are. It starts in the middle. Everything you get right moves it to the right into the green, towards the next level. Every mistake moves it to the left into the red, towards the level before. At either end the level changes, or the app suggests it. Because the last 20 have to be right in a row, a mistake on the final stretch takes you back to the middle of the green side.
 
 If you'd rather not be asked, turn on **Change levels automatically** below the level. The app then switches by itself, up and down, using the same rules.
 

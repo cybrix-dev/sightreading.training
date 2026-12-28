@@ -1,0 +1,13 @@
+/* on the left of the toolbar, next to the other tools */
+.level_message {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-right: auto;
+    font-weight: bold;
+    white-space: nowrap;
+
+    @media (max-width: 500px) {
+        flex-wrap: wrap;
+    }
+}

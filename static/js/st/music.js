@@ -65,6 +65,12 @@ function respellBAsCb(note) {
   return match ? `Cb${+match[1] + 1}` : note
 }
 
+// F and E# are the same key on the piano too, both are part of the same octave.
+// Any other note is returned unchanged
+function respellFAsESharp(note) {
+  return note.replace(/^F(?=\d+$)/, "E#")
+}
+
 function parseNoteAccidentals(note) {
   let [, letter, accidental] = note.match(/^([A-G])(#|b)?/);
   let n = 0;
@@ -167,7 +173,7 @@ export class KeySignature {
   // excludes the chromatic option
   static allKeySignatures() {
     return [
-      0, 1, 2, 3, 4, 5, -1, -2, -3, -4, -5, -6
+      0, 1, 2, 3, 4, 5, 6, -1, -2, -3, -4, -5, -6
     ].map(key => new KeySignature(key))
   }
 
@@ -205,12 +211,22 @@ export class KeySignature {
   }
 
   name() {
+    // the same keys on the piano as Gb, which is what's in FIFTHS
+    if (this.count == 6) {
+      return "F#"
+    }
+
     let offset = this.count + 1
     if (offset < 0) {
       offset += KeySignature.FIFTHS.length
     }
 
     return KeySignature.FIFTHS[offset]
+  }
+
+  // the minor key with the same key signature
+  minorName() {
+    return new MajorScale(this).degreeToName(6)
   }
 
   toString() {
@@ -244,6 +260,11 @@ export class KeySignature {
     if (this.isSharp()) {
       if (note.indexOf("b") != -1) {
         return noteName(parseNote(note), true)
+      }
+
+      // the sixth sharp is E#
+      if (this.count >= 6) {
+        return respellFAsESharp(note)
       }
     }
 
@@ -438,7 +459,14 @@ export class Scale {
     for (let i = 0; i < count + offset; i++) {
       if (i >= offset) {
         let note = noteName(current, this.chromatic || !isFlat)
-        range.push(this.hasCb ? respellBAsCb(note) : note)
+
+        if (this.hasCb) {
+          note = respellBAsCb(note)
+        } else if (this.hasESharp) {
+          note = respellFAsESharp(note)
+        }
+
+        range.push(note)
       }
 
       current += this.steps[k++ % this.steps.length]
@@ -448,19 +476,12 @@ export class Scale {
   }
 
   isFlat() {
-    let idx = KeySignature.FIFTHS.indexOf(this.root)
-
-    if (idx == -1) {
-      // the root is sharp
-      let letter = this.root.charCodeAt(0) + 1
-
-      if (letter > 71) {
-        letter -= 5
-      }
-
-      let realRoot = String.fromCharCode(letter) + "#"
-      idx = KeySignature.FIFTHS.indexOf(realRoot)
+    // keys that start on a sharp are written with sharps
+    if (this.root.endsWith("#")) {
+      return false
     }
+
+    let idx = KeySignature.FIFTHS.indexOf(this.root)
 
     if (this.minor) {
       idx -= 3
@@ -591,6 +612,7 @@ export class MajorScale extends Scale {
     super(root)
     this.steps = [2, 2, 1, 2, 2, 2, 1]
     this.hasCb = this.root == "Gb"
+    this.hasESharp = this.root == "F#"
   }
 }
 

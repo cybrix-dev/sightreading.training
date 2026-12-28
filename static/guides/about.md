@@ -45,7 +45,7 @@ There are many different tools included to practice your music and sight reading
 * **[Staff](/)** -- Notes are randomly generated for you to sight read and play. This will ensure that you're always reading and never playing from memory. In the simplest mode you'll play one note at a time, but you can increase complexity by clicking **configure**, and changing how notes are generated. In order to play more than 1 note at a time you need a MIDI controller connected!
 * **[Play Along](/play-along)** -- Pre-programmed songs are available for you to play. You can control the playback speed, and configure a metronome by using the MIDI output option.
 * **[Ear Training](/ear-training)** -- Various tools to practice your ear, including interval recognition and playing back a melody.
-* **[Flash Cards](/flash-cards)** -- Generates random flash cards to help you memorize or quickly identify things related to music theory
+* **[Flash Cards](/flash-cards)** -- Generates random flash cards to help you memorize or quickly identify things related to music theory: intervals, chords and the key signatures of the major and minor keys. You can answer intervals and key signatures with a MIDI keyboard too. Chords and key signatures have levels that change by the same rules as when [reading notes](/guide/generators): the app suggests them, or switches by itself. How much it takes for the next level depends on how much there is in it, though: every chord has to be right twice, or every key twice in both clefs, without a mistake in between
 
 ## Using a MIDI Keyboard
 
