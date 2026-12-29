@@ -45,6 +45,8 @@ You can still change any other setting. If it doesn't match a level anymore it's
 
 The staff you choose configures the range of notes that are available to be read. The on-screen keyboard will display only the valid notes that can be played. Any notes generated will fall within the range of the staff chosen.
 
+The keys show how to play them with your computer keyboard. It starts at middle C, or two octaves lower on the bass staff. You can hide this with **Show computer keys** at the bottom of the settings.
+
 When you switch to a different staff, the note range is reset to all the notes of the new staff.
 
 You can choose from the following:

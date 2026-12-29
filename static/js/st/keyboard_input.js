@@ -1,56 +1,88 @@
 
 import {noteName, parseNote} from "st/music"
+import {readConfig, writeConfig} from "st/config"
+import {getLanguage} from "st/i18n"
+
+const CONFIG_NAME = "keyboard:showComputerKeys"
 
 // based off mapping here
 // http://tutorials.renoise.com/w//images/d/d6/2.8_renoisekeyboard.png
 
 
-// letter, and number of halfsteps from root
+// physical key (event.code), and number of halfsteps from root. The codes are
+// named after the US layout but stand for the position of the key, so the keys
+// are arranged like a piano on every layout
 export const KEYBOARD_MAP = {
   // octave 1
-  "z": 0,
-  "s": 1,
-  "x": 2,
-  "d": 3,
-  "c": 4,
-  "v": 5,
-  "g": 6,
-  "b": 7,
-  "h": 8,
-  "n": 9,
-  "j": 10,
-  "m": 11,
+  "KeyZ": 0,
+  "KeyS": 1,
+  "KeyX": 2,
+  "KeyD": 3,
+  "KeyC": 4,
+  "KeyV": 5,
+  "KeyG": 6,
+  "KeyB": 7,
+  "KeyH": 8,
+  "KeyN": 9,
+  "KeyJ": 10,
+  "KeyM": 11,
 
 
   // octave 2
-  ",": 12 + 0,
-  "l": 12 + 1,
-  ".": 12 + 2,
-  ";": 12 + 3,
-  "/": 12 + 4,
-  
-  "q": 12 + 0,
-  "2": 12 + 1,
-  "w": 12 + 2,
-  "3": 12 + 3,
-  "e": 12 + 4,
-  "r": 12 + 5,
-  "5": 12 + 6,
-  "t": 12 + 7,
-  "6": 12 + 8,
-  "y": 12 + 9,
-  "7": 12 + 10,
-  "u": 12 + 11,
+  "Comma": 12 + 0,
+  "KeyL": 12 + 1,
+  "Period": 12 + 2,
+  "Semicolon": 12 + 3,
+  "Slash": 12 + 4,
+
+  "KeyQ": 12 + 0,
+  "Digit2": 12 + 1,
+  "KeyW": 12 + 2,
+  "Digit3": 12 + 3,
+  "KeyE": 12 + 4,
+  "KeyR": 12 + 5,
+  "Digit5": 12 + 6,
+  "KeyT": 12 + 7,
+  "Digit6": 12 + 8,
+  "KeyY": 12 + 9,
+  "Digit7": 12 + 10,
+  "KeyU": 12 + 11,
 
   // octave 3
-  "i": 12*2 + 0,
-  "9": 12*2 + 1,
-  "o": 12*2 + 2,
-  "0": 12*2 + 3,
-  "p": 12*2 + 4,
-  "[": 12*2 + 5,
-  "=": 12*2 + 6,
-  "]": 12*2 + 7,
+  "KeyI": 12*2 + 0,
+  "Digit9": 12*2 + 1,
+  "KeyO": 12*2 + 2,
+  "Digit0": 12*2 + 3,
+  "KeyP": 12*2 + 4,
+  "BracketLeft": 12*2 + 5,
+  "Equal": 12*2 + 6,
+  "BracketRight": 12*2 + 7,
+}
+
+// what's printed on the keys if the browser can't tell, letters and digits that
+// aren't listed are the same as in their code
+const KEY_LABELS = {
+  en: {
+    "Comma": ",",
+    "Period": ".",
+    "Semicolon": ";",
+    "Slash": "/",
+    "BracketLeft": "[",
+    "BracketRight": "]",
+    "Equal": "=",
+  },
+  // QWERTZ
+  de: {
+    "KeyY": "Z",
+    "KeyZ": "Y",
+    "Comma": ",",
+    "Period": ".",
+    "Semicolon": "Ö",
+    "Slash": "-",
+    "BracketLeft": "Ü",
+    "BracketRight": "+",
+    "Equal": "´",
+  },
 }
 
 export const SYMBOL_MAP = {
@@ -102,8 +134,9 @@ export function keyCodeToChar(keyCode) {
   }
 }
 
-export function noteForKey(root, key) {
-  const offset = KEYBOARD_MAP[key]
+// code: event.code of the key
+export function noteForKey(root, code) {
+  const offset = KEYBOARD_MAP[code]
   if (offset === undefined) {
     return
   }
@@ -111,3 +144,34 @@ export function noteForKey(root, key) {
   return noteName(parseNote(root) + offset)
 }
 
+// the codes of all keys that play the note
+export function keysForNote(root, note) {
+  const offset = parseNote(note) - parseNote(root)
+  return Object.keys(KEYBOARD_MAP).filter(code => KEYBOARD_MAP[code] == offset)
+}
+
+// The keyboard layout of the computer as a map from code to character. Only
+// Chrome and Edge know it, it's undefined or empty everywhere else
+export async function loadKeyboardLayout() {
+  try {
+    return await navigator.keyboard.getLayoutMap()
+  } catch (e) {
+    return undefined
+  }
+}
+
+export function computerKeyLabel(code, layout, language=getLanguage()) {
+  const label = layout?.get(code) ||
+    KEY_LABELS[language][code] ||
+    code.replace(/^(Key|Digit)/, "")
+
+  return label.toUpperCase()
+}
+
+export function loadShowComputerKeys() {
+  return readConfig(CONFIG_NAME, true)
+}
+
+export function saveShowComputerKeys(show) {
+  writeConfig(CONFIG_NAME, show)
+}

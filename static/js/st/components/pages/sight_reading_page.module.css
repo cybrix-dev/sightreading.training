@@ -217,6 +217,17 @@
         right: 10px;
     }
 
+    /* above the keyboard so that it doesn't cover any keys */
+    &:global(.keyboard_open) .keyboard_toggle {
+        bottom: calc(var(--keyboard-height) + 5px);
+        @media (max-width: 1100px) {
+            bottom: calc(var(--keyboard-height-short) + 5px);
+        }
+        @media (max-width: 800px) {
+            bottom: calc(var(--keyboard-height-very-short) + 5px);
+        }
+    }
+
     &.scroll_mode {
         .staff_wrapper {
             &::before {

@@ -66,6 +66,8 @@ export default {
   "settings.note": "Ton",
   "settings.min": "Von",
   "settings.max": "Bis",
+  "settings.keyboard": "Klaviatur",
+  "settings.computer_keys": "Computertasten anzeigen",
 
   "staff.treble": "Violinschlüssel",
   "staff.bass": "Bassschlüssel",

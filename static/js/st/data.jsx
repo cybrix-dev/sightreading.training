@@ -83,6 +83,7 @@ export const STAVES = [
     mode: "notes",
     name: "bass",
     range: ["C3", "E5"],
+    computerKeysRoot: "C3", // the default is too high for this staff
     render: function(props=this.state) {
       return <FStaff
         ref={(staff) => this.staff = staff}

@@ -41,6 +41,44 @@
             color: #999;
         }
 
+        /* looks like keys so that they aren't mistaken for the names of notes */
+        .computer_keys {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 16px;
+            display: flex;
+            justify-content: center;
+            gap: 1px;
+            pointer-events: none; /* the events need the note of the piano key */
+
+            @media (hover: none) {
+                display: none;
+            }
+
+            kbd {
+                box-sizing: border-box;
+                min-width: 16px;
+                height: 18px;
+                padding: 0 2px;
+                border: 1px solid #aaa;
+                border-bottom-width: 2px;
+                border-radius: 3px;
+                background: white;
+                color: #555;
+                font-family: inherit;
+                font-size: 11px;
+                font-weight: bold;
+                font-variant-numeric: lining-nums;
+                line-height: 16px;
+                text-align: center;
+            }
+        }
+
+        &.labeled:has(.computer_keys)::before {
+            bottom: 38px;
+        }
+
         &.black {
             position: absolute;
             width: var(--black-key-width);
@@ -89,6 +127,17 @@
 
     @media (max-width: 1100px) {
         height: var(--keyboard-height-short);
+
+        .key.white .computer_keys {
+            bottom: 11px;
+        }
+
+        /* there's only room next to the black key */
+        .key.labeled:has(.computer_keys)::before {
+            bottom: 30px;
+            left: 5px;
+            text-align: left;
+        }
     }
 
     @media (max-width: 800px) {
