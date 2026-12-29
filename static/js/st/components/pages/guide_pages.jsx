@@ -6,6 +6,7 @@ import {t, getLanguage} from "st/i18n"
 import * as types from "prop-types"
 
 import {toggleActive} from "st/components/util"
+import PostureChecklist from "st/components/posture_checklist"
 
 import styles from "./guide_pages.module.css"
 import pageContainerStyles from "../page_container.module.css"
@@ -21,6 +22,7 @@ export class GuideContents extends React.PureComponent {
   static propTypes = {
     title: types.string.isRequired,
     pageSource: types.string.isRequired,
+    afterContent: types.node,
   }
 
   constructor(props) {
@@ -79,9 +81,15 @@ export class GuideContents extends React.PureComponent {
   render() {
     if (this.state.contents) {
       return <div>
-        <section className={classNames(pageContainerStyles.page_container, styles.page_container)} dangerouslySetInnerHTML={{
+        <section className={classNames(pageContainerStyles.page_container, styles.page_container, {
+          [styles.has_after_content]: !!this.props.afterContent,
+        })} dangerouslySetInnerHTML={{
           __html: this.state.contents
         }} />
+        {this.props.afterContent &&
+          <section className={classNames(pageContainerStyles.page_container, styles.page_container, styles.after_content)}>
+            {this.props.afterContent}
+          </section>}
         <section className={classNames(pageContainerStyles.page_container, styles.page_container)}>
           <a target="_blank"
             href={`https://github.com/cybrix-dev/sightreading.training/edit/main/static/guides/${localizedSource(this.props.pageSource)}.md`}>
@@ -108,6 +116,7 @@ export class GuidePage extends React.PureComponent {
             <li>{link("/about", t("guide.about"))}</li>
             <li>{link("/guide/generators", t("guide.generators"))}</li>
             <li>{link("/guide/rhythm", t("guide.rhythm"))}</li>
+            <li>{link("/guide/posture", t("guide.posture"))}</li>
             <li>{link("/guide/chords", t("guide.chords"))}</li>
             <li>{link("/guide/ear-training", t("nav.ear_training"))}</li>
           </ul>
@@ -132,6 +141,10 @@ export function guideRoutes() {
     <Route path="/guide" element={<GuidePage />}>
       <Route path="generators" element={<GuideContents title={t("guide.title.generators")} pageSource="generators" />} />
       <Route path="rhythm" element={<GuideContents title={t("guide.title.rhythm")} pageSource="rhythm" />} />
+      <Route path="posture" element={<GuideContents
+        title={t("guide.title.posture")}
+        pageSource="posture"
+        afterContent={<PostureChecklist showGuideLink={false} />} />} />
       <Route path="chords" element={<GuideContents title={t("guide.title.chords")} pageSource="chord_generators" />} />
       <Route path="ear-training" element={<GuideContents title={t("guide.title.ear_training")} pageSource="ear_training" />} />
       <Route path="lml" element={<GuideContents title={t("guide.title.lml")} pageSource="lml" />} />

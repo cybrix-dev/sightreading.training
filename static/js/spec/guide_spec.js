@@ -1,7 +1,7 @@
 // Compares the guide with the app. It reads files, so it only works with npm test
 // and isn't part of specs.js
 
-import {readdirSync, readFileSync} from "fs"
+import {existsSync, readdirSync, readFileSync} from "fs"
 import {LOCALES, t} from "st/i18n"
 import {noteLabel} from "st/note_labels"
 import {LEVELS} from "st/levels"
@@ -60,5 +60,28 @@ describe("guide", function() {
         expect(() => SongParser.load(code, {})).withContext(`${language}: ${code}`).not.toThrow()
       }
     }
+  })
+
+  it("only references existing local images", function() {
+    let imageRefs = 0
+
+    for (let file of files) {
+      let text = readFileSync(`static/guides/${file}`, "utf8")
+      for (let [, url] of text.matchAll(/!\[[^\]]*\]\((\/static\/[^)]+)\)/g)) {
+        imageRefs += 1
+        let localPath = url.slice(1)
+        expect(existsSync(localPath)).withContext(`${file}: ${url}`).toBe(true)
+
+        if (localPath.endsWith(".svg")) {
+          let svg = readFileSync(localPath, "utf8")
+          expect(svg).withContext(localPath).toMatch(/^<svg\b[\s\S]*<\/svg>\s*$/)
+        } else if (localPath.endsWith(".png")) {
+          let header = readFileSync(localPath).subarray(0, 8)
+          expect([...header]).withContext(localPath).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+        }
+      }
+    }
+
+    expect(imageRefs).toBeGreaterThanOrEqual(8)
   })
 })
