@@ -75,7 +75,33 @@ describe("fingering", function() {
 
     it("fingers all black key chords from the bottom", function() {
       expect(f("Gb4 Bb4 Db5 Gb5", "right")).toEqual([1, 2, 3, 5])
-      expect(f("Gb3 Bb3 Db4 Gb4", "left")).toEqual([5, 4, 2, 1])
+      expect(f("Gb3 Bb3 Db4 Gb4", "left")).toEqual([5, 3, 2, 1])
+    })
+
+    // the root position fingerings from Alfred's Complete Book of Scales,
+    // Chords, Arpeggios & Cadences
+    it("fingers root positions like the scale books", function() {
+      let expected = {
+        right: {
+          "1 2 3 5": ["C", "G", "D", "A", "E", "B", "F", "Gb"],
+          "2 1 2 4": ["Bb", "Eb", "Ab", "Db"],
+        },
+        left: {
+          "5 4 2 1": ["C", "G", "F"],
+          "5 3 2 1": ["D", "A", "E", "B", "Gb"],
+          "2 1 4 2": ["Eb", "Ab", "Db"],
+          "3 2 1 3": ["Bb"],
+        }
+      }
+
+      for (let hand in expected) {
+        for (let fingers in expected[hand]) {
+          for (let root of expected[hand][fingers]) {
+            let g = new ScaleGenerator(new MajorScale(root), { arpeggio: true, hand })
+            expect(`${root} ${hand} ${g.fingerings[0].slice(0, 4).join(" ")}`).toBe(`${root} ${hand} ${fingers}`)
+          }
+        }
+      }
     })
   })
 

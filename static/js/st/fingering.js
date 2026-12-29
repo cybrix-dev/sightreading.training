@@ -151,8 +151,8 @@ export function scaleFingering(scale, notes, hand) {
 // The thumb never goes on a black key unless the chord is all black keys. When
 // the first note is white the thumb starts there, so the outer note at the
 // end of the run (top for right hand, bottom for left hand) gets 5. The
-// crossing finger is 3 when it has to stretch a fourth from the thumb,
-// otherwise 4.
+// crossing finger is 3 when it has to stretch a fourth from the thumb, or in the
+// left hand a major third to a black key, otherwise 4.
 export function arpeggioFingering(notes, hand) {
   if ((notes.length - 1) % 3 != 0) {
     throw new Error(`arpeggio must have 3 notes per octave: ${notes.join(" ")}`)
@@ -189,7 +189,10 @@ export function arpeggioFingering(notes, hand) {
   } else {
     // crossing finger goes over the thumb to the next note up
     let crossNote = at(thumb + 1)
-    crossingFinger = semitones(at(thumb), crossNote) >= 5 ? 3 : 4
+    let distance = semitones(at(thumb), crossNote)
+
+    // 3 also reaches a black key a major third up better, eg. D to F#
+    crossingFinger = distance >= 5 || (distance == 4 && isBlackKey(crossNote)) ? 3 : 4
     fingerFor = [1, crossingFinger, 2]
   }
 
