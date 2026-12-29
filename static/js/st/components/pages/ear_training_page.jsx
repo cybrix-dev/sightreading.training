@@ -5,6 +5,7 @@ import classNames from "classnames"
 import Select from "st/components/select"
 
 import {setTitle} from "st/globals"
+import {t} from "st/i18n"
 
 import * as types from "prop-types"
 import {TransitionGroup, CSSTransition} from "react-transition-group"
@@ -48,10 +49,10 @@ export default class EarTrainingPage extends React.Component {
     })}>
       <div className={sidebarStyles.sidebar}>
         <nav>
-          <div className={sidebarStyles.nav_header}>Choose Exercise</div>
+          <div className={sidebarStyles.nav_header}>{t("ear.choose_exercise")}</div>
           <ul>
-            <li><NavLink to="/ear-training/interval-melodies" {...toggleActive}>Learn Intervals</NavLink></li>
-            <li><NavLink to="/ear-training/melody-playback" {...toggleActive}>Play Back Melodies</NavLink></li>
+            <li><NavLink to="/ear-training/interval-melodies" {...toggleActive}>{t("ear.learn_intervals")}</NavLink></li>
+            <li><NavLink to="/ear-training/melody-playback" {...toggleActive}>{t("ear.play_back_melodies")}</NavLink></li>
           </ul>
         </nav>
 
@@ -59,7 +60,7 @@ export default class EarTrainingPage extends React.Component {
           type="button"
           onClick={()=> this.toggleSidebar()}
           className={classNames("button", sidebarStyles.toggle_sidebar_button, styles.toggle_sidebar_button)}>
-          Close
+          {t("common.close")}
         </button>
       </div>
 
@@ -80,7 +81,7 @@ export default class EarTrainingPage extends React.Component {
       onClick={() => this.toggleSidebar()}
     >
       <IconMenu width={20} height={20} />
-      Exercises
+      {t("ear.exercises")}
     </button>
 
 
@@ -107,8 +108,8 @@ export default class EarTrainingPage extends React.Component {
 
   renderIntro() {
     return <div className={classNames(pageContainerStyles.page_container, styles.page_container, styles.choose_device)}>
-      <h3>Choose a MIDI output device for ear training</h3>
-      <p>The ear training tools require an output device to be configured.</p>
+      <h3>{t("ear.no_output")}</h3>
+      <p>{t("ear.no_output_details")}</p>
 
       <MidiButton
         midiInput={this.props.midiOutput}

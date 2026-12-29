@@ -11,6 +11,8 @@ import flashCardStyles from "st/components/flash_cards/flash_cards.module.css"
 import staffStyles from "st/components/staff.module.css"
 import settingsPanelStyles from "st/components/settings_panel.module.css"
 
+import {t} from "st/i18n"
+import {noteLabel} from "st/note_labels"
 import NoteList from "st/note_list"
 
 import {KeySignature} from "st/music"
@@ -19,7 +21,7 @@ import {ChordGenerator, MultiKeyChordGenerator} from "st/chord_generators"
 import {GStaff, FStaff, GrandStaff, ChordStaff} from "st/components/staves"
 
 export default class ChordIdentificationExercise extends React.PureComponent {
-  static exerciseName = "Chord Identification"
+  static exerciseName = t("flash_cards.chord_identification")
   static exerciseId = "chord_identification"
 
   static notes = ["C", "D", "E", "F", "G", "A", "B"]
@@ -45,7 +47,7 @@ export default class ChordIdentificationExercise extends React.PureComponent {
 
       return <>
         <section className={settingsPanelStyles.settings_group}>
-          <h4>Key signature</h4>
+          <h4>{t("flash_cards.key_signature")}</h4>
           <div className={settingsPanelStyles.button_group}>
             {KeySignature.allKeySignatures().map(ks => {
               let count = "" + ks.count
@@ -63,13 +65,13 @@ export default class ChordIdentificationExercise extends React.PureComponent {
                   }
                   type="checkbox" />
                 {" "}
-                {ks.name()}
+                {noteLabel(ks.name())}
               </label>
             })}
           </div>
         </section>
         <section className={settingsPanelStyles.settings_group}>
-          <h4>Inversions</h4>
+          <h4>{t("flash_cards.inversions")}</h4>
           <label>
             <input
               checked={settings.inversions || false}
@@ -81,7 +83,7 @@ export default class ChordIdentificationExercise extends React.PureComponent {
               }
               type="checkbox" />
             {" "}
-            Enabled
+            {t("flash_cards.enabled")}
           </label>
         </section>
       </>
@@ -110,7 +112,7 @@ export default class ChordIdentificationExercise extends React.PureComponent {
 
   render() {
     let card = this.state.currentCard
-    let errorMessage = card ? null : <strong className={flashCardStyles.no_cards_error}>Please enable some cards from settings</strong>
+    let errorMessage = card ? null : <strong className={flashCardStyles.no_cards_error}>{t("flash_cards.none_enabled")}</strong>
 
     return <div className={classNames(flashCardStyles.chord_identification_exercise, "flash_card_exercise")}>
       {errorMessage}
@@ -192,23 +194,31 @@ export default class ChordIdentificationExercise extends React.PureComponent {
       return
     }
 
+    let notes = this.constructor.notes.map(note => ({ value: note, label: noteLabel(note) }))
+    let chordTypes = this.constructor.chordTypes.map(type => ({ value: type, label: t(`chord_type.${type}`) }))
+
+    // in German the name of Bb has nothing to do with the one of B
+    if (noteLabel("Bb") == "B") {
+      notes.push({ value: "Bb", label: "B" })
+    }
+
     let levels = [
-      this.constructor.notes,
-      [
-        ...this.constructor.chordTypes,
+      notes,
+      this.state.partialAnswer && this.state.partialAnswer[0] == "Bb" ? chordTypes : [
+        ...chordTypes,
         {value: "b", label: <span style={{ transform: "scale(1.5, 1.5)", display: "inline-block"}}>♭</span>},
         {value: "#", label: <span style={{ transform: "scale(1.5, 1.5)", display: "inline-block"}}>♯</span>},
       ],
-      this.constructor.chordTypes,
+      chordTypes,
     ]
 
     let partialAnswer = this.state.partialAnswer || []
 
-    let isCompleteAnswer = v => this.constructor.chordTypes.some(t => v.endsWith(t))
+    let isCompleteAnswer = v => this.constructor.chordTypes.some(type => v.endsWith(type))
 
     let options = levels[partialAnswer.length].map(value => {
-      let displayLabel = typeof value == "string" ? value : value.label
-      let pushValue = typeof value == "string" ? value : value.value
+      let displayLabel = value.label
+      let pushValue = value.value
 
       let newAnswer = [...partialAnswer, pushValue]
       let newAnswerStr = newAnswer.join("")
@@ -239,7 +249,7 @@ export default class ChordIdentificationExercise extends React.PureComponent {
               partialAnswer: newAnswer
             })
           }}
-        >◀ Back</button>
+        >◀ {t("flash_cards.back")}</button>
       )
     }
 

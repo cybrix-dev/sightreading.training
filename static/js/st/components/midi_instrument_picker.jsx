@@ -9,6 +9,11 @@ import {MidiChannel} from "st/midi"
 
 import * as types from "prop-types"
 
+import {t} from "st/i18n"
+
+// program numbers of General MIDI
+const INSTRUMENTS = [0, 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 100]
+
 export default class MidiInstrumentPicker extends React.PureComponent {
   static propTypes = {
     midi: types.object.isRequired,
@@ -39,7 +44,7 @@ export default class MidiInstrumentPicker extends React.PureComponent {
     return <div className={styles.midi_instrument_picker_component}>
       <div className={styles.midi_options}>
         <label>
-          <span>Channel</span>
+          <span>{t("midi.channel")}</span>
           <Slider
             min={1}
             max={16}
@@ -50,26 +55,12 @@ export default class MidiInstrumentPicker extends React.PureComponent {
           <span>{this.state.outChannel + 1}</span>
         </label>
         <label>
-          <span>Instrument</span>
+          <span>{t("midi.instrument")}</span>
           <Select
             className={styles.select_component}
             value={this.state.outInstrument}
             onChange={v => this.setState({ outInstrument: v})}
-            options={[
-              { name: "Piano", value: 0 },
-              { name: "Celesta", value: 8 },
-              { name: "Organ", value: 16 },
-              { name: "Guitar", value: 24 },
-              { name: "Acoustic Bass", value: 32 },
-              { name: "Violin", value: 40 },
-              { name: "String Ensamble", value: 48 },
-              { name: "Trumpet", value: 56 },
-              { name: "Sax", value: 64 },
-              { name: "Piccolo", value: 72 },
-              { name: "Square Synth", value: 80 },
-              { name: "Pad", value: 88 },
-              { name: "Brightness", value: 100 },
-            ]}/>
+            options={INSTRUMENTS.map(value => ({ name: t(`instrument.${value}`), value }))}/>
         </label>
       </div>
 
@@ -84,7 +75,7 @@ export default class MidiInstrumentPicker extends React.PureComponent {
             e.preventDefault()
             this.getCurrentChannel().testNote()
           }}
-          disabled={this.state.outputIdx == null}>Play test note</button>
+          disabled={this.state.outputIdx == null}>{t("midi.test_note")}</button>
       </div>
     </div>
   }

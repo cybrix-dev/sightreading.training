@@ -2,6 +2,8 @@ import * as React from "react"
 import * as types from "prop-types"
 import classNames from "classnames"
 
+import {t} from "st/i18n"
+
 import styles from "./midi_selector.module.css"
 
 export default class MidiSelector extends React.PureComponent {
@@ -68,7 +70,7 @@ export default class MidiSelector extends React.PureComponent {
     let midiOptions = this.props.midiOptions
 
     if (!midiOptions.length) {
-      return <p>No MIDI devices connected</p>
+      return <p>{t("midi.no_devices")}</p>
     }
 
     return <div className={styles.midi_selector}>

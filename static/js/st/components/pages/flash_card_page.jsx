@@ -5,6 +5,7 @@ import * as types from "prop-types"
 import {TransitionGroup, CSSTransition} from "react-transition-group"
 
 import {setTitle} from "st/globals"
+import {t} from "st/i18n"
 import settingsPanelStyles from "st/components/settings_panel.module.css"
 import flashCardStyles from "st/components/flash_cards/flash_cards.module.css"
 
@@ -26,14 +27,14 @@ class SettingsPanel extends React.PureComponent {
   render() {
     return <section className={settingsPanelStyles.settings_panel}>
       <div className={settingsPanelStyles.settings_header}>
-        <h3>Settings</h3>
-        <button onClick={this.props.close}>Close</button>
+        <h3>{t("common.settings")}</h3>
+        <button onClick={this.props.close}>{t("common.close")}</button>
       </div>
 
       <section className={settingsPanelStyles.settings_group}>
         <ul>
-          <li><NavLink to="/flash-cards/chord-identification" {...toggleActive}>Chord Identification</NavLink></li>
-          <li><NavLink to="/flash-cards/note-math" {...toggleActive}>Note Math</NavLink></li>
+          <li><NavLink to="/flash-cards/chord-identification" {...toggleActive}>{ChordIdentificationExercise.exerciseName}</NavLink></li>
+          <li><NavLink to="/flash-cards/note-math" {...toggleActive}>{NoteMathExercise.exerciseName}</NavLink></li>
         </ul>
       </section>
       {this.renderExerciseOptions()}
@@ -92,7 +93,7 @@ export default class FlashCardPage extends React.PureComponent {
   }
 
   componentDidMount() {
-    setTitle("Flash Cards")
+    setTitle(t("nav.flash_cards"))
   }
 
   render() {
@@ -103,7 +104,7 @@ export default class FlashCardPage extends React.PureComponent {
         <div className={flashCardStyles.exercise_label}>{Exercise ? Exercise.exerciseName : ""}</div>
         <button onClick={e => this.setState({
           settingsPanelOpen: !this.state.settingsPanelOpen
-        })} type="button">Settings</button>
+        })} type="button">{t("common.settings")}</button>
       </div>
 
       {this.renderExercise()}

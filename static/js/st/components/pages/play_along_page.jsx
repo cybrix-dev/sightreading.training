@@ -23,6 +23,7 @@ import {STAVES} from "st/data"
 import NoteStats from "st/note_stats"
 
 import {setTitle} from "st/globals"
+import {t} from "st/i18n"
 import classNames from "classnames"
 import settingsPanelStyles from "st/components/settings_panel.module.css"
 
@@ -57,14 +58,14 @@ class SettingsPanel extends React.Component {
 
     return <section className={settingsPanelStyles.settings_panel}>
       <div className={settingsPanelStyles.settings_header}>
-        <h3>Settings</h3>
-        <button onClick={this.props.close}>Close</button>
+        <h3>{t("common.settings")}</h3>
+        <button onClick={this.props.close}>{t("common.close")}</button>
       </div>
 
       <section className={settingsPanelStyles.settings_group}>
-        <h4>Autochords</h4>
+        <h4>{t("play.autochords")}</h4>
         <label className={styles.settings_label}>
-          <div className={styles.input_label}>Note spacing</div>
+          <div className={styles.input_label}>{t("play.note_spacing")}</div>
           <div className={styles.slider_row}>
             <Slider
               min={-5}
@@ -76,7 +77,7 @@ class SettingsPanel extends React.Component {
         </label>
 
         <label className={styles.settings_label}>
-          <div className={styles.input_label}>Multiplier</div>
+          <div className={styles.input_label}>{t("play.multiplier")}</div>
           <div className={styles.slider_row}>
             <Slider
               min={1}
@@ -104,7 +105,7 @@ class SettingsPanel extends React.Component {
               [settingsPanelStyles.active]: idx == this.props.autoChordType
             })}
             key={name}>
-              {name}
+              {t(`autochords.${name}`)}
             </button>
         })
       }
@@ -253,7 +254,7 @@ export class PlayAlongPage extends React.Component {
         this.stats.setTimerUrl(`/songs/${res.song.id}/stats.json`)
       } catch (e) {
         this.setState({
-          songError: "Failed to fetch song"
+          songError: t("play.fetch_failed")
         })
       }
     }
@@ -336,7 +337,7 @@ export class PlayAlongPage extends React.Component {
   }
 
   componentDidMount() {
-    setTitle("Play along")
+    setTitle(t("nav.play_along"))
     this.updateBeat(0)
     if (!this.props.newSong) {
       this.loadSong()
@@ -489,7 +490,7 @@ export class PlayAlongPage extends React.Component {
     })
 
     if (!renderedTracks.find(t => !!t)) {
-      return <div className={styles.empty_tracks}>No tracks to display</div>
+      return <div className={styles.empty_tracks}>{t("play.no_tracks")}</div>
     }
 
     return <Draggable
@@ -514,7 +515,7 @@ export class PlayAlongPage extends React.Component {
     if (this.state.songError) {
       songError = <div className={styles.song_error}>
         <div>
-          <strong>There was an error loading the song: </strong>
+          <strong>{t("play.load_error")} </strong>
           {this.state.songError}
         </div>
       </div>
@@ -553,10 +554,10 @@ export class PlayAlongPage extends React.Component {
     }
 
     return <ul className={styles.song_tracks}>
-      {tracks.map((t, idx) => {
-        let title = `Track ${idx + 1}`
-        if (t.trackName) {
-          title = t.trackName
+      {tracks.map((track, idx) => {
+        let title = t("play.track", { number: idx + 1 })
+        if (track.trackName) {
+          title = track.trackName
         }
 
         let trackEnabled = this.state.enabledTracks[idx]
@@ -711,7 +712,7 @@ export class PlayAlongPage extends React.Component {
         this.state.songTimer ?
         <button
           type="button"
-          title="Rewind to beginning"
+          title={t("play.rewind")}
           onClick={e => {
             if (this.state.songTimer.running) {
               this.state.songTimer.pause()
@@ -726,7 +727,7 @@ export class PlayAlongPage extends React.Component {
       {
         this.state.songTimer
         ? <button className={styles.play_pause} type="button" onClick={e => this.togglePlay()}>
-            {this.state.songTimer.running ? "Pause" : "Play"}
+            {this.state.songTimer.running ? t("play.pause") : t("play.play")}
           </button>
         : null
       }
@@ -736,18 +737,18 @@ export class PlayAlongPage extends React.Component {
         max={stop}
         value={this.currentBeat}
         onUpdate={this.seekBpm}
-        title="Play position (in beats)"
+        title={t("play.position")}
       />
 
       <input
         checked={this.state.enablePauseOnMiss || false}
         onChange={this.getToggler("enablePauseOnMiss")}
-        title="Automatically pause on miss"
+        title={t("play.pause_on_miss")}
         type="checkbox" />
 
       <span className={styles.loop_controls}>
         <span className={styles.label_text}>
-          Loop
+          {t("play.loop")}
         </span>
 
         <PositionField ref="loopLeft"
@@ -755,7 +756,7 @@ export class PlayAlongPage extends React.Component {
           max={this.state.loopRight}
           resetValue={0}
           value={this.state.loopLeft}
-          title="Loop left"
+          title={t("play.loop_left")}
           onUpdate={this.getSetter("loopLeft")}
         />
 
@@ -764,7 +765,7 @@ export class PlayAlongPage extends React.Component {
           max={stop}
           resetValue={stop}
           value={this.state.loopRight}
-          title="Loop right"
+          title={t("play.loop_right")}
           onUpdate={this.getSetter("loopRight")}
         />
       </span>
@@ -774,7 +775,7 @@ export class PlayAlongPage extends React.Component {
       <PositionField
         min={1}
         max={10}
-        title="Metronome multiplier"
+        title={t("play.metronome")}
         value={this.state.metronomeMultiplier}
         onUpdate={this.getSetter("metronomeMultiplier")}
       />
@@ -785,23 +786,23 @@ export class PlayAlongPage extends React.Component {
           this.state.songTimer.clearPlayingNotes()
           this.getToggler("playNotes")(e)
         }}
-        title="Play notes to MIDI output"
+        title={t("play.play_notes")}
         type="checkbox" />
 
       <button onClick={e =>
         this.setState({
           enableEditor: !this.state.enableEditor
         })
-      }>Editor</button>
+      }>{t("play.editor")}</button>
 
       <button onClick={e =>
         this.setState({
           settingsPanelOpen: !this.state.settingsPanelOpen
         })
-      }>Settings</button>
+      }>{t("common.settings")}</button>
 
       <span className={classNames(sliderStyles.slider_input, styles.transport_slider)}>
-        <span className={sliderStyles.slider_label} title="Beats per minute (how fast the songs plays)">BPM</span>
+        <span className={sliderStyles.slider_label} title={t("play.bpm")}>BPM</span>
         <Slider
           min={10}
           max={300}
@@ -811,7 +812,7 @@ export class PlayAlongPage extends React.Component {
       </span>
 
       <span className={classNames(sliderStyles.slider_input, styles.transport_slider)}>
-        <span className={sliderStyles.slider_label} title="Pixels per beat (how spaced out the notes are)">PPB</span>
+        <span className={sliderStyles.slider_label} title={t("play.ppb")}>PPB</span>
         <Slider
           min={50}
           max={300}

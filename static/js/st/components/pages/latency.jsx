@@ -1,5 +1,6 @@
 import * as React from "react"
 import {NOTE_EVENTS} from "st/midi"
+import {t} from "st/i18n"
 import * as types from "prop-types"
 
 export default class LatencyPage extends React.Component {
@@ -10,10 +11,10 @@ export default class LatencyPage extends React.Component {
         let metronome = this.props.midiOutput.getMetronome()
         this.setState({ metronome })
         metronome.start(60)
-      }}>Start metronome</button>
+      }}>{t("latency.start")}</button>
 
     return <div className="latency_page">
-      {this.props.midiOutput ? metronomeButton : "Configure output to test latency"}
+      {this.props.midiOutput ? metronomeButton : t("latency.no_output")}
     </div>
   }
 
