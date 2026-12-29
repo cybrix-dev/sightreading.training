@@ -8,6 +8,7 @@ import {SongNoteList} from "st/song_note_list"
 import ChordList from "st/chord_list"
 
 import {parseNote, noteStaffOffset, MIDDLE_C_PITCH} from "st/music"
+import {chordLabel} from "st/note_labels"
 
 import StaffNotes from "st/components/staff_notes"
 import StaffSongNotes from "st/components/staff_song_notes"
@@ -336,7 +337,7 @@ export class ChordStaff extends React.PureComponent {
           return <div key={`${c}-${i}`} className={classNames(styles.chord, {
             [styles.errorshake]: this.props.noteShaking && i == 0,
           })}>
-            {c.toString()}
+            {chordLabel(c)}
             {pressedIndicator}
           </div>
         })}

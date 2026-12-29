@@ -1,0 +1,121 @@
+import {LOCALES, LANGUAGES, pickLanguage, t} from "st/i18n"
+import {noteLabel, keyLabel, majorKeyLabel, chordLabel} from "st/note_labels"
+import {KeySignature, ChromaticKeySignature, Chord, noteName} from "st/music"
+import {STAVES, GENERATORS} from "st/data"
+import {LEVELS, levelName} from "st/levels"
+
+describe("i18n", function() {
+  let placeholders = text => (text.match(/\{\w+\}/g) || []).sort()
+
+  it("has the same texts in every language", function() {
+    expect(LANGUAGES.map(l => l.value).sort()).toEqual(Object.keys(LOCALES).sort())
+
+    for (let language in LOCALES) {
+      expect(Object.keys(LOCALES[language]).sort())
+        .withContext(language).toEqual(Object.keys(LOCALES.en).sort())
+
+      for (let key in LOCALES.en) {
+        let text = LOCALES[language][key]
+        expect(text.trim()).withContext(`${language} ${key}`).not.toBe("")
+        expect(placeholders(text)).withContext(`${language} ${key}`)
+          .toEqual(placeholders(LOCALES.en[key]))
+      }
+    }
+  })
+
+  it("has texts for everything in the settings", function() {
+    let keys = STAVES.map(staff => `staff.${staff.name}`)
+
+    for (let generator of GENERATORS.filter(g => !g.debug)) {
+      keys.push(`generator.${generator.name}`)
+
+      for (let input of generator.inputs || []) {
+        keys.push(`input.${input.name}`)
+
+        if (input.hint) {
+          keys.push(`hint.${input.name}`)
+        }
+
+        for (let value of input.values || []) {
+          keys.push(`option.${input.name}.${value.name}`)
+        }
+      }
+    }
+
+    keys.push(...LEVELS.map(level => `level.${level.exercise}`))
+    expect(keys.filter(key => !(key in LOCALES.en))).toEqual([])
+  })
+
+  it("fills in parameters", function() {
+    expect(t("levels.level", { number: 3 }, "en")).toBe("Level 3")
+    expect(t("levels.alternating_keys", { first: "G", second: "F" }, "de"))
+      .toBe("Wechselt bei jedem Start zwischen G-Dur und F-Dur")
+    expect(levelName(LEVELS[0])).toBe("Right hand, five notes")
+  })
+
+  it("picks the language", function() {
+    expect(pickLanguage("en", ["de-DE"])).toBe("en")
+    expect(pickLanguage(undefined, ["de-AT", "en"])).toBe("de")
+    expect(pickLanguage(undefined, ["fr-FR", "de"])).toBe("de")
+    expect(pickLanguage("nonsense", ["en-US", "de"])).toBe("en")
+    expect(pickLanguage(undefined, ["fr"])).toBe("en")
+    expect(pickLanguage(undefined)).toBe("en")
+  })
+})
+
+describe("note labels", function() {
+  it("doesn't change English names", function() {
+    for (let note of ["C5", "Bb4", "F#6", "B", "Cb"]) {
+      expect(noteLabel(note, "en")).toBe(note)
+    }
+  })
+
+  it("has German names", function() {
+    let examples = {
+      "C": "C", "B": "H", "Bb": "B", "F#": "Fis", "C#": "Cis", "G#": "Gis",
+      "E#": "Eis", "B#": "His", "A#": "Ais", "Eb": "Es", "Ab": "As", "Db": "Des",
+      "Gb": "Ges", "Cb": "Ces", "Fb": "Fes",
+    }
+
+    for (let note in examples) {
+      expect(noteLabel(note, "de")).toBe(examples[note])
+    }
+  })
+
+  it("has German octaves", function() {
+    let examples = {
+      "C5": "c′", // middle C
+      "B4": "h", "C4": "c", "B3": "H", "C3": "C", "A2": "A₁", "C1": "C₂",
+      "C6": "c″", "C7": "c‴", "F#5": "fis′", "Bb5": "b′", "Eb6": "es″",
+      "Cb6": "ces″",
+    }
+
+    for (let note in examples) {
+      expect(noteLabel(note, "de")).withContext(note).toBe(examples[note])
+    }
+  })
+
+  it("has a different German name for every key on the piano", function() {
+    let names = [...Array(88)].map((_, i) => noteLabel(noteName(21 + i), "de"))
+    expect(new Set(names).size).toBe(88)
+  })
+
+  it("names keys", function() {
+    let names = KeySignature.allKeySignatures().map(key => majorKeyLabel(key, "de"))
+    expect(names).toEqual([
+      "C-Dur", "G-Dur", "D-Dur", "A-Dur", "E-Dur", "H-Dur",
+      "F-Dur", "B-Dur", "Es-Dur", "As-Dur", "Des-Dur", "Ges-Dur"
+    ])
+
+    expect(majorKeyLabel(new KeySignature(-2), "en")).toBe("Bb major")
+    expect(keyLabel(new ChromaticKeySignature(), "de")).toBe("chromatisch")
+  })
+
+  it("names chords", function() {
+    expect(chordLabel(new Chord("Bb", "7"), "de")).toBe("B7")
+    expect(chordLabel(new Chord("B", "7"), "de")).toBe("H7")
+    expect(chordLabel(new Chord("F#", "m7b5"), "de")).toBe("Fism7b5")
+    expect(chordLabel(new Chord("Eb", "M"), "de")).toBe("Es")
+    expect(chordLabel(new Chord("Bb", "7"), "en")).toBe("Bb7")
+  })
+})

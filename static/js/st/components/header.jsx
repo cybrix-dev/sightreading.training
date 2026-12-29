@@ -11,6 +11,8 @@ import Lightbox from "st/components/lightbox"
 
 import {getSession} from "st/app"
 import {FRONTEND_ONLY} from "st/globals"
+import {t} from "st/i18n"
+import LanguagePicker from "st/components/language_picker"
 
 import {toggleActive} from "st/components/util"
 
@@ -113,6 +115,7 @@ export default class Header extends React.Component {
         }}
       >
         {accountArea}
+        <div className={styles.language_area}><LanguagePicker /></div>
         {showMidiButton ? <div className={styles.midi_button_wrapper}>{this.renderMidiButton()}</div> : null}
         <ul>
           {userLinks.map((link, i) => <li key={i}>{link}</li>)}
@@ -123,7 +126,7 @@ export default class Header extends React.Component {
     return <div className={styles.menu_toggle}>
       <button type="button" onClick={e => {
         this.setState({ menuOpen: !this.state.menuOpen })
-      }}>Menu {<IconDownArrow width={12}/>}</button>
+      }}>{t("nav.menu")} {<IconDownArrow width={12}/>}</button>
       {menu ? <div
         onClick={e => this.setState({ menuOpen: false })}
         className={styles.menu_shroud}></div> : null}
@@ -154,23 +157,24 @@ export default class Header extends React.Component {
 
     return [
       ...userLinks,
-      userPanel,
+      userPanel || <div className={styles.right_section} key="spacer"></div>,
+      <LanguagePicker key="language" />,
     ]
   }
 
   getPageLinks() {
     let links = [
-      <NavLink end key="root" to="/" {...toggleActive}>Staff</NavLink>,
-      <NavLink end key="ear-training" to="/ear-training/interval-melodies" {...toggleActive}>Ear Training</NavLink>,
-      <NavLink end key="flash-cards" to="/flash-cards/note-math" {...toggleActive}>Flash Cards</NavLink>,
-      <NavLink key="play-along" to="/play-along" {...toggleActive}>Play Along</NavLink>,
-      <NavLink end key="about" to="/about" {...toggleActive}>Guide</NavLink>,
+      <NavLink end key="root" to="/" {...toggleActive}>{t("nav.staff")}</NavLink>,
+      <NavLink end key="ear-training" to="/ear-training/interval-melodies" {...toggleActive}>{t("nav.ear_training")}</NavLink>,
+      <NavLink end key="flash-cards" to="/flash-cards/note-math" {...toggleActive}>{t("nav.flash_cards")}</NavLink>,
+      <NavLink key="play-along" to="/play-along" {...toggleActive}>{t("nav.play_along")}</NavLink>,
+      <NavLink end key="about" to="/about" {...toggleActive}>{t("nav.guide")}</NavLink>,
     ]
 
     const session = getSession()
 
     if (session.currentUser) {
-      links.push(<NavLink end key="stats" to="/stats" {...toggleActive}>Stats</NavLink>)
+      links.push(<NavLink end key="stats" to="/stats" {...toggleActive}>{t("nav.stats")}</NavLink>)
     }
 
     return links
@@ -186,7 +190,7 @@ export default class Header extends React.Component {
 
   render() {
     let userPanel = null
-    let enableDropdown = this.state.width && this.state.width < 700
+    let enableDropdown = this.state.width && this.state.width < 780
     let hideMidiButton = !this.state.width || this.state.width < 450
 
     return <div className={styles.header}>

@@ -80,6 +80,11 @@
             }
         }
 
+        .language_area {
+            border-bottom: 1px solid color-mix(in oklab, var(--border-color), white 20%);
+            padding: 8px 10px;
+        }
+
         .account_area {
             border-bottom: 1px solid color-mix(in oklab, var(--border-color), white 20%);
             display: flex;

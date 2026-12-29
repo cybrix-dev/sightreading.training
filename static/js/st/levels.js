@@ -12,6 +12,7 @@ import {STAVES, GENERATORS} from "st/data"
 import {generatorDefaultSettings, fixGeneratorSettings} from "st/generators"
 import {KeySignature, ChromaticKeySignature, parseNote} from "st/music"
 import {readConfig, writeConfig} from "st/config"
+import {t} from "st/i18n"
 import NoteList from "st/note_list"
 import ChordList from "st/chord_list"
 
@@ -23,61 +24,51 @@ const CONFIG_NAME = "sight_reading:setup"
 let range = (min, max) => [parseNote(min), parseNote(max)]
 
 // What's practiced in the levels, a setup without a key. The names are part of
-// the level ids that are stored in the browser, don't change them.
+// the level ids that are stored in the browser, don't change them. The texts for
+// them are in st/locales.
 // Middle C is C5
 const EXERCISES = {
   "right-hand-five-notes": {
-    name: "Right hand, five notes",
     staff: "treble", generator: "random", mode: "wait",
     settings: { notes: 1, noteRange: range("C5", "G5") },
   },
   "left-hand-five-notes": {
-    name: "Left hand, five notes",
     staff: "bass", generator: "random", mode: "wait",
     settings: { notes: 1, noteRange: range("C4", "G4") },
   },
   "both-staves": {
-    name: "Both staves",
     staff: "grand", generator: "random", mode: "wait",
     settings: { notes: 1, noteRange: range("C4", "C6") },
   },
   "wider-range": {
-    name: "Wider range",
     staff: "grand", generator: "random", mode: "wait",
     settings: { notes: 1, noteRange: range("F3", "G6") },
   },
   "one-note-per-hand": {
-    name: "One note per hand",
     staff: "grand", generator: "random", mode: "wait",
     settings: { notes: 2, noteRange: range("C4", "C6") },
   },
   "right-hand-triads": {
-    name: "Right hand triads",
     staff: "treble", generator: "triads", mode: "wait",
     settings: {},
   },
   "left-hand-triads": {
-    name: "Left hand triads",
     staff: "bass", generator: "triads", mode: "wait",
     settings: {},
   },
   "moving-notes": {
-    name: "Moving notes",
     staff: "grand", generator: "random", mode: "scroll", speed: 50,
     settings: { notes: 1, noteRange: range("F3", "G6") },
   },
   "three-notes": {
-    name: "Three notes at once",
     staff: "grand", generator: "random", mode: "wait",
     settings: { notes: 3, noteRange: range("F3", "G6") },
   },
   "four-note-chords": {
-    name: "Four note chords",
     staff: "grand", generator: "random", mode: "wait",
     settings: { notes: 4, musical: true, noteRange: range("F3", "G6") },
   },
   "moving-chords": {
-    name: "Moving chords",
     staff: "grand", generator: "random", mode: "scroll", speed: 50,
     settings: { notes: 4, musical: true, noteRange: range("F3", "G6") },
   },
@@ -117,6 +108,7 @@ export const LEVELS = [
   ["moving-chords", 1, -1],
 ].map(([exercise, ...keys]) => ({
   ...EXERCISES[exercise],
+  exercise,
   id: `${exercise}-${Math.abs(keys[0])}`,
   keys,
 }))
@@ -131,19 +123,24 @@ export function nextLevel(level) {
   return LEVELS[levelNumber(level)]
 }
 
+export function levelName(level) {
+  return t(`level.${level.exercise}`)
+}
+
 // the name including the sharps and flats, for telling levels apart in a list
 export function levelLabel(level) {
   let accidentals = level.keys
     .filter(key => key != 0)
     .map(key => `${Math.abs(key)}${key > 0 ? "♯" : "♭"}`)
 
-  return [level.name, accidentals.join(" or ")].filter(part => part).join(", ")
+  return [levelName(level), accidentals.join(` ${t("levels.or")} `)]
+    .filter(part => part).join(", ")
 }
 
 // Creates the setup for a level in one of its keys. Levels with two keys
 // alternate between them, lastKey is the one the level was last played in
 export function startLevel(level, lastKey) {
-  let {id, name, keys, ...setup} = level
+  let {id, exercise, keys, ...setup} = level
   return {
     ...setup,
     key: keys.find(key => key != lastKey) ?? keys[0],

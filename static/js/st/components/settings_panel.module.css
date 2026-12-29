@@ -36,17 +36,24 @@
     }
 
     .settings_header {
-        padding: 15px 20px;
+        gap: 10px;
+        padding: 15px 12px 15px 20px;
         background: var(--border-color);
         color: white;
         display: flex;
         align-items: center;
 
+        /* the title gives way so that the button is never pushed out */
         h3 {
             margin: 0;
+            min-width: 0;
+            font-size: 17px;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         button {
+            flex: none;
             margin-left: auto;
         }
     }
@@ -58,6 +65,9 @@
     }
 
     .toggle_option {
+        /* leave room for long names in other languages */
+        padding-left: 4px;
+        padding-right: 4px;
         background: white;
         border: 1px solid var(--border-color);
         color: #444;
