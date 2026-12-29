@@ -11,6 +11,7 @@ import {RHYTHM_EXERCISES, RHYTHM_LEVELS, RHYTHM_NOTE_LEVELS, parseLine} from "st
 import {countLine} from "st/rhythm_layout"
 import {judgeLine} from "st/rhythm_timing"
 import {MIDI_BUTTONS} from "st/midi_buttons"
+import {POSTURE_CHECKS} from "st/posture"
 
 describe("i18n", function() {
   let placeholders = text => (text.match(/\{\w+\}/g) || []).sort()
@@ -85,6 +86,10 @@ describe("i18n", function() {
 
   it("has texts for all midi buttons", function() {
     expect(MIDI_BUTTONS.filter(button => !(`midi.button.${button}` in LOCALES.en))).toEqual([])
+  })
+
+  it("has texts for all posture checks", function() {
+    expect(POSTURE_CHECKS.filter(id => !(`posture.check.${id}` in LOCALES.en))).toEqual([])
   })
 
   it("fills in parameters", function() {

@@ -1,98 +1,148 @@
 .guide_page {
     display: flex;
     justify-content: center;
+    justify-content: safe center;
+    gap: 24px;
+    box-sizing: border-box;
+    max-width: 100%;
+    padding: 0 20px;
     margin: 60px auto;
-
-    @media (max-width: 720px) {
-        margin: 0;
-        .page_navigation {
-            display: none;
-        }
-    }
-
-    /* the text gets narrower when there isn't enough room for the navigation */
-    > div {
-        box-sizing: border-box;
-        flex: 0 1 680px;
-        min-width: 0;
-    }
-
-    .page_navigation {
-        flex: none;
-        width: 150px;
-
-        > section {
-            margin-bottom: 20px;
-            &:last-child {
-                margin-bottom: 0
-            }
-        }
-
-        .nav_header {
-            font-weight: bold;
-            text-transform: uppercase;
-            font-size: 14px;
-        }
-
-        a.active {
-            font-weight: bold;
-        }
-
-        ul {
-            list-style: none;
-            margin: 10px 0;
-            padding: 0;
-        }
-
-        li {
-            margin-bottom: 10px;
-            &:last-child {
-                margin-bottom: 0;
-            }
-        }
-    }
-
-    li img {
-        vertical-align: middle;
-    }
-
-    p {
-        > code {
-            background: rgba(0, 0, 0, 0.05);
-        }
-    }
-
-    pre {
-        padding: 10px;
-        border-radius: 4px;
-        background: rgba(0, 0, 0, 0.05);
-        box-shadow: 0 0 0 1px inset rgba(0, 0, 0, 0.1);
-    }
 }
 
-.page_container {
+/* the text gets narrower when there isn't enough room for the navigation */
+.guide_page > div {
+    box-sizing: border-box;
+    flex: 0 1 680px;
+    min-width: 0;
+}
+
+.page_navigation {
+    flex: none;
+    box-sizing: border-box;
+    min-width: 160px;
+    width: max-content;
+    max-width: 240px;
+}
+
+.page_navigation > section {
+    margin-bottom: 20px;
+}
+
+.page_navigation > section:last-child {
+    margin-bottom: 0;
+}
+
+.nav_header {
+    font-weight: bold;
+    text-transform: uppercase;
+    font-size: 14px;
+}
+
+.page_navigation a {
+    overflow-wrap: break-word;
+}
+
+.page_navigation a:global(.active) {
+    font-weight: bold;
+}
+
+.page_navigation ul {
+    list-style: none;
+    margin: 10px 0;
+    padding: 0;
+}
+
+.page_navigation li {
+    margin-bottom: 10px;
+}
+
+.page_navigation li:last-child {
+    margin-bottom: 0;
+}
+
+.guide_page li img {
+    vertical-align: middle;
+}
+
+.guide_page p > code {
+    background: rgba(0, 0, 0, 0.05);
+}
+
+.guide_page pre {
+    padding: 10px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.05);
+    box-shadow: 0 0 0 1px inset rgba(0, 0, 0, 0.1);
+}
+
+.guide_page .page_container {
     margin: 0;
     width: auto;
     align-self: flex-start;
     padding-top: 30px;
     padding-bottom: 30px;
+}
 
-    > h1, h2, h3, h4 {
-        margin-bottom: 0.5em;
-        margin-top: 1em;
+.guide_page .page_container + .page_container {
+    padding-top: 0;
+}
+
+.guide_page .page_container.has_after_content {
+    padding-bottom: 16px;
+}
+
+.guide_page .page_container.after_content > :first-child {
+    margin-top: 0;
+}
+
+.guide_page .page_container.after_content > :last-child {
+    margin-bottom: 0;
+}
+
+.page_container > h1,
+.page_container h2,
+.page_container h3,
+.page_container h4 {
+    margin-bottom: 0.5em;
+    margin-top: 1em;
+}
+
+.page_container > h2 {
+    font-size: 24px;
+}
+
+.page_container > h1 {
+    font-size: 30px;
+    font-weight: 900;
+}
+
+.page_container > :first-child {
+    margin-top: 0;
+}
+
+.page_container p {
+    margin-top: 0.5em;
+}
+
+.page_container p > img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 14px 0;
+}
+
+@media (max-width: 720px) {
+    .guide_page {
+        margin: 0;
+        padding: 0;
+        gap: 0;
     }
 
-    > h2 { font-size: 24px; }
-    > h1 {
-        font-size: 30px;
-        font-weight: 900;
+    .guide_page > div {
+        flex: 1 1 auto;
     }
 
-    > :first-child {
-        margin-top: 0;
-    }
-
-    p {
-        margin-top: 0.5em;
+    .page_navigation {
+        display: none;
     }
 }
