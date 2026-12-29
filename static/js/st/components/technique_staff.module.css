@@ -1,0 +1,85 @@
+.technique_staff {
+    margin: 0 0 10px 0;
+    background: white;
+    overflow: hidden;
+
+    display: flex;
+    align-items: center;
+    min-height: 170px;
+    padding: 8px 20px;
+
+    @media (max-width: 700px) {
+        min-height: 0;
+        padding: 6px 10px;
+    }
+
+    .line_holder {
+        position: relative;
+        flex: none;
+    }
+
+    svg {
+        display: block;
+    }
+
+    .line {
+        fill: #666;
+    }
+
+    .brace {
+        fill: #333;
+    }
+
+    .symbol {
+        color: black;
+        fill: currentColor;
+
+        path {
+            fill: currentColor;
+        }
+    }
+
+    .beam {
+        fill: black;
+    }
+
+    .right {
+        color: var(--rhythm-right);
+    }
+
+    .early, .late {
+        color: var(--rhythm-off);
+    }
+
+    .wrong, .missed {
+        color: var(--rhythm-wrong);
+    }
+
+    .finger {
+        font-weight: bold;
+        fill: #444;
+    }
+
+    text {
+        text-anchor: middle;
+        font-variant-numeric: lining-nums;
+        user-select: none;
+    }
+
+    .count_in {
+        font-size: 32px;
+        font-weight: bold;
+        fill: var(--button-color);
+    }
+
+    .cursor {
+        position: absolute;
+        top: 0;
+        left: -1.5px;
+        width: 3px;
+        background: var(--button-color);
+        opacity: 0.6;
+        visibility: hidden;
+        will-change: transform;
+    }
+}

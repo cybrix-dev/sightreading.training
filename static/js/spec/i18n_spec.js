@@ -12,6 +12,7 @@ import {countLine} from "st/rhythm_layout"
 import {judgeLine} from "st/rhythm_timing"
 import {MIDI_BUTTONS} from "st/midi_buttons"
 import {POSTURE_CHECKS} from "st/posture"
+import {TECHNIQUE_EXERCISES, TECHNIQUE_STAGES} from "st/technique"
 
 describe("i18n", function() {
   let placeholders = text => (text.match(/\{\w+\}/g) || []).sort()
@@ -90,6 +91,15 @@ describe("i18n", function() {
 
   it("has texts for all posture checks", function() {
     expect(POSTURE_CHECKS.filter(id => !(`posture.check.${id}` in LOCALES.en))).toEqual([])
+  })
+
+  it("has texts for all technique stages, exercises, and focus cues", function() {
+    let keys = TECHNIQUE_STAGES.map(stage => `technique_stage.${stage}`)
+      .concat(TECHNIQUE_EXERCISES.flatMap(({id}) => [
+        `technique_exercise.${id}`,
+        `technique_focus.${id}`,
+      ]))
+    expect(keys.filter(key => !(key in LOCALES.en))).toEqual([])
   })
 
   it("fills in parameters", function() {
