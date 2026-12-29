@@ -61,8 +61,18 @@
         color: var(--rhythm-off);
     }
 
-    .missed, .extra {
+    .wrong, .missed, .extra {
         color: var(--rhythm-wrong);
+    }
+
+    .wrong_note {
+        font-weight: bold;
+        fill: var(--rhythm-wrong);
+    }
+
+    .finger {
+        font-weight: bold;
+        fill: #555;
     }
 
     .hint {

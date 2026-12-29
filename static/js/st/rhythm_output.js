@@ -18,7 +18,8 @@ const FADE = 0.03 // sounds crack when they stop suddenly
 // the instruments that come with the app, and the pitches that are needed from them
 const INSTRUMENTS = {
   woodblock: [60, 67],
-  acoustic_grand_piano: [60],
+  // C4 to G4 for the left hand, C5 to G5 for the right hand and for rhythm only
+  acoustic_grand_piano: [48, 50, 52, 53, 55, 60, 62, 64, 65, 67],
 }
 
 // They are recorded at a low volume, at 1 the loudest part is only about a tenth of what's
@@ -134,7 +135,7 @@ export class BrowserOutput {
     return time / 1000 + sorted[Math.floor(sorted.length / 2)]
   }
 
-  play(sound, time, duration) {
+  play(sound, time, duration, notePitch) {
     let {instrument, pitch, volume, skip = 0} = BROWSER_SOUNDS[sound]
 
     if (!this.playing) {
@@ -143,7 +144,7 @@ export class BrowserOutput {
     }
 
     let source = this.context.createBufferSource()
-    source.buffer = this.buffers[instrument][pitch]
+    source.buffer = this.buffers[instrument][notePitch ?? pitch]
 
     let gain = this.context.createGain()
     gain.gain.value = volume
@@ -209,6 +210,7 @@ export class MidiOutput {
   constructor(channel) {
     this.channel = channel
     this.metronome = channel.getMetronome()
+    this.pitches = new Set() // all note pitches that have been played, to stop them
   }
 
   async prepare() {}
@@ -225,18 +227,23 @@ export class MidiOutput {
     channel.sendMessage([type + channel.channel, pitch, velocity], time * 1000)
   }
 
-  play(sound, time, duration) {
+  play(sound, time, duration, notePitch) {
     let {isDrum, pitch, velocity} = MIDI_SOUNDS[sound]
     let channel = isDrum ? this.metronome : this.channel
+    let usedPitch = isDrum ? pitch : notePitch ?? pitch
 
-    this.send(channel, NOTE_ON, pitch, velocity, time)
-    this.send(channel, NOTE_OFF, pitch, 0, time + (isDrum ? CLICK_DURATION : duration - NOTE_GAP))
+    if (!isDrum) { this.pitches.add(usedPitch) }
+
+    this.send(channel, NOTE_ON, usedPitch, velocity, time)
+    this.send(channel, NOTE_OFF, usedPitch, 0, time + (isDrum ? CLICK_DURATION : duration - NOTE_GAP))
   }
 
   stop() {
     // what's playing now, and what was sent already but starts later
-    let {pitch} = MIDI_SOUNDS.note
-    this.send(this.channel, NOTE_OFF, pitch, 0, this.currentTime)
-    this.send(this.channel, NOTE_OFF, pitch, 0, this.currentTime + this.lookahead)
+    for (let pitch of this.pitches) {
+      this.send(this.channel, NOTE_OFF, pitch, 0, this.currentTime)
+      this.send(this.channel, NOTE_OFF, pitch, 0, this.currentTime + this.lookahead)
+    }
+    this.pitches.clear()
   }
 }

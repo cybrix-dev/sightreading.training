@@ -2,7 +2,7 @@
 
 [Go to the exercise →](/rhythm)
 
-Practice playing rhythms at first sight. You'll see four measures, hear the metronome count in for a measure, and then play along. It doesn't matter which key you use, only when you play.
+Practice playing rhythms at first sight. You'll see four measures, hear the metronome count in for a measure, and then play along. Under **Exercise** you can switch between **Rhythm only** (on any key) and **With notes** (on a normal staff with the right keys).
 
 ## How to practice
 
@@ -45,10 +45,30 @@ Every level adds a single new thing, and everything you know already stays. What
 15. **Syncopation** — eighth, quarter, eighth. The quarter note starts between two beats
 16. **Eighth note triplets** — three notes of the same length in a beat
 
+### With notes
+
+Play known rhythms on a regular staff using the five notes in C major: C5–G5 in treble clef for the right hand and C4–G4 in bass clef for the left hand, with optional finger numbers. Only the right key at the right time counts as right.
+
+1.  **Right hand, quarter notes** — C to G in treble clef
+2.  **Left hand, quarter notes** — C to G in bass clef
+3.  **Right hand, half and whole** — holding longer notes
+4.  **Left hand, half and whole** — holding longer notes
+5.  **Right hand, 3/4 time** — with dotted half notes
+6.  **Left hand, 3/4 time** — with dotted half notes
+7.  **Right hand, rests** — quarter and half rests
+8.  **Left hand, rests** — quarter and half rests
+9.  **Right hand, eighth notes** — pairs of eighth notes in time
+10. **Left hand, eighth notes** — pairs of eighth notes in time
+11. **Right hand, eighth rests** — half beats of silence
+12. **Left hand, eighth rests** — half beats of silence
+13. **Right hand, dotted quarters** — one and a half beats with an eighth note
+14. **Left hand, dotted quarters** — one and a half beats with an eighth note
+
 ## What the colors mean
 
-* **Green** -- In time. You can be off by up to 100 milliseconds. It's less when the notes are fast, at most 40 percent of the shortest one.
+* **Green** -- In time (and with the right key in **With notes**). You can be off by up to 100 milliseconds. It's less when the notes are fast, at most 40 percent of the shortest one.
 * **Orange with an arrow** -- Too early (to the left) or too late (to the right). Point at the note with the mouse to see by how much.
+* **Red with a note name** -- Wrong key in **With notes**. The note you played is shown below.
 * **Red circle** -- The note is missing.
 * **Red cross** -- One note too many.
 * **Blue** -- A hint that doesn't count as a mistake: you didn't hold a long note until its end, or a note could still be heard in a rest.
@@ -74,7 +94,7 @@ The app remembers it for every output device. Measure again when you use differe
 ## Tips
 
 * Start slowly, with a tempo of 60 for example. Only go faster when a line feels easy.
-* Turn off the line in the **Hints** first, and later how to count too. That's when you're really reading.
+* Turn off the line in the **Hints** first, and later how to count and finger numbers too. That's when you're really reading.
 * Tap your foot to the beat, like you'd do when playing the piano.
 
 ## If you don't hear anything

@@ -1,6 +1,7 @@
 // Plays a line with a metronome, and tells what's heard at the moment
 
 import {BEAT, tickDuration} from "st/rhythms"
+import {parseNote} from "st/music"
 import {BrowserOutput, MidiOutput} from "st/rhythm_output"
 
 // in seconds
@@ -18,9 +19,11 @@ export function scheduleLine({beats, length, events}, withNotes=true) {
     sounds.push({ ticks, sound: ticks % measureLength == 0 ? "accent" : "click" })
   }
 
-  for (let {start, duration, rest} of events) {
+  for (let {start, duration, rest, note} of events) {
     if (withNotes && !rest) {
-      sounds.push({ ticks: start, sound: "note", duration })
+      let sound = { ticks: start, sound: "note", duration }
+      if (note) { sound.pitch = parseNote(note) }
+      sounds.push(sound)
     }
   }
 
@@ -95,11 +98,11 @@ export default class RhythmClock {
     let toTime = ticks => startTime + ticks * secondsPerTick
 
     while (sounds.length && toTime(sounds[0].ticks) < currentTime + output.lookahead) {
-      let {ticks, sound, duration} = sounds.shift()
+      let {ticks, sound, duration, pitch} = sounds.shift()
 
       // there are no frames while the page can't be seen, it isn't played afterwards
       if (toTime(ticks) > currentTime - LATE) {
-        output.play(sound, toTime(ticks), duration && duration * secondsPerTick)
+        output.play(sound, toTime(ticks), duration && duration * secondsPerTick, pitch)
       }
     }
   }

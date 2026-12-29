@@ -6,6 +6,7 @@
 import MersenneTwister from "mersennetwister"
 
 import {readConfig, writeConfig} from "st/config"
+import {fiveFingerFingering} from "st/fingering"
 import {t} from "st/i18n"
 
 export const BEAT = 12 // a quarter note
@@ -86,6 +87,23 @@ function parsePattern(text) {
 // once both are known, 4/4 comes up more often than 3/4
 const ANY = [4, 4, 3]
 
+export const RHYTHM_EXERCISES = ["rhythm", "notes"]
+
+const HAND_NOTES = {
+  right: { clef: "treble", notes: ["C5", "D5", "E5", "F5", "G5"] },
+  left: { clef: "bass", notes: ["C4", "D4", "E4", "F4", "G4"] },
+}
+
+function buildLevels(definitions) {
+  return definitions.map(([id, beats, texts], idx, all) => {
+    let patterns = texts.map(parsePattern)
+    let known = all.slice(0, idx).flatMap(([, , texts]) => texts).map(parsePattern)
+    let shortest = Math.min(...known.concat(patterns).map(pattern => pattern.shortest))
+
+    return { id, beats, patterns, known, shortest }
+  })
+}
+
 // Every level adds a single new thing to the ones before. The ids are stored in the
 // browser, don't change them. The texts for them are in st/locales
 //
@@ -93,7 +111,7 @@ const ANY = [4, 4, 3]
 //   patterns: what's new
 //   known: the patterns of the levels before
 //   shortest: the shortest note, or rest, of the level
-export const RHYTHM_LEVELS = [
+export const RHYTHM_LEVELS = buildLevels([
   ["quarter-notes", [4], ["4"]],
   ["half-notes", [4], ["2"]],
   ["whole-notes", [4], ["1"]],
@@ -111,13 +129,48 @@ export const RHYTHM_LEVELS = [
   ["dotted-eighth-notes", ANY, ["8. 16"]],
   ["syncopation", ANY, ["8 4 8"]],
   ["triplets", ANY, ["8t 8t 8t"]],
-].map(([id, beats, texts], idx, all) => {
-  let patterns = texts.map(parsePattern)
-  let known = all.slice(0, idx).flatMap(([, , texts]) => texts).map(parsePattern)
-  let shortest = Math.min(...known.concat(patterns).map(pattern => pattern.shortest))
+])
 
-  return { id, beats, patterns, known, shortest }
-})
+// The same rhythms with five notes in C major, alternating between right and left hand
+const NOTE_STAGES = buildLevels([
+  ["quarter-notes", [4], ["4"]],
+  ["half-whole", [4], ["2", "1"]],
+  ["three-four", [3], ["2."]],
+  ["rests", ANY, ["4r", "2r"]],
+  ["eighth-notes", ANY, ["8 8"]],
+  ["eighth-rests", ANY, ["8 8r", "8r 8"]],
+  ["dotted-quarter-notes", ANY, ["4. 8"]],
+])
+
+export const RHYTHM_NOTE_LEVELS = NOTE_STAGES.flatMap(stage =>
+  [["rh", "right"], ["lh", "left"]].map(([prefix, hand]) => ({
+    ...stage,
+    id: `${prefix}-${stage.id}`,
+    hand,
+    ...HAND_NOTES[hand],
+  }))
+)
+
+// Attaches pitches and finger numbers to a line, notes: one for every non-rest event
+export function withNotes(line, notes, hand) {
+  let {clef, notes: range} = HAND_NOTES[hand]
+  let fingers = fiveFingerFingering(hand)
+  let idx = 0
+
+  let events = line.events.map(event => {
+    if (event.rest) { return event }
+
+    let note = notes[idx++]
+    let position = range.indexOf(note)
+    return { ...event, note, finger: position >= 0 ? fingers[position] : undefined }
+  })
+
+  if (idx != notes.length) {
+    throw new Error(`expected ${idx} notes, got ${notes.length}`)
+  }
+
+  return { ...line, clef, hand, events }
+}
 
 export function rhythmLevelName(level) {
   return t(`rhythm_level.${level.id}`)
@@ -196,6 +249,62 @@ function randomMeasures(level, beats, random) {
   return measures
 }
 
+// Tonic triad tones are a bit more common as the first note
+const START_WEIGHTS = [3, 1, 2, 1, 2]
+
+function pickIndex(weights, random) {
+  let rest = random() * weights.reduce((sum, weight) => sum + weight, 0)
+  let idx = weights.findIndex(weight => (rest -= weight) < 0)
+  return idx >= 0 ? idx : 0
+}
+
+// Mostly steps and small skips, so that a line plays like a short melody. Avoids large
+// jumps on fast notes and repeating the same note more than twice
+function randomMelody(line, notes, random) {
+  let played = line.events.filter(event => !event.rest)
+  let minDistinct = Math.min(4, played.length)
+  let picked
+
+  for (let tries = 0; tries < 20; tries++) {
+    let indices = []
+
+    played.forEach((event, idx) => {
+      if (idx == 0) {
+        indices.push(pickIndex(START_WEIGHTS, random))
+        return
+      }
+
+      let prev = indices[idx - 1]
+      let prevPrev = indices[idx - 2]
+      let lastStep = prevPrev == null ? 0 : prev - prevPrev
+      let isFast = event.value >= 8 || played[idx - 1].value >= 8
+
+      let weights = notes.map((_, candidate) => {
+        let step = candidate - prev
+        let dist = Math.abs(step)
+
+        if (dist == 0) { return prev == prevPrev ? 0 : 1.2 }
+        if (dist == 1) {
+          if (candidate == prevPrev) { return 2.5 }
+          return Math.sign(step) == Math.sign(lastStep) ? 6.5 : 5
+        }
+        if (dist == 2) { return 2.2 }
+        if (isFast) { return 0 }
+        return dist == 3 ? 0.7 : 0.4
+      })
+
+      indices.push(pickIndex(weights, random))
+    })
+
+    picked = indices.map(idx => notes[idx])
+    if (new Set(picked).size >= minDistinct) { break }
+  }
+
+  return picked
+}
+
+let lineNotes = line => line?.events.filter(event => !event.rest).map(({note}) => note).join(" ")
+
 // A random line for a level, previous: the line before if there was one
 export function randomLine(level, previous, random=() => generator.random()) {
   let beats = level.beats[Math.floor(random() * level.beats.length)]
@@ -214,27 +323,48 @@ export function randomLine(level, previous, random=() => generator.random()) {
     if (measures.filter(hasNew).length >= newCount &&
       // no measure twice in a row. In the first level they are all the same
       texts.every((measure, idx) => measure != texts[idx - 1]) &&
-      !(previous && previous.beats == beats && previous.text == text)
+      (level.hand || !(previous && previous.beats == beats && previous.text == text))
     ) {
       break
     }
   }
 
   // all lines of a level are drawn in the same size
-  return {...parseLine(beats, text), shortest: level.shortest}
+  let line = { ...parseLine(beats, text), shortest: level.shortest }
+
+  if (!level.hand) { return line }
+
+  let notes
+  for (let i = 0; i < 10; i++) {
+    notes = randomMelody(line, level.notes, random)
+    if (notes.join(" ") != lineNotes(previous)) { break }
+  }
+
+  return withNotes(line, notes, level.hand)
 }
 
 export function loadRhythmSettings() {
-  let {level, bpm, showCounting, showCursor} = readConfig(CONFIG_NAME) || {}
+  let {exercise, level, notesLevel, bpm, showCounting, showCursor, showFingers} = readConfig(CONFIG_NAME) || {}
 
   return {
+    exercise: RHYTHM_EXERCISES.includes(exercise) ? exercise : RHYTHM_EXERCISES[0],
     level: RHYTHM_LEVELS.find(({id}) => id == level) || RHYTHM_LEVELS[0],
+    notesLevel: RHYTHM_NOTE_LEVELS.find(({id}) => id == notesLevel) || RHYTHM_NOTE_LEVELS[0],
     bpm: typeof bpm == "number" ? Math.min(MAX_BPM, Math.max(MIN_BPM, bpm)) : DEFAULT_BPM,
     showCounting: showCounting !== false,
     showCursor: showCursor !== false, // the mark that moves along, only for playing
+    showFingers: showFingers !== false,
   }
 }
 
-export function saveRhythmSettings({level, bpm, showCounting, showCursor}) {
-  writeConfig(CONFIG_NAME, { level: level.id, bpm, showCounting, showCursor })
+export function saveRhythmSettings({exercise, level, notesLevel, bpm, showCounting, showCursor, showFingers}) {
+  writeConfig(CONFIG_NAME, {
+    exercise,
+    level: level.id,
+    notesLevel: notesLevel.id,
+    bpm,
+    showCounting,
+    showCursor,
+    showFingers,
+  })
 }

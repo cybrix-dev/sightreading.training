@@ -2,7 +2,7 @@
 
 [Zur Übung →](/rhythm)
 
-Hier übst du, Rhythmen vom Blatt zu spielen. Du siehst vier Takte, hörst einen Takt lang den Einzähler und spielst dann mit. Welche Taste du nimmst, ist egal. Es geht nur darum, wann du spielst.
+Hier übst du, Rhythmen vom Blatt zu spielen. Du siehst vier Takte, hörst einen Takt lang den Einzähler und spielst dann mit. Unter **Übung** wählst du zwischen **Nur Rhythmus** (auf einer beliebigen Taste) und **Mit Noten** (im Notensystem mit den richtigen Tasten).
 
 ## So übst du
 
@@ -45,10 +45,30 @@ Jedes Level bringt genau eine neue Sache, und alles Bekannte bleibt dabei. Das N
 15. **Synkopen** — Achtel, Viertel, Achtel. Die Viertel beginnt zwischen zwei Schlägen
 16. **Achteltriolen** — drei gleich lange Noten auf einen Schlag
 
+### Mit Noten
+
+Hier spielst du bekannte Rhythmen im normalen Notensystem mit den fünf Tönen in C-Dur: rechts c′–g′ im Violinschlüssel, links c–g im Bassschlüssel, jeweils mit abschaltbaren Fingerzahlen. Richtig ist nur die richtige Taste zur richtigen Zeit.
+
+1.  **Rechte Hand, Viertelnoten** — c′ bis g′ im Violinschlüssel
+2.  **Linke Hand, Viertelnoten** — c bis g im Bassschlüssel
+3.  **Rechte Hand, Halbe und Ganze** — längere Töne halten
+4.  **Linke Hand, Halbe und Ganze** — längere Töne halten
+5.  **Rechte Hand, Dreivierteltakt** — mit punktierten Halben
+6.  **Linke Hand, Dreivierteltakt** — mit punktierten Halben
+7.  **Rechte Hand, Pausen** — Viertel- und Halbpausen
+8.  **Linke Hand, Pausen** — Viertel- und Halbpausen
+9.  **Rechte Hand, Achtelnoten** — Achtelpaare im Takt
+10. **Linke Hand, Achtelnoten** — Achtelpaare im Takt
+11. **Rechte Hand, Achtelpausen** — halbe Schläge Stille
+12. **Linke Hand, Achtelpausen** — halbe Schläge Stille
+13. **Rechte Hand, punktierte Viertel** — anderthalb Schläge mit Achtel
+14. **Linke Hand, punktierte Viertel** — anderthalb Schläge mit Achtel
+
 ## Was die Farben bedeuten
 
-* **Grün** – pünktlich. Du darfst bis zu 100 Millisekunden daneben liegen. Bei schnellen Noten ist es weniger, nämlich höchstens 40 Prozent der kürzesten Note.
+* **Grün** – pünktlich (und bei **Mit Noten** auch die richtige Taste). Du darfst bis zu 100 Millisekunden daneben liegen. Bei schnellen Noten ist es weniger, nämlich höchstens 40 Prozent der kürzesten Note.
 * **Orange mit Pfeil** – zu früh (nach links) oder zu spät (nach rechts). Zeig mit der Maus auf die Note, dann siehst du, um wie viel.
+* **Rot mit Notennamen** – falsche Taste bei **Mit Noten**. Darunter steht der Ton, den du gespielt hast.
 * **Roter Kreis** – Die Note fehlt.
 * **Rotes Kreuz** – ein Ton zu viel.
 * **Blau** – ein Hinweis, der nicht als Fehler zählt: Du hast eine lange Note zu kurz gehalten, oder ein Ton klang noch in eine Pause hinein.
@@ -74,7 +94,7 @@ Die App merkt sich den Wert für jedes Ausgabegerät. Miss neu, wenn du einen an
 ## Tipps
 
 * Fang langsam an, zum Beispiel mit Tempo 60. Erhöhe es erst, wenn eine Zeile leicht geht.
-* Schalte unter **Hilfen** zuerst den Strich aus und später auch die Zählhilfe. Ohne sie liest du wirklich.
+* Schalte unter **Hilfen** zuerst den Strich aus und später auch die Zählhilfe und Fingerzahlen. Ohne sie liest du wirklich.
 * Klopf mit dem Fuß den Schlag mit, so wie später beim Klavierspielen.
 
 ## Wenn du nichts hörst

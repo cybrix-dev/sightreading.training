@@ -1,5 +1,5 @@
 import {
-  RHYTHM_LEVELS, MEASURE_COUNT, BEAT, parseLine, randomLine,
+  RHYTHM_LEVELS, RHYTHM_NOTE_LEVELS, MEASURE_COUNT, BEAT, parseLine, withNotes, randomLine,
   loadRhythmSettings, saveRhythmSettings
 } from "st/rhythms"
 
@@ -191,25 +191,135 @@ describe("rhythms", function() {
     })
 
     it("start with the first level", function() {
-      expect(loadRhythmSettings()).toEqual({ level: RHYTHM_LEVELS[0], bpm: 60, showCounting: true, showCursor: true })
+      expect(loadRhythmSettings()).toEqual({
+        exercise: "rhythm",
+        level: RHYTHM_LEVELS[0],
+        notesLevel: RHYTHM_NOTE_LEVELS[0],
+        bpm: 60,
+        showCounting: true,
+        showCursor: true,
+        showFingers: true,
+      })
     })
 
     it("are remembered", function() {
-      let settings = { level: level("syncopation"), bpm: 84, showCounting: false, showCursor: false }
+      let settings = {
+        exercise: "notes",
+        level: level("syncopation"),
+        notesLevel: RHYTHM_NOTE_LEVELS[5],
+        bpm: 84,
+        showCounting: false,
+        showCursor: false,
+        showFingers: false,
+      }
       saveRhythmSettings({ ...settings, line: "something else" })
 
       expect(loadRhythmSettings()).toEqual(settings)
       expect(JSON.parse(stored["rhythm:settings"])).toEqual({
-        level: "syncopation", bpm: 84, showCounting: false, showCursor: false
+        exercise: "notes",
+        level: "syncopation",
+        notesLevel: RHYTHM_NOTE_LEVELS[5].id,
+        bpm: 84,
+        showCounting: false,
+        showCursor: false,
+        showFingers: false,
       })
     })
 
     it("ignore what doesn't make sense", function() {
-      stored["rhythm:settings"] = JSON.stringify({ level: "polyrhythms", bpm: 5000, showCounting: "maybe", showCursor: null })
-      expect(loadRhythmSettings()).toEqual({ level: RHYTHM_LEVELS[0], bpm: 120, showCounting: true, showCursor: true })
+      stored["rhythm:settings"] = JSON.stringify({
+        exercise: "drums", level: "polyrhythms", notesLevel: "chords", bpm: 5000,
+        showCounting: "maybe", showCursor: null, showFingers: 0
+      })
+      expect(loadRhythmSettings()).toEqual({
+        exercise: "rhythm",
+        level: RHYTHM_LEVELS[0],
+        notesLevel: RHYTHM_NOTE_LEVELS[0],
+        bpm: 120,
+        showCounting: true,
+        showCursor: true,
+        showFingers: true,
+      })
 
       stored["rhythm:settings"] = "nonsense"
-      expect(loadRhythmSettings()).toEqual({ level: RHYTHM_LEVELS[0], bpm: 60, showCounting: true, showCursor: true })
+      expect(loadRhythmSettings()).toEqual({
+        exercise: "rhythm",
+        level: RHYTHM_LEVELS[0],
+        notesLevel: RHYTHM_NOTE_LEVELS[0],
+        bpm: 60,
+        showCounting: true,
+        showCursor: true,
+        showFingers: true,
+      })
+    })
+  })
+
+  describe("levels with notes", function() {
+    it("alternate between right and left hand", function() {
+      expect(RHYTHM_NOTE_LEVELS.length).toBe(14)
+      expect(new Set(RHYTHM_NOTE_LEVELS.map(({id}) => id)).size).toBe(14)
+      expect(RHYTHM_NOTE_LEVELS.map(({hand}) => hand))
+        .toEqual(Array.from({ length: 14 }, (_, idx) => idx % 2 == 0 ? "right" : "left"))
+    })
+
+    it("attach pitches and finger numbers with withNotes", function() {
+      let line = withNotes(parseLine(4, "4 4r 2"), ["C5", "G5"], "right")
+      expect(line.clef).toBe("treble")
+      expect(line.hand).toBe("right")
+      expect(line.events.map(({note, finger}) => [note, finger])).toEqual([
+        ["C5", 1], [undefined, undefined], ["G5", 5]
+      ])
+
+      let left = withNotes(parseLine(4, "2 2"), ["C4", "G4"], "left")
+      expect(left.clef).toBe("bass")
+      expect(left.events.map(({note, finger}) => [note, finger])).toEqual([["C4", 5], ["G4", 1]])
+
+      expect(() => withNotes(parseLine(4, "4 4 2"), ["C5"], "right")).toThrowError(/expected 3/)
+    })
+
+    it("produce melodic lines within the five notes of the hand", function() {
+      let totalSteps = 0
+      let stepCount = 0
+
+      for (let noteLevel of RHYTHM_NOTE_LEVELS) {
+        let previous
+        for (let i = 0; i < 30; i++) {
+          let line = randomLine(noteLevel, previous)
+          let played = line.events.filter(event => !event.rest)
+          let indices = played.map(({note}) => noteLevel.notes.indexOf(note))
+
+          expect(line.clef).toBe(noteLevel.hand == "right" ? "treble" : "bass")
+          expect(indices.every(idx => idx >= 0)).withContext(noteLevel.id).toBe(true)
+          expect(line.events.filter(e => e.rest).every(e => e.note == null)).toBe(true)
+          expect(played.every(({finger}) => finger >= 1 && finger <= 5)).toBe(true)
+
+          // never the same note three times in a row, and no big jumps on eighth notes
+          for (let j = 1; j < played.length; j++) {
+            let dist = Math.abs(indices[j] - indices[j - 1])
+            totalSteps += dist
+            stepCount += 1
+
+            if (j >= 2) {
+              expect(indices[j] == indices[j - 1] && indices[j] == indices[j - 2])
+                .withContext(noteLevel.id).toBe(false)
+            }
+
+            if (played[j].value >= 8 || played[j - 1].value >= 8) {
+              expect(dist).withContext(noteLevel.id).toBeLessThanOrEqual(2)
+            }
+          }
+
+          if (previous) {
+            expect(played.map(({note}) => note).join(" "))
+              .not.toBe(previous.events.filter(e => !e.rest).map(({note}) => note).join(" "))
+          }
+
+          previous = line
+        }
+      }
+
+      // mostly steps and small skips
+      expect(totalSteps / stepCount).toBeLessThan(1.5)
     })
   })
 })

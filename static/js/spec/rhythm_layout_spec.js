@@ -1,5 +1,5 @@
 import {layoutLine, countLine} from "st/rhythm_layout"
-import {RHYTHM_LEVELS, BEAT, parseLine, randomLine} from "st/rhythms"
+import {RHYTHM_LEVELS, RHYTHM_NOTE_LEVELS, BEAT, parseLine, withNotes, randomLine} from "st/rhythms"
 
 describe("rhythm layout", function() {
   const WIDTH = 860
@@ -171,6 +171,59 @@ describe("rhythm layout", function() {
         let end = layout.barlines[layout.barlines.length - 1]
         expect(previous).withContext(context).toEqual({ row: end.row, x: end.x })
       })
+    })
+  })
+
+  describe("with notes", function() {
+    it("places notes on the right lines and spaces, with stems up or down", function() {
+      let treble = layoutLine(
+        withNotes(parseLine(4, "4 4 4 4 | 4 2."), ["C5", "D5", "E5", "F5", "G5", "C5"], "right"),
+        WIDTH
+      )
+      expect(treble.symbols.map(({y}) => y)).toEqual([3, 2.5, 2, 1.5, 1, 3])
+      expect(treble.symbols.map(({stemDir}) => stemDir)).toEqual([-1, -1, -1, -1, -1, -1])
+
+      let bass = layoutLine(
+        withNotes(parseLine(4, "4 4 4 4 | 4 2."), ["C4", "D4", "E4", "F4", "G4", "C4"], "left"),
+        WIDTH
+      )
+      expect(bass.symbols.map(({y}) => y)).toEqual([0.5, 0, -0.5, -1, -1.5, 0.5])
+      // D4 is on the middle line, so D4 and higher have stems going down
+      expect(bass.symbols.map(({stemDir}) => stemDir)).toEqual([-1, 1, 1, 1, 1, -1])
+    })
+
+    it("points beams up or down by the group as a whole", function() {
+      let line = withNotes(parseLine(4, "8 8 8 8 2"), ["C4", "D4", "E4", "G4", "F4"], "left")
+      let {symbols, beams} = layoutLine(line, WIDTH)
+
+      // C4 + D4 are below or on the middle line -> up; E4 + G4 are above -> down
+      expect(beams.map(({stemDir}) => stemDir)).toEqual([-1, 1])
+      expect(symbols[0].stemDir).toBe(-1)
+      expect(symbols[1].stemDir).toBe(-1)
+      expect(symbols[0].stemEnd).toBe(symbols[1].stemEnd)
+      expect(symbols[2].stemDir).toBe(1)
+      expect(symbols[3].stemDir).toBe(1)
+      expect(symbols[2].stemEnd).toBe(symbols[3].stemEnd)
+    })
+
+    it("fits all note levels into the width with enough room between notes", function() {
+      for (let noteLevel of RHYTHM_NOTE_LEVELS) {
+        for (let width of [1100, WIDTH, 460, 360]) {
+          let line = randomLine(noteLevel)
+          let layout = layoutLine(line, width)
+          let context = `${noteLevel.id} ${width}px`
+          let positions = [...layout.symbols, ...layout.barlines, ...layout.counts].map(({x}) => x)
+
+          expect(Math.min(...positions)).withContext(context).toBeGreaterThan(0)
+          expect(Math.max(...positions)).withContext(context).toBeLessThan(layout.width)
+
+          let distances = layout.symbols.slice(1)
+            .map((symbol, idx) => ({ from: layout.symbols[idx], to: symbol }))
+            .filter(({from, to}) => from.row == to.row)
+            .map(({from, to}) => to.x - from.x)
+          expect(Math.min(...distances)).withContext(context).toBeGreaterThan(1.4)
+        }
+      }
     })
   })
 })

@@ -1,7 +1,7 @@
 import RhythmClock, {scheduleLine} from "st/rhythm_clock"
 import {NoOutputError} from "st/rhythm_output"
 import {MidiChannel} from "st/midi"
-import {parseLine} from "st/rhythms"
+import {parseLine, withNotes} from "st/rhythms"
 
 describe("rhythm clock", function() {
   let sounds = (line, name) => scheduleLine(line).filter(({sound}) => sound == name)
@@ -22,6 +22,12 @@ describe("rhythm clock", function() {
       { ticks: 18, sound: "note", duration: 6 },
       { ticks: 36, sound: "note", duration: 6 },
       { ticks: 42, sound: "note", duration: 6 },
+    ])
+
+    let melody = withNotes(parseLine(4, "4 4r 2"), ["C4", "G4"], "left")
+    expect(sounds(melody, "note")).toEqual([
+      { ticks: 0, sound: "note", duration: 12, pitch: 48 },
+      { ticks: 24, sound: "note", duration: 24, pitch: 55 },
     ])
   })
 
@@ -62,7 +68,7 @@ describe("rhythm clock", function() {
     describe("in the browser", function() {
       const LATENCY = 0.05
 
-      let now, output, context, started, stopped, contexts, originalContext
+      let now, output, context, started, buffers, stopped, contexts, originalContext
 
       // time in seconds
       let moveTo = time => {
@@ -75,6 +81,7 @@ describe("rhythm clock", function() {
         // both clocks move together
         spyOn(performance, "now").and.callFake(() => now * 1000)
         started = []
+        buffers = []
         stopped = []
         contexts = 0
 
@@ -91,11 +98,17 @@ describe("rhythm clock", function() {
             { contextTime: now - LATENCY, performanceTime: performance.now() } :
             { contextTime: 0, performanceTime: 0 },
           createGain: () => ({ gain: param(), connect: () => {} }),
-          createBufferSource: () => ({
-            connect: () => {},
-            start: time => started.push(round(time)),
-            stop: time => stopped.push(time),
-          }),
+          createBufferSource: () => {
+            let source = {
+              connect: () => {},
+              start: time => {
+                started.push(round(time))
+                buffers.push(source.buffer)
+              },
+              stop: time => stopped.push(time),
+            }
+            return source
+          },
         }
 
         originalContext = globalThis.AudioContext
@@ -106,7 +119,10 @@ describe("rhythm clock", function() {
 
         output = clock.browserOutput
         output.loadInstruments = async () => {
-          output.buffers = { woodblock: {}, acoustic_grand_piano: {} }
+          output.buffers = {
+            woodblock: {},
+            acoustic_grand_piano: Object.fromEntries([48, 50, 52, 53, 55, 60, 62, 64, 65, 67].map(p => [p, { pitch: p }])),
+          }
         }
       })
 
@@ -122,6 +138,12 @@ describe("rhythm clock", function() {
         expect(started).toEqual([
           -4, -3, -2, -1, 0, 0, 1, 1, 2, 2, 3
         ].map(beat => round(start + beat)))
+      })
+
+      it("uses the buffer for each note's pitch", async function() {
+        let melody = withNotes(parseLine(4, "4 4 2"), ["C5", "E5", "G5"], "right")
+        await clock.start(melody, { bpm: 60 })
+        expect(buffers.map(buffer => buffer?.pitch).filter(pitch => pitch != null)).toEqual([60, 64, 67])
       })
 
       it("tells what's heard at the moment", async function() {
@@ -338,6 +360,25 @@ describe("rhythm clock", function() {
         expect(events(144, 9).map(([, time]) => time)).toEqual([0.1])
         await moveTo(7)
         expect(events(144, 9).map(([, time]) => time)).toEqual([0.1, 7.1])
+      })
+
+      it("plays the pitches of a melody and silences all of them when stopped", async function() {
+        clock.stop()
+        sent = []
+        let melody = withNotes(parseLine(4, "4 4 2"), ["C4", "E4", "G4"], "left")
+        clock.start(melody, {
+          bpm: 60, midiChannel: new MidiChannel({ send: (message, time) => sent.push({ message, time }) }, 2)
+        })
+        await settle()
+
+        await moveTo(4)
+        await moveTo(5)
+        await moveTo(6)
+        expect(events(144, 2)).toEqual([[48, 4.1], [52, 5.1], [55, 6.1]])
+
+        sent = []
+        clock.stop()
+        expect(new Set(events(128, 2).map(([pitch]) => pitch))).toEqual(new Set([48, 52, 55]))
       })
     })
   })

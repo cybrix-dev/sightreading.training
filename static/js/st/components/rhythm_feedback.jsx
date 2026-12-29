@@ -5,7 +5,7 @@ import {t} from "st/i18n"
 import styles from "./rhythm_feedback.module.css"
 
 // in the order they are shown, the last two are only hints
-const RESULTS = ["right", "early", "late", "missed", "extra", "short", "ringing"]
+const RESULTS = ["right", "early", "late", "wrong", "missed", "extra", "short", "ringing"]
 
 // it can't be heard if it's off by less than that, in milliseconds
 const EXACT = 10

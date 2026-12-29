@@ -29,7 +29,7 @@ Different from the original so far:
 * The flash cards can show the answer
 * The chord flash cards have levels like the key signatures
 * F# major, written with an E# instead of an F
-* A page for reading rhythms, with 16 levels from quarter notes to triplets. It shows how to count, and plays the rhythm with a metronome. When you play along on any key, it shows which notes were too early, too late or missing. The delay of the speakers and the keyboard is measured for that. There's a page about it in the guide
+* A page for reading rhythms, with 16 rhythm-only levels from quarter notes to triplets and 14 levels combining rhythms with five-note melodies on treble and bass staves with finger numbers. It shows how to count, and plays the line with a metronome. When you play along, it shows which notes were too early, too late, missing or the wrong key. The delay of the speakers and the keyboard is measured for that. There's a page about it in the guide
 * Practice levels that add one new thing at a time. The app suggests a harder or an easier level depending on how it's going, or switches by itself. A bar shows how close the next change is
 * The last used level or settings are remembered
 * The speed can be changed while notes are scrolling

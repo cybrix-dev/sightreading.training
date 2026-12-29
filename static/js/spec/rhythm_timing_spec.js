@@ -1,5 +1,5 @@
 import {RhythmRecorder, judgeLine, matchHits, toleranceOf} from "st/rhythm_timing"
-import {RHYTHM_LEVELS, BEAT, parseLine, randomLine, tickDuration} from "st/rhythms"
+import {RHYTHM_LEVELS, BEAT, parseLine, withNotes, randomLine, tickDuration} from "st/rhythms"
 
 describe("rhythm timing", function() {
   const BPM = 60 // a beat is a second
@@ -31,7 +31,9 @@ describe("rhythm timing", function() {
       expect(judged.isPerfect).toBe(true)
       expect(judged.extra).toEqual([])
       expect(judged.tendency).toBe(0)
-      expect(judged.counts).toEqual({ right: 6, early: 0, late: 0, missed: 0, extra: 0, short: 0, ringing: 0 })
+      expect(judged.counts).toEqual({
+        right: 6, early: 0, late: 0, wrong: 0, missed: 0, extra: 0, short: 0, ringing: 0
+      })
     })
 
     it("knows what's too early and too late", function() {
@@ -226,6 +228,68 @@ describe("rhythm timing", function() {
       recorder.press("C5", 2)
       recorder.press("C5", 8)
       expect(recorder.hits).toEqual([{ ticks: 2, end: 8 }, { ticks: 8, end: Infinity }])
+    })
+
+    it("keeps separate hits with pitches when notes matter", function() {
+      let pitched = new RhythmRecorder(BPM, { withNotes: true })
+      pitched.press("C5", 0)
+      pitched.press("D5", toTicks(15))
+      pitched.release("C5", 10)
+      pitched.release("D5", 14)
+
+      expect(pitched.hits).toEqual([
+        { ticks: 0, end: 10, note: "C5" },
+        { ticks: toTicks(15), end: 14, note: "D5" },
+      ])
+    })
+  })
+
+  describe("with pitches", function() {
+    let melody = withNotes(parseLine(4, "4 4 2 | 4 4r 4 4"), ["C5", "D5", "E5", "F5", "G5", "C5"], "right")
+
+    let playPitched = (notes, offsets=[]) => notesOf(melody).map(({start, duration, note}, idx) => {
+      let played = notes[idx] === undefined ? note : notes[idx]
+      let offset = offsets[idx] === undefined ? 0 : offsets[idx]
+      return played == null ? null : {
+        ticks: start + toTicks(offset),
+        end: start + duration - 1,
+        note: played,
+      }
+    }).filter(hit => hit)
+
+    it("is perfect only when pitch and timing are both right", function() {
+      let judged = judgeLine(melody, playPitched([]), BPM)
+      expect(results(judged)).toBe("right right right right - right right")
+      expect(judged.isPerfect).toBe(true)
+      expect(judged.measures).toEqual([true, true])
+      expect(judged.counts.wrong).toBe(0)
+    })
+
+    it("marks wrong keys and wrong octaves as wrong", function() {
+      let judged = judgeLine(melody, playPitched(["C5", "E5", "E5", "F5", "G4", "C5"]), BPM)
+      expect(results(judged)).toBe("right wrong right right - wrong right")
+      expect(judged.events[1].played).toBe("E5")
+      expect(judged.events[5].played).toBe("G4")
+      expect(judged.counts.wrong).toBe(2)
+      expect(judged.isPerfect).toBe(false)
+      expect(judged.measures).toEqual([false, false])
+    })
+
+    it("excludes wrong keys from the timing tendency", function() {
+      let judged = judgeLine(melody, playPitched(["D5", "E5", "F5", "G5", "C5", "D5"]), BPM)
+      expect(judged.tendency).toBe(null)
+    })
+
+    it("prefers the right key when a neighbor key is grazed at the same time", function() {
+      let hits = playPitched([])
+      // accidentally grazed C5 slightly before hitting D5 on beat 1
+      hits.splice(1, 0, { ticks: BEAT - toTicks(10), end: BEAT, note: "C5" })
+      hits[2].ticks = BEAT + toTicks(15)
+
+      let judged = judgeLine(melody, hits, BPM)
+      expect(results(judged)).toBe("right right right right - right right")
+      expect(judged.extra).toEqual([BEAT - toTicks(10)])
+      expect(judged.isPerfect).toBe(false)
     })
   })
 

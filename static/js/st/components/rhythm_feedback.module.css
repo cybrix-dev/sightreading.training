@@ -1,4 +1,4 @@
-.right, .early, .late, .missed, .extra, .short, .ringing {
+.right, .early, .late, .wrong, .missed, .extra, .short, .ringing {
     font-weight: bold;
 }
 
@@ -10,7 +10,7 @@
     color: var(--rhythm-off);
 }
 
-.missed, .extra {
+.wrong, .missed, .extra {
     color: var(--rhythm-wrong);
 }
 

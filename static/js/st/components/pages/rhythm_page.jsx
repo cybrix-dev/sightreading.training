@@ -21,7 +21,7 @@ import RhythmResults, {LineTries} from "st/rhythm_results"
 import LevelProgress from "st/level_progress"
 import {loadAutoLevel, saveAutoLevel} from "st/levels"
 import {
-  RHYTHM_LEVELS, LEVEL_UP_COUNT, MIN_BPM, MAX_BPM, BEAT,
+  RHYTHM_EXERCISES, RHYTHM_LEVELS, RHYTHM_NOTE_LEVELS, LEVEL_UP_COUNT, MIN_BPM, MAX_BPM, BEAT,
   randomLine, rhythmLevelName, loadRhythmSettings, saveRhythmSettings
 } from "st/rhythms"
 import {loadShowComputerKeys, saveShowComputerKeys} from "st/keyboard_input"
@@ -41,11 +41,15 @@ const LAST_NOTE_TIME = 300
 // how long the message about an automatic level change is shown
 const LEVEL_CHANGE_MESSAGE_TIME = 8000
 
-let levelNumber = level => RHYTHM_LEVELS.indexOf(level) + 1
+let levelsFor = exercise => exercise == "notes" ? RHYTHM_NOTE_LEVELS : RHYTHM_LEVELS
+let levelNumber = (level, exercise) => levelsFor(exercise).indexOf(level) + 1
 
 class SettingsPanel extends React.PureComponent {
   static propTypes = {
     close: types.func.isRequired,
+    exercise: types.string.isRequired,
+    setExercise: types.func.isRequired,
+    levels: types.array.isRequired,
     level: types.object.isRequired,
     setLevel: types.func.isRequired,
     autoLevel: types.bool.isRequired,
@@ -54,6 +58,8 @@ class SettingsPanel extends React.PureComponent {
     setShowCounting: types.func.isRequired,
     showCursor: types.bool.isRequired,
     setShowCursor: types.func.isRequired,
+    showFingers: types.bool.isRequired,
+    setShowFingers: types.func.isRequired,
     latency: types.number, // in milliseconds, if it has been measured
     startMeasuring: types.func.isRequired,
     showComputerKeys: types.bool.isRequired,
@@ -61,7 +67,7 @@ class SettingsPanel extends React.PureComponent {
   }
 
   render() {
-    let {level, setLevel, latency, startMeasuring} = this.props
+    let {exercise, setExercise, levels, level, setLevel, latency, startMeasuring} = this.props
 
     let checkbox = (label, checked, onChange) => <label className={settingsPanelStyles.checkbox_row}>
       <input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} />
@@ -76,12 +82,29 @@ class SettingsPanel extends React.PureComponent {
       </div>
 
       <section className={settingsPanelStyles.settings_group}>
+        <h4>{t("rhythm.exercises")}</h4>
+        <div className={settingsPanelStyles.button_group}>
+          {RHYTHM_EXERCISES.map(name =>
+            <button
+              key={name}
+              type="button"
+              className={classNames(settingsPanelStyles.toggle_option, {
+                [settingsPanelStyles.active]: exercise == name
+              })}
+              onClick={() => setExercise(name)}>
+              {t(`rhythm.exercise.${name}`)}
+            </button>
+          )}
+        </div>
+      </section>
+
+      <section className={settingsPanelStyles.settings_group}>
         <h4>{t("settings.level")}</h4>
         <Select
           className={settingsPanelStyles.level_select}
-          value={RHYTHM_LEVELS.indexOf(level)}
-          onChange={idx => setLevel(RHYTHM_LEVELS[idx])}
-          options={RHYTHM_LEVELS.map((level, idx) => ({
+          value={levels.indexOf(level)}
+          onChange={idx => setLevel(levels[idx])}
+          options={levels.map((level, idx) => ({
             name: `${idx + 1}. ${rhythmLevelName(level)}`, value: idx
           }))} />
         {checkbox(t("settings.auto_level"), this.props.autoLevel, this.props.setAutoLevel)}
@@ -91,6 +114,7 @@ class SettingsPanel extends React.PureComponent {
         <h4>{t("rhythm.hints")}</h4>
         {checkbox(t("rhythm.show_counting"), this.props.showCounting, this.props.setShowCounting)}
         {checkbox(t("rhythm.show_cursor"), this.props.showCursor, this.props.setShowCursor)}
+        {exercise == "notes" && checkbox(t("settings.show_fingers"), this.props.showFingers, this.props.setShowFingers)}
       </section>
 
       <section className={classNames(settingsPanelStyles.settings_group, styles.latency_settings)}>
@@ -111,14 +135,18 @@ export default class RhythmPage extends React.PureComponent {
   constructor(props) {
     super(props)
 
-    let {level, bpm, showCounting, showCursor} = loadRhythmSettings()
+    let {exercise, level, notesLevel, bpm, showCounting, showCursor, showFingers} = loadRhythmSettings()
+    let currentLevel = exercise == "notes" ? notesLevel : level
 
     this.state = {
+      exercise,
       level,
+      notesLevel,
       bpm,
       showCounting,
       showCursor,
-      line: randomLine(level),
+      showFingers,
+      line: randomLine(currentLevel),
       feedback: null, // how the line was played, see judgeLine
       notCounted: null, // why the feedback made no difference for the level, "known" or "wrong"
 
@@ -141,7 +169,7 @@ export default class RhythmPage extends React.PureComponent {
     this.tries = new LineTries() // of the current line
     this.results = new RhythmResults()
     this.levelProgress = new LevelProgress()
-    this.startProgress(level)
+    this.startProgress(currentLevel, exercise)
 
     this.staff = React.createRef()
     this.clock = new RhythmClock({
@@ -165,17 +193,23 @@ export default class RhythmPage extends React.PureComponent {
       next: () => this.next(),
     }
 
+    this.setExercise = this.setExercise.bind(this)
     this.setLevel = this.setLevel.bind(this)
     this.setAutoLevel = this.setAutoLevel.bind(this)
     this.setBpm = this.setBpm.bind(this)
     this.setShowCounting = this.setShowCounting.bind(this)
     this.setShowCursor = this.setShowCursor.bind(this)
+    this.setShowFingers = this.setShowFingers.bind(this)
     this.setShowComputerKeys = this.setShowComputerKeys.bind(this)
     this.startMeasuring = this.startMeasuring.bind(this)
     this.next = this.next.bind(this)
     this.pickMidi = this.pickMidi.bind(this)
     this.pressNote = this.pressNote.bind(this)
     this.releaseNote = this.releaseNote.bind(this)
+  }
+
+  get currentLevel() {
+    return this.state.exercise == "notes" ? this.state.notesLevel : this.state.level
   }
 
   // null if the browser plays the sounds
@@ -199,7 +233,9 @@ export default class RhythmPage extends React.PureComponent {
   }
 
   componentDidUpdate(prevProps, prevState) {
-    if (["level", "bpm", "showCounting", "showCursor"].some(name => prevState[name] != this.state[name])) {
+    if (["exercise", "level", "notesLevel", "bpm", "showCounting", "showCursor", "showFingers"]
+      .some(name => prevState[name] != this.state[name])
+    ) {
       saveRhythmSettings(this.state)
     }
 
@@ -253,11 +289,32 @@ export default class RhythmPage extends React.PureComponent {
     this.setState(({heldNotes: {[note]: released, ...heldNotes}}) => ({ heldNotes }))
   }
 
-  setLevel(level) {
+  setExercise(exercise) {
+    if (exercise == this.state.exercise) { return }
+    let level = exercise == "notes" ? this.state.notesLevel : this.state.level
+
     this.stop()
     this.tries = new LineTries()
-    this.startProgress(level)
-    this.setState({ level, line: randomLine(level), feedback: null, measuring: null, suggestedLevel: null })
+    this.startProgress(level, exercise)
+    this.setState({
+      exercise,
+      line: randomLine(level),
+      feedback: null,
+      measuring: null,
+      suggestedLevel: null,
+      startedLevel: null,
+      stats: { streak: 0, hits: 0, misses: 0 },
+    })
+  }
+
+  setLevel(level) {
+    let {exercise} = this.state
+    let key = exercise == "notes" ? "notesLevel" : "level"
+
+    this.stop()
+    this.tries = new LineTries()
+    this.startProgress(level, exercise)
+    this.setState({ [key]: level, line: randomLine(level), feedback: null, measuring: null, suggestedLevel: null })
 
     // the list has the focus otherwise, see releaseFocus
     document.activeElement?.blur()
@@ -268,34 +325,39 @@ export default class RhythmPage extends React.PureComponent {
     this.setState({ autoLevel })
   }
 
-  startProgress(level) {
+  startProgress(level, exercise=this.state.exercise) {
+    let levels = levelsFor(exercise)
+    let number = levelNumber(level, exercise)
+
     this.levelProgress.reset({
-      hasPrevious: levelNumber(level) > 1,
-      hasNext: levelNumber(level) < RHYTHM_LEVELS.length,
+      hasPrevious: number > 1,
+      hasNext: number < levels.length,
       streakCount: LEVEL_UP_COUNT,
     })
   }
 
   // the level that fits the last measures, undefined if it's the current one
   betterLevel() {
-    let idx = RHYTHM_LEVELS.indexOf(this.state.level)
+    let levels = levelsFor(this.state.exercise)
+    let idx = levels.indexOf(this.currentLevel)
 
     if (this.levelProgress.isReady()) {
-      return RHYTHM_LEVELS[idx + 1]
+      return levels[idx + 1]
     }
 
     if (this.levelProgress.isStruggling()) {
-      return RHYTHM_LEVELS[idx - 1]
+      return levels[idx - 1]
     }
   }
 
   // called with the feedback of the tries that count, see LineTries
   count({measures}) {
-    let {level, autoLevel, suggestedLevel} = this.state
+    let {exercise, autoLevel, suggestedLevel} = this.state
+    let level = this.currentLevel
 
     // It only changes by itself when the line is left. Until then the mistakes can be made up
     // for, and it doesn't get easier
-    if (autoLevel && suggestedLevel && levelNumber(suggestedLevel) < levelNumber(level)) {
+    if (autoLevel && suggestedLevel && levelNumber(suggestedLevel, exercise) < levelNumber(level, exercise)) {
       suggestedLevel = null
     }
 
@@ -315,7 +377,8 @@ export default class RhythmPage extends React.PureComponent {
 
   // another line, or back to the one from before when the latency was measured
   next() {
-    let {level, measuring, autoLevel, suggestedLevel} = this.state
+    let {exercise, measuring, autoLevel, suggestedLevel} = this.state
+    let level = this.currentLevel
 
     if (measuring) {
       this.stop()
@@ -327,7 +390,10 @@ export default class RhythmPage extends React.PureComponent {
     if (autoLevel && suggestedLevel) {
       this.setLevel(suggestedLevel)
       this.setState({
-        startedLevel: { level: suggestedLevel, isHarder: levelNumber(suggestedLevel) > levelNumber(level) }
+        startedLevel: {
+          level: suggestedLevel,
+          isHarder: levelNumber(suggestedLevel, exercise) > levelNumber(level, exercise),
+        }
       })
 
       clearTimeout(this.startedLevelTimeout)
@@ -354,6 +420,10 @@ export default class RhythmPage extends React.PureComponent {
 
   setShowCursor(showCursor) {
     this.setState({ showCursor })
+  }
+
+  setShowFingers(showFingers) {
+    this.setState({ showFingers })
   }
 
   setShowComputerKeys(showComputerKeys) {
@@ -397,7 +467,9 @@ export default class RhythmPage extends React.PureComponent {
     let isPlaying = running == "playing"
 
     this.stop()
-    this.recorder = isPlaying ? new RhythmRecorder(measuring ? LATENCY_BPM : bpm) : null
+    this.recorder = isPlaying ?
+      new RhythmRecorder(measuring ? LATENCY_BPM : bpm, { withNotes: !!this.line.clef }) :
+      null
     this.setState({ running, soundError: null })
 
     if (isPlaying) {
@@ -488,6 +560,8 @@ export default class RhythmPage extends React.PureComponent {
   }
 
   render() {
+    let isLeft = this.line.hand == "left"
+
     return <ExerciseLayout
       className={styles.rhythm_page}
       title={this.renderTitle()}
@@ -496,6 +570,9 @@ export default class RhythmPage extends React.PureComponent {
       toolbar={this.renderToolbar()}
       keepToolbar={true}
       keyboard={<Keyboard
+        lower={isLeft ? "C4" : undefined}
+        upper={isLeft ? "B5" : undefined}
+        computerKeysRoot={isLeft ? "C4" : undefined}
         midiOutput={this.props.midiOutput}
         heldNotes={this.state.heldNotes}
         showComputerKeys={this.state.showComputerKeys}
@@ -508,6 +585,7 @@ export default class RhythmPage extends React.PureComponent {
         ref={this.staff}
         line={this.line}
         showCounting={this.state.showCounting}
+        showFingers={this.state.showFingers}
         countIn={this.state.countIn}
         feedback={this.state.feedback} />
       <div className={styles.message} role="status">{this.renderMessage()}</div>
@@ -516,13 +594,15 @@ export default class RhythmPage extends React.PureComponent {
   }
 
   renderTitle() {
-    let {level, measuring} = this.state
+    let {exercise, measuring} = this.state
 
     if (measuring) {
       return <strong>{t("rhythm.measure_latency")}</strong>
     }
 
-    let number = levelNumber(level)
+    let level = this.currentLevel
+    let levels = levelsFor(exercise)
+    let number = levelNumber(level, exercise)
 
     return <>
       <strong>{t("levels.level", { number })}</strong>
@@ -532,13 +612,13 @@ export default class RhythmPage extends React.PureComponent {
         position={this.levelProgress.position}
         remaining={this.levelProgress.remaining(true)}
         previous={number > 1 ? number - 1 : undefined}
-        next={number < RHYTHM_LEVELS.length ? number + 1 : undefined} />
+        next={number < levels.length ? number + 1 : undefined} />
     </>
   }
 
   // below the notes, how it went or what to do
   renderMessage() {
-    let {running, measuring, feedback, notCounted, latency} = this.state
+    let {exercise, running, measuring, feedback, notCounted, latency} = this.state
 
     if (running == "playing") { return }
 
@@ -563,25 +643,26 @@ export default class RhythmPage extends React.PureComponent {
       </>
     }
 
-    return levelMessage || <span>{t("rhythm.hint")}</span>
+    return levelMessage || <span>{exercise == "notes" ? t("rhythm.hint_notes") : t("rhythm.hint")}</span>
   }
 
   renderLevelMessage() {
-    let {level, autoLevel, suggestedLevel, startedLevel} = this.state
+    let {exercise, autoLevel, suggestedLevel, startedLevel} = this.state
+    let level = this.currentLevel
 
     let started = startedLevel?.level == level && startedLevel
     let suggested = !autoLevel && suggestedLevel
 
     return (started || suggested) && <LevelMessage
-      started={started ? { number: levelNumber(level), isHarder: started.isHarder } : null}
+      started={started ? { number: levelNumber(level, exercise), isHarder: started.isHarder } : null}
       suggested={suggested ? {
-        number: levelNumber(suggested),
-        isHarder: levelNumber(suggested) > levelNumber(level),
+        number: levelNumber(suggested, exercise),
+        isHarder: levelNumber(suggested, exercise) > levelNumber(level, exercise),
         name: rhythmLevelName(suggested),
       } : null}
       onStart={() => this.setLevel(suggested)}
       onDismiss={() => {
-        this.startProgress(level)
+        this.startProgress(level, exercise)
         this.setState({ suggestedLevel: null })
       }} />
   }
@@ -646,7 +727,10 @@ export default class RhythmPage extends React.PureComponent {
   renderSettings(close) {
     return <SettingsPanel
       close={close}
-      level={this.state.level}
+      exercise={this.state.exercise}
+      setExercise={this.setExercise}
+      levels={levelsFor(this.state.exercise)}
+      level={this.currentLevel}
       setLevel={this.setLevel}
       autoLevel={this.state.autoLevel}
       setAutoLevel={this.setAutoLevel}
@@ -654,6 +738,8 @@ export default class RhythmPage extends React.PureComponent {
       setShowCounting={this.setShowCounting}
       showCursor={this.state.showCursor}
       setShowCursor={this.setShowCursor}
+      showFingers={this.state.showFingers}
+      setShowFingers={this.setShowFingers}
       latency={this.state.latency}
       startMeasuring={this.startMeasuring}
       showComputerKeys={this.state.showComputerKeys}
