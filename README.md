@@ -29,17 +29,15 @@ Different from the original so far:
 * The flash cards can show the answer
 * The chord flash cards have levels like the key signatures
 * F# major, written with an E# instead of an F
+* A page for reading rhythms, with 16 levels from quarter notes to triplets. It shows how to count, and plays the rhythm with a metronome
 * Practice levels that add one new thing at a time. The app suggests a harder or an easier level depending on how it's going, or switches by itself. A bar shows how close the next change is
 * The last used level or settings are remembered
 * The speed can be changed while notes are scrolling
+* The MIDI device for the output is remembered, not only the one for the input
 * The intervals exercise is different each time
 * The app and the guide are available in German, including German note names
 * Log in and register are hidden when the app runs without the backend
 * `npm test` runs the frontend specs without a browser or backend
-
-Planned, with credit to the forks they are based on: practicing your own notes
-([ppietrus007](https://github.com/ppietrus007/sightreading.training.pp)) and note
-values with stems and beams ([thomaswoj](https://github.com/thomaswoj/sightreading.training)).
 
 `main` holds this fork's version. `master` is an unchanged copy of the original,
 used to bring in its updates:

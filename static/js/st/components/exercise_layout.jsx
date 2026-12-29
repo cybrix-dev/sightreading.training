@@ -22,13 +22,14 @@ export default class ExerciseLayout extends React.Component {
 
     title: types.node, // next to the buttons in the header
     toolbar: types.node,
+    keepToolbar: types.bool, // it's needed for the exercise, fullscreen hides it otherwise
     keyboard: types.node, // there's a button for hiding it if there is one
 
     stats: types.shape({
       streak: types.number.isRequired,
       hits: types.number.isRequired,
       misses: types.number.isRequired,
-    }).isRequired,
+    }),
     onShowStats: types.func,
 
     renderSettings: types.func, // gets a function for closing them
@@ -101,7 +102,7 @@ export default class ExerciseLayout extends React.Component {
   }
 
   render() {
-    let {className, children, toolbar, keyboard, renderSettings} = this.props
+    let {className, children, toolbar, keepToolbar, keyboard, renderSettings} = this.props
     let {settingsOpen, keyboardOpen, fullscreen} = this.state
 
     // only the exercise and the keyboard are left in fullscreen
@@ -119,7 +120,7 @@ export default class ExerciseLayout extends React.Component {
         <div className={styles.workspace_wrapper}>
           {this.renderHeader()}
           {children}
-          <div className={styles.toolbar}>{toolbar}</div>
+          <div className={classNames(styles.toolbar, { [styles.keep]: keepToolbar })}>{toolbar}</div>
         </div>
       </div>
 
@@ -162,11 +163,11 @@ export default class ExerciseLayout extends React.Component {
 
       <div className={styles.title}>{this.props.title}</div>
 
-      <div className={styles.stats}>
+      {stats && <div className={styles.stats}>
         {stats.streak > 0 && stat(t("practice.streak"), stats.streak)}
         {stat(t("practice.hits"), stats.hits, onShowStats)}
         {stat(t("practice.misses"), stats.misses, onShowStats)}
-      </div>
+      </div>}
     </div>
   }
 }

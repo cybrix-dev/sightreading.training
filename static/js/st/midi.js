@@ -32,6 +32,15 @@ export function parseMidiMessage(message) {
   }
 }
 
+// Finds a midi device that was used before by its name. Some have a number in it that's
+// different every time they are started, like "Synth input port (5505:0)" of fluidsynth
+export function findDevice(devices, name) {
+  let withoutNumbers = name => name.replace(/\d+/g, "")
+
+  return devices.find(device => device.name == name) ||
+    devices.find(device => withoutNumbers(device.name) == withoutNumbers(name))
+}
+
 // takes input, transforms it into note events
 export class MidiInput {
   constructor(opts={}) {
@@ -184,8 +193,9 @@ export class MidiChannel extends BaseOutputChannel {
     this.channel = channel
   }
 
-  sendMessage(message) {
-    this.output.send(message)
+  // time: when it's sent, like performance.now(). Right away without it
+  sendMessage(message, time) {
+    this.output.send(message, time)
   }
 
   setInstrument(programNumber) {

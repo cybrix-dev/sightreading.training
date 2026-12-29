@@ -27,25 +27,13 @@ class SizedElement extends React.Component {
   componentDidMount() {
     this.refreshWidth()
 
-    let timeout = null
-    this.resizeCallback = e => {
-      if (timeout) {
-        window.clearTimeout(timeout)
-        timeout = null
-      }
-
-      timeout = window.setTimeout(() => {
-        this.refreshWidth()
-        timeout = null
-      }, 100)
-    }
-
-    window.addEventListener("resize", this.resizeCallback)
-    this.resizeCallback()
+    // it doesn't only change with the window, the name of the midi device needs space too
+    this.observer = new ResizeObserver(() => this.refreshWidth())
+    this.observer.observe(ReactDOM.findDOMNode(this))
   }
 
   componentWillUnmount() {
-    window.removeEventListener("resize", this.resizeCallback)
+    this.observer.disconnect()
   }
 
   refreshWidth() {
@@ -68,6 +56,9 @@ class SizedElement extends React.Component {
     </div>
   }
 }
+
+// all links fit next to each other in every language when there's this much space
+const LINKS_WIDTH = 790
 
 export default class Header extends React.Component {
   constructor(props) {
@@ -165,6 +156,7 @@ export default class Header extends React.Component {
   getPageLinks() {
     let links = [
       <NavLink end key="root" to="/" {...toggleActive}>{t("nav.staff")}</NavLink>,
+      <NavLink end key="rhythm" to="/rhythm" {...toggleActive}>{t("nav.rhythm")}</NavLink>,
       <NavLink end key="ear-training" to="/ear-training/interval-melodies" {...toggleActive}>{t("nav.ear_training")}</NavLink>,
       <NavLink end key="flash-cards" to="/flash-cards/note-math" {...toggleActive}>{t("nav.flash_cards")}</NavLink>,
       <NavLink key="play-along" to="/play-along" {...toggleActive}>{t("nav.play_along")}</NavLink>,
@@ -190,7 +182,7 @@ export default class Header extends React.Component {
 
   render() {
     let userPanel = null
-    let enableDropdown = this.state.width && this.state.width < 780
+    let enableDropdown = this.state.width && this.state.width < LINKS_WIDTH
     let hideMidiButton = !this.state.width || this.state.width < 450
 
     return <div className={styles.header}>

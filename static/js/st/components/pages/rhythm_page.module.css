@@ -1,0 +1,37 @@
+.rhythm_page {
+    /* the header is where it is when reading notes on a single staff, see flash_cards */
+    --centered-height: calc(404px + var(--keyboard-height));
+
+    &:global(.keyboard_open) {
+        --centered-height: 404px;
+    }
+
+    .buttons {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        margin-right: auto;
+    }
+
+    .sound_error {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 10px;
+        padding: 10px 15px;
+        background: color-mix(in oklab, var(--error-color), white 88%);
+        border-left: 4px solid var(--error-color);
+        font-size: 14px;
+        line-height: 1.4;
+
+        button {
+            flex: none;
+        }
+    }
+
+    /* the other buttons don't move when the text changes */
+    .play_button {
+        min-width: 100px;
+    }
+}

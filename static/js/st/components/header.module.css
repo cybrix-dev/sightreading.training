@@ -17,9 +17,11 @@
 
     .user_links {
         flex: 1;
+        /* its width is used to find out if the links fit, it can't depend on them */
+        min-width: 0;
         display: flex;
         align-items: center;
-        gap: 20px;
+        gap: 10px;
         color: #666;
 
         > a, > .right_section {
@@ -143,7 +145,7 @@
         display: none;
     }
 
-    @media (max-width: 1200px) {
+    @media (max-width: 1320px) {
         .logo {
             display: none;
         }
