@@ -11,7 +11,15 @@
         flex-wrap: wrap;
         align-items: center;
         gap: 10px;
-        margin-right: auto;
+    }
+
+    /* next to the buttons, on the right it can be behind the one for the keyboard */
+    .tempo {
+        margin: 0 auto 0 10px;
+
+        @media (max-width: 500px) {
+            margin-left: 0;
+        }
     }
 
     .sound_error {
@@ -31,7 +39,30 @@
     }
 
     /* the other buttons don't move when the text changes */
-    .play_button {
-        min-width: 100px;
+    .tool {
+        min-width: 105px;
+    }
+
+    /* it always takes the same space, nothing moves when there's something in it */
+    .message {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 2px 18px;
+        min-height: 28px;
+        margin-bottom: -10px;
+        font-size: 14px;
+
+        @media (max-width: 1100px) {
+            padding: 0 20px;
+        }
+    }
+
+    .latency_settings {
+        font-size: 14px;
+
+        > span {
+            margin: 0 10px;
+        }
     }
 }

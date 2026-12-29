@@ -191,23 +191,25 @@ describe("rhythms", function() {
     })
 
     it("start with the first level", function() {
-      expect(loadRhythmSettings()).toEqual({ level: RHYTHM_LEVELS[0], bpm: 60, showCounting: true })
+      expect(loadRhythmSettings()).toEqual({ level: RHYTHM_LEVELS[0], bpm: 60, showCounting: true, showCursor: true })
     })
 
     it("are remembered", function() {
-      let settings = { level: level("syncopation"), bpm: 84, showCounting: false }
+      let settings = { level: level("syncopation"), bpm: 84, showCounting: false, showCursor: false }
       saveRhythmSettings({ ...settings, line: "something else" })
 
       expect(loadRhythmSettings()).toEqual(settings)
-      expect(JSON.parse(stored["rhythm:settings"])).toEqual({ level: "syncopation", bpm: 84, showCounting: false })
+      expect(JSON.parse(stored["rhythm:settings"])).toEqual({
+        level: "syncopation", bpm: 84, showCounting: false, showCursor: false
+      })
     })
 
     it("ignore what doesn't make sense", function() {
-      stored["rhythm:settings"] = JSON.stringify({ level: "polyrhythms", bpm: 5000, showCounting: "maybe" })
-      expect(loadRhythmSettings()).toEqual({ level: RHYTHM_LEVELS[0], bpm: 120, showCounting: true })
+      stored["rhythm:settings"] = JSON.stringify({ level: "polyrhythms", bpm: 5000, showCounting: "maybe", showCursor: null })
+      expect(loadRhythmSettings()).toEqual({ level: RHYTHM_LEVELS[0], bpm: 120, showCounting: true, showCursor: true })
 
       stored["rhythm:settings"] = "nonsense"
-      expect(loadRhythmSettings()).toEqual({ level: RHYTHM_LEVELS[0], bpm: 60, showCounting: true })
+      expect(loadRhythmSettings()).toEqual({ level: RHYTHM_LEVELS[0], bpm: 60, showCounting: true, showCursor: true })
     })
   })
 })

@@ -149,7 +149,7 @@ function groupBeams(group) {
 //   width: of a row
 //   rowCount
 //   barlines: { row, x, isLast }
-//   symbols: the events of the line with { row, x, isBeamed }, x is the middle of it
+//   symbols: the events of the line with { row, x, idx, isBeamed }, x is the middle of it
 //   beams: { row, level, from, to }, from and to are the middle of the notes
 //   triplets: { row, x }
 //   counts: see countLine, with { row, x }
@@ -159,6 +159,7 @@ export function layoutLine(line, width) {
   let rowWidth = width / unit
   let measureLength = line.beats * BEAT
   let measureCount = line.length / measureLength
+  columns = Math.min(columns, measureCount)
 
   let beatWidth = (rowWidth - ROW_START - ROW_END - (columns - 1) * BARLINE_GAP) / (columns * line.beats)
   let measureWidth = line.beats * beatWidth
@@ -223,7 +224,7 @@ export function layoutLine(line, width) {
     barlines: Array.from({ length: measureCount }, (_, measure) => ({
       ...placeBarline(measure), isLast: measure == measureCount - 1
     })),
-    symbols: symbols.map(symbol => ({ ...symbol, isBeamed: beamed.has(symbol) })),
+    symbols: symbols.map((symbol, idx) => ({ ...symbol, idx, isBeamed: beamed.has(symbol) })),
     beams: groups.flatMap(groupBeams),
     triplets: groups.filter(([{triplet}]) => triplet).map(group => ({
       row: group[0].row, x: (group[0].x + group[group.length - 1].x) / 2

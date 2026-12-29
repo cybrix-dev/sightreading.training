@@ -1,0 +1,23 @@
+.right, .early, .late, .missed, .extra, .short, .ringing {
+    font-weight: bold;
+}
+
+.right {
+    color: var(--rhythm-right);
+}
+
+.early, .late {
+    color: var(--rhythm-off);
+}
+
+.missed, .extra {
+    color: var(--rhythm-wrong);
+}
+
+.short, .ringing {
+    color: var(--rhythm-hint);
+}
+
+.tendency {
+    color: #666;
+}

@@ -93,7 +93,7 @@ export default class Keyboard extends React.PureComponent {
       this.heldKeyboardKeys[event.code] = note
 
       if (!playing) {
-        this.triggerNoteDown(note)
+        this.triggerNoteDown(note, event.timeStamp)
       }
     }
 
@@ -103,7 +103,7 @@ export default class Keyboard extends React.PureComponent {
       delete this.heldKeyboardKeys[event.code]
 
       if (note && !this.isHeldByKeyboard(note)) {
-        this.triggerNoteUp(note)
+        this.triggerNoteUp(note, event.timeStamp)
       }
     }
 
@@ -121,9 +121,10 @@ export default class Keyboard extends React.PureComponent {
     return Object.values(this.heldKeyboardKeys).includes(note)
   }
 
-  triggerNoteDown(note) {
+  // time: of the event, like performance.now()
+  triggerNoteDown(note, time) {
     if (this.props.onKeyDown) {
-      this.props.onKeyDown(note);
+      this.props.onKeyDown(note, time);
     }
 
     if (this.props.midiOutput) {
@@ -131,9 +132,9 @@ export default class Keyboard extends React.PureComponent {
     }
   }
 
-  triggerNoteUp(note) {
+  triggerNoteUp(note, time) {
     if (this.props.onKeyUp) {
-      this.props.onKeyUp(note);
+      this.props.onKeyUp(note, time);
     }
 
     if (this.props.midiOutput) {
@@ -153,7 +154,7 @@ export default class Keyboard extends React.PureComponent {
       this.activeTouches[note] = touch.identifier
     }
 
-    this.triggerNoteDown(note)
+    this.triggerNoteDown(note, e.timeStamp)
   }
 
   onTouchEnd(e) {
@@ -171,7 +172,7 @@ export default class Keyboard extends React.PureComponent {
             return { activeNotes }
           })
 
-          this.triggerNoteUp(note)
+          this.triggerNoteUp(note, e.timeStamp)
         }
       }
     }
@@ -180,12 +181,12 @@ export default class Keyboard extends React.PureComponent {
   onMouseDown(e) {
     e.preventDefault();
     let note = e.target.dataset.note;
-    this.triggerNoteDown(note)
+    this.triggerNoteDown(note, e.timeStamp)
 
     if (this.props.onKeyUp) {
       let onUp = e => {
         e.preventDefault();
-        this.triggerNoteUp(note)
+        this.triggerNoteUp(note, e.timeStamp)
 
         document.removeEventListener("mouseup", onUp);
       }

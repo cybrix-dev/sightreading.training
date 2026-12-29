@@ -72,6 +72,8 @@ describe("rhythm clock", function() {
 
       beforeEach(function() {
         now = 10
+        // both clocks move together
+        spyOn(performance, "now").and.callFake(() => now * 1000)
         started = []
         stopped = []
         contexts = 0
@@ -113,7 +115,7 @@ describe("rhythm clock", function() {
       })
 
       it("schedules all sounds with the clock of the output", async function() {
-        await clock.start(line, 60)
+        await clock.start(line, { bpm: 60 })
 
         // counting in takes 4 seconds, and there's a moment before it starts
         let start = 14.1
@@ -123,19 +125,65 @@ describe("rhythm clock", function() {
       })
 
       it("tells what's heard at the moment", async function() {
-        await clock.start(line, 60)
+        await clock.start(line, { bpm: 60 })
 
-        // half a beat into the line, it's heard a bit later
-        await moveTo(14.6 + LATENCY)
-        expect(updates[updates.length - 1]).toBeCloseTo(6, 0)
+        // half a beat into the line. It's heard a bit later, but also takes a moment to be
+        // seen
+        await moveTo(14.6 + LATENCY - 0.035)
+        expect(updates[updates.length - 1]).toBeCloseTo(6, 5)
 
-        await moveTo(12.1 + LATENCY)
-        expect(updates[updates.length - 1]).toBeCloseTo(-24, 0)
+        await moveTo(12.1 + LATENCY - 0.035)
+        expect(updates[updates.length - 1]).toBeCloseTo(-24, 5)
         expect(ends).toBe(0)
       })
 
+      it("takes the measured latency into account, but only for keys", async function() {
+        await clock.start(line, { bpm: 60, latency: 200 })
+
+        // the mark is where the metronome is
+        await moveTo(14.1 + LATENCY - 0.035)
+        expect(updates[updates.length - 1]).toBeCloseTo(0, 5)
+
+        // the key that belongs to it arrives 200 ms later
+        await moveTo(14.3 + LATENCY)
+        expect(clock.ticksAt(performance.now())).toBeCloseTo(0, 5)
+        // half a second before
+        expect(clock.ticksAt(performance.now() - 500)).toBeCloseTo(-6, 5)
+      })
+
+      it("only plays the metronome when it's played along, and doesn't stop right at the end", async function() {
+        await clock.start(line, { bpm: 60, withNotes: false, extraTime: 300 })
+        expect(started.length).toBe(8)
+
+        await moveTo(18.3 + LATENCY)
+        expect(ends).toBe(0)
+        await moveTo(18.5 + LATENCY)
+        expect(ends).toBe(1)
+      })
+
+      it("knows if it's running", async function() {
+        expect(clock.isRunning).toBe(false)
+        let starting = clock.start(line, { bpm: 60 })
+        expect(clock.isRunning).toBe(false)
+        await starting
+        expect(clock.isRunning).toBe(true)
+        clock.stop()
+        expect(clock.isRunning).toBe(false)
+      })
+
+      it("ignores single wrong measurements of the browser", async function() {
+        await clock.start(line, { bpm: 60 })
+        for (let i = 1; i < 10; i++) { await moveTo(10 + i / 60) }
+
+        let {getOutputTimestamp} = context
+        context.getOutputTimestamp = () => ({ contextTime: now + 0.5, performanceTime: performance.now() })
+        let ticks = clock.ticksAt(performance.now())
+        context.getOutputTimestamp = getOutputTimestamp
+        expect(clock.ticksAt(performance.now())).toBeCloseTo(ticks, 5)
+      })
+
       it("ends after the last note", async function() {
-        await clock.start(line, 120)
+        await clock.start(line, { bpm: 120 })
         // 8 beats in 4 seconds
         await moveTo(14.05 + LATENCY)
         expect(ends).toBe(0)
@@ -147,7 +195,7 @@ describe("rhythm clock", function() {
 
       it("waits until the output is running", async function() {
         context.isReady = false
-        let starting = clock.start(line, 60)
+        let starting = clock.start(line, { bpm: 60 })
         await settle()
         expect(started).toEqual([])
 
@@ -165,7 +213,7 @@ describe("rhythm clock", function() {
 
         try {
           context.isReady = false
-          let starting = clock.start(line, 60)
+          let starting = clock.start(line, { bpm: 60 })
           await settle()
           jasmine.clock().tick(5000)
           await expectAsync(starting).toBeRejectedWithError(NoOutputError, /blocked/)
@@ -174,7 +222,7 @@ describe("rhythm clock", function() {
           // it works with a new one after the other program was closed
           clock.stop()
           context.isReady = true
-          await clock.start(line, 60)
+          await clock.start(line, { bpm: 60 })
           expect(contexts).toBe(2)
           expect(started.length).toBe(scheduleLine(line).length)
         } finally {
@@ -183,21 +231,21 @@ describe("rhythm clock", function() {
       })
 
       it("doesn't play anything when it's stopped before", async function() {
-        let starting = clock.start(line, 60)
+        let starting = clock.start(line, { bpm: 60 })
         clock.stop()
         await starting
         expect(started).toEqual([])
         expect(updates).toEqual([])
 
         // only the last one counts
-        let first = clock.start(line, 60)
-        await clock.start(line, 60)
+        let first = clock.start(line, { bpm: 60 })
+        await clock.start(line, { bpm: 60 })
         await first
         expect(started.length).toBe(scheduleLine(line).length)
       })
 
       it("stops all sounds", async function() {
-        await clock.start(line, 60)
+        await clock.start(line, { bpm: 60 })
         stopped = []
         clock.stop()
         expect(stopped.length).toBe(started.length)
@@ -212,11 +260,11 @@ describe("rhythm clock", function() {
       it("can be started again after the sounds couldn't be loaded", async function() {
         let load = output.loadInstruments
         output.loadInstruments = () => Promise.reject(new Error("offline"))
-        await expectAsync(clock.start(line, 60)).toBeRejectedWithError("offline")
+        await expectAsync(clock.start(line, { bpm: 60 })).toBeRejectedWithError("offline")
 
         clock.stop()
         output.loadInstruments = load
-        await clock.start(line, 60)
+        await clock.start(line, { bpm: 60 })
         expect(started.length).toBe(scheduleLine(line).length)
       })
     })
@@ -238,7 +286,9 @@ describe("rhythm clock", function() {
         sent = []
         begin = now = 50000
         spyOn(performance, "now").and.callFake(() => now)
-        clock.start(line, 60, new MidiChannel({ send: (message, time) => sent.push({ message, time }) }, 2))
+        clock.start(line, {
+          bpm: 60, midiChannel: new MidiChannel({ send: (message, time) => sent.push({ message, time }) }, 2)
+        })
         return settle()
       })
 
@@ -262,7 +312,8 @@ describe("rhythm clock", function() {
       })
 
       it("tells the position", async function() {
-        await moveTo(4.6)
+        // it takes a moment to be seen
+        await moveTo(4.6 - 0.02)
         expect(updates[updates.length - 1]).toBeCloseTo(6, 5)
       })
 

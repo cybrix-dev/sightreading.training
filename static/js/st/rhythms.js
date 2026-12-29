@@ -18,6 +18,11 @@ const DEFAULT_BPM = 60
 
 const CONFIG_NAME = "rhythm:settings"
 
+// how long a tick is, in milliseconds
+export function tickDuration(bpm) {
+  return 60000 / bpm / BEAT
+}
+
 // Rhythms are written like "4 4. 8 | 2 4r 8 8". The number is the note value, 4 for a
 // quarter note. With . it's dotted, with t it's one of a triplet, with r it's a rest
 const EVENT = /^(1|2|4|8|16)(\.?)(t?)(r?)$/
@@ -215,15 +220,16 @@ export function randomLine(level, previous, random=() => generator.random()) {
 }
 
 export function loadRhythmSettings() {
-  let {level, bpm, showCounting} = readConfig(CONFIG_NAME) || {}
+  let {level, bpm, showCounting, showCursor} = readConfig(CONFIG_NAME) || {}
 
   return {
     level: RHYTHM_LEVELS.find(({id}) => id == level) || RHYTHM_LEVELS[0],
     bpm: typeof bpm == "number" ? Math.min(MAX_BPM, Math.max(MIN_BPM, bpm)) : DEFAULT_BPM,
     showCounting: showCounting !== false,
+    showCursor: showCursor !== false, // the mark that moves along, only for playing
   }
 }
 
-export function saveRhythmSettings({level, bpm, showCounting}) {
-  writeConfig(CONFIG_NAME, { level: level.id, bpm, showCounting })
+export function saveRhythmSettings({level, bpm, showCounting, showCursor}) {
+  writeConfig(CONFIG_NAME, { level: level.id, bpm, showCounting, showCursor })
 }

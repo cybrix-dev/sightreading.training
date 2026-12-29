@@ -17,6 +17,10 @@ const BEAM_DISTANCE = 0.75 // from the top of a beam to the next one
 const LINE_WIDTH = 0.1
 const BARLINE_HEIGHT = 1.5 // above and below the line
 
+// the mark that moves along, its middle is where the notes are
+const CURSOR_TOP = -4
+const CURSOR_HEIGHT = 5.6
+
 // half of the width of the noteheads with a stem
 const HEAD_SIZE = 0.58
 
@@ -26,6 +30,15 @@ const HEADS = { 1: WHOLE_NOTE, 2: HALF_NOTE }
 const FLAG = "M0 0C.05 .65 .35 .95 .65 1.28C1.02 1.7 1.15 2.25 .86 3.08C.83 3.16 .75 3.13 .77 3.05C.97 2.35 .82 1.92 .48 1.6C.3 1.43 .12 1.25 0 1.18Z"
 const QUARTER_REST = "M-.25 -1.48C-.23 -1.53 -.17 -1.53 -.13 -1.48L.38 -.77C.43 -.7 .42 -.63 .37 -.56C.13 -.28 .03 -.1 .16 .1C.25 .25 .4 .45 .5 .61C.55 .69 .5 .75 .41 .71C.17 .6 -.05 .6 -.11 .8C-.17 1.02 0 1.24 .17 1.4C.23 1.46 .17 1.52 .1 1.48C-.2 1.32 -.49 1.04 -.47 .72C-.45 .44 -.15 .34 .11 .42L-.49 -.34C-.54 -.42 -.53 -.48 -.47 -.54C-.15 -.8 -.06 -1.02 -.21 -1.28C-.27 -1.36 -.28 -1.42 -.25 -1.48Z"
 const EIGHTH_REST = "M-.3 -.7A.22 .22 0 1 0 -.12 -.3C.1 -.3 .22 -.38 .33 -.52L-.12 .98C-.1 1.03 .02 1.03 .05 .98L.52 -.66C.53 -.72 .45 -.75 .41 -.69C.27 -.51 .12 -.43 -.06 -.45A.22 .22 0 0 0 -.3 -.7Z"
+
+// what was wrong with a note, or where there shouldn't be one. They are below the line
+const MARKS_TOP = 1.4
+const MARKS = {
+  early: <path d="M.5 -.08H0V-.32L-.5 0L0 .32V.08H.5Z" />,
+  late: <path d="M-.5 -.08H0V-.32L.5 0L0 .32V.08H-.5Z" />,
+  missed: <circle r={0.26} className={styles.outline} />,
+  extra: <path d="M-.28 -.28L.28 .28M-.28 .28L.28 -.28" className={styles.outline} />,
+}
 
 // the files have different margins around the digits
 const DIGITS = {
@@ -38,6 +51,7 @@ export default class RhythmStaff extends React.PureComponent {
     line: types.object.isRequired, // see st/rhythms
     showCounting: types.bool,
     countIn: types.number, // the beat, while counting in
+    feedback: types.object, // how the line was played, see judgeLine in st/rhythm_timing
   }
 
   constructor(props) {
@@ -66,13 +80,14 @@ export default class RhythmStaff extends React.PureComponent {
 
     // it shows up for the last beat before the line starts
     if (ticks == null || ticks < 0 - BEAT) {
-      cursor.style.display = "none"
+      cursor.style.visibility = "hidden"
       return
     }
 
-    let {row, x} = this.layout.positionAt(ticks)
-    cursor.style.display = ""
-    cursor.setAttribute("transform", `translate(${x} ${this.rowTop(row)})`)
+    let {unit, positionAt} = this.layout
+    let {row, x} = positionAt(ticks)
+    cursor.style.visibility = "visible"
+    cursor.style.transform = `translate3d(${x * unit}px, ${(this.rowTop(row) + CURSOR_TOP) * unit}px, 0)`
   }
 
   // the space above and below the line of a row
@@ -80,7 +95,7 @@ export default class RhythmStaff extends React.PureComponent {
     return {
       // a triplet has a number above its beam
       above: this.layout.triplets.length ? 5.3 : 4.2,
-      below: this.props.showCounting ? 3.3 : 2,
+      below: this.props.showCounting ? 3.3 : 2.4,
     }
   }
 
@@ -96,7 +111,7 @@ export default class RhythmStaff extends React.PureComponent {
   }
 
   renderLine() {
-    let {line, showCounting, countIn} = this.props
+    let {line} = this.props
 
     if (this.layoutLine != line || this.layoutWidth != this.state.width) {
       this.layoutLine = line
@@ -104,6 +119,18 @@ export default class RhythmStaff extends React.PureComponent {
       this.layout = layoutLine(line, this.state.width)
     }
 
+    return <div className={styles.line_holder}>
+      {this.renderDrawing()}
+      {/* a layer of its own, the notes don't have to be drawn again when it moves */}
+      <div
+        ref={this.cursor}
+        className={styles.cursor}
+        style={{ height: CURSOR_HEIGHT * this.layout.unit }}></div>
+    </div>
+  }
+
+  renderDrawing() {
+    let {showCounting, countIn, feedback} = this.props
     let {unit, width, rowCount} = this.layout
     let {above, below} = this.rowSize()
     let height = rowCount * (above + below)
@@ -119,16 +146,13 @@ export default class RhythmStaff extends React.PureComponent {
         <g key={row} transform={`translate(0 ${this.rowTop(row)})`}>
           {this.renderRow(row)}
           {showCounting && this.renderCounting(row)}
+          {feedback && this.renderFeedback(row)}
         </g>
       )}
 
       {countIn && this.renderText({
         x: 1.7, y: this.rowTop(0) - 2.5, className: styles.count_in, children: countIn
       })}
-
-      <g ref={this.cursor} className={styles.cursor} style={{ display: "none" }}>
-        <rect x={-0.09} y={-4} width={0.18} height={5.6} />
-      </g>
     </svg>
   }
 
@@ -155,9 +179,7 @@ export default class RhythmStaff extends React.PureComponent {
         {isLast && <rect x={x} y={-BARLINE_HEIGHT} width={0.4} height={2 * BARLINE_HEIGHT} />}
       </g>)}
 
-      {inRow(symbols).map(symbol => <g key={symbol.start} className={styles.symbol} transform={`translate(${symbol.x} 0)`}>
-        {symbol.rest ? this.renderRest(symbol) : this.renderNote(symbol)}
-      </g>)}
+      {inRow(symbols).map(symbol => this.renderSymbol(symbol))}
 
       {inRow(beams).map(({level, from, to}) => <rect
         key={`beam-${level}-${from}`}
@@ -171,6 +193,21 @@ export default class RhythmStaff extends React.PureComponent {
         key: `triplet-${x}`, x: x + HEAD_SIZE, y: STEM_TOP - 0.45, className: styles.triplet, children: 3
       }))}
     </>
+  }
+
+  renderSymbol(symbol) {
+    let {result, offset} = this.props.feedback?.events[symbol.idx] || {}
+
+    return <g
+      key={symbol.start}
+      className={classNames(styles.symbol, result && styles[result])}
+      transform={`translate(${symbol.x} 0)`}
+    >
+      {offset != null && <title>
+        {offset < 0 ? t("rhythm.offset.early", { ms: -offset }) : t("rhythm.offset.late", { ms: offset })}
+      </title>}
+      {symbol.rest ? this.renderRest(symbol) : this.renderNote(symbol)}
+    </g>
   }
 
   renderNote({value, dotted, isBeamed}) {
@@ -217,6 +254,38 @@ export default class RhythmStaff extends React.PureComponent {
     }
 
     return [digit(this.props.line.beats, -2), digit(4, 0)]
+  }
+
+  renderFeedback(row) {
+    let {symbols, positionAt} = this.layout
+    let {events, extra} = this.props.feedback
+
+    let hint = { className: styles.hint, fontSize: Math.min(11, 0.7 * this.layout.unit) }
+
+    let mark = (name, x, key) => <g
+      key={key}
+      className={classNames(styles.mark, styles[name])}
+      transform={`translate(${x} ${MARKS_TOP})`}
+    >{MARKS[name]}</g>
+
+    return <>
+      {symbols.filter(symbol => symbol.row == row).map(({idx, x}) => {
+        let {result, isShort, isRinging} = events[idx]
+
+        return <React.Fragment key={idx}>
+          {result in MARKS && mark(result, x)}
+          {/* there's enough space next to notes that have to be held */}
+          {isShort && this.renderText({
+            ...hint, x: x + 1.1, y: 1.2, className: classNames(styles.hint, styles.beside), children: t("rhythm.mark.short")
+          })}
+          {isRinging && this.renderText({ ...hint, x, y: 2.1, children: t("rhythm.mark.ringing") })}
+        </React.Fragment>
+      })}
+
+      {extra.map(ticks => ({ ticks, ...positionAt(ticks) }))
+        .filter(position => position.row == row)
+        .map(({ticks, x}) => mark("extra", x, `extra-${ticks}`))}
+    </>
   }
 
   renderCounting(row) {
