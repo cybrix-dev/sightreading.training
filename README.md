@@ -23,7 +23,7 @@ Different from the original so far:
 * Gb major is written with a Cb instead of a B
 * Ledger lines match the written note when three or more notes are shown in a flat key
 * Scales and arpeggios with fingering for one or both hands, by [Jonny-Skelton](https://github.com/Jonny-Skelton/sightreading.training)
-* Practice levels that add one new thing at a time and suggest the next level when you're ready
+* Practice levels that add one new thing at a time. The app suggests a harder or an easier level depending on how it's going, or switches by itself
 * The last used level or settings are remembered
 * The speed can be changed while notes are scrolling
 * The intervals exercise is different each time

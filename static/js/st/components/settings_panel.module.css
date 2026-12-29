@@ -90,6 +90,16 @@
         color: #666;
     }
 
+    .checkbox_row {
+        display: block;
+        margin: 0 10px;
+        font-size: 14px;
+    }
+
+    .level_select ~ .checkbox_row {
+        margin-top: 8px;
+    }
+
     .generator_inputs {
         border: 1px solid var(--border-color);
         padding: 10px;
@@ -168,12 +178,6 @@
 
     .keyboard_settings {
         margin-bottom: 15px;
-
-        label {
-            display: block;
-            margin: 0 10px;
-            font-size: 14px;
-        }
 
         /* phones and tablets don't show the computer keys */
         @media (hover: none) {

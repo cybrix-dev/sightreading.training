@@ -44,6 +44,9 @@ export default {
   "levels.fixed_key": "Always in {key} major",
   "levels.alternating_keys": "Switches between {first} and {second} major each time you start it",
   "levels.ready": "Ready for level {number}?",
+  "levels.go_back": "Back to level {number}?",
+  "levels.moved_up": "Well done! On to level {number}.",
+  "levels.moved_down": "Back to level {number} for more practice.",
   "levels.start": "Start",
   "levels.not_now": "Not now",
 
@@ -60,6 +63,7 @@ export default {
   "level.moving-chords": "Moving chords",
 
   "settings.level": "Level",
+  "settings.auto_level": "Change levels automatically",
   "settings.staff": "Staff",
   "settings.generator": "Generator",
   "settings.key": "Key",

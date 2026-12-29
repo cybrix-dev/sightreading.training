@@ -20,10 +20,11 @@ import {isBlackKey} from "st/fingering"
 import {
   LEVELS, MIN_SPEED, MAX_SPEED,
   loadSetup, saveSetup, createSetup, resolveSetup, generateNotes,
-  findLevel, startLevel, nextLevel, levelNumber, levelName, levelLabel,
-  loadLevelKeys
+  findLevel, startLevel, nextLevel, previousLevel, levelNumber, levelName, levelLabel,
+  loadLevelKeys, loadAutoLevel, saveAutoLevel
 } from "st/levels"
 import LevelProgress from "st/level_progress"
+import NoteResults from "st/note_results"
 import {loadShowComputerKeys, saveShowComputerKeys} from "st/keyboard_input"
 import {t} from "st/i18n"
 import {majorKeyLabel} from "st/note_labels"
@@ -45,6 +46,12 @@ import {StaffTwo} from "st/components/staff_two"
 const DEFAULT_NOTE_WIDTH = 100
 const DEFAULT_SPEED = 4
 
+// the settings are open at first unless there'd be no room left for the notes
+const MIN_WIDTH_FOR_SETTINGS = 700
+
+// how long the message about an automatic level change is shown
+const LEVEL_CHANGE_MESSAGE_TIME = 8000
+
 export default class SightReadingPage extends React.Component {
   constructor(props) {
     super(props);
@@ -58,11 +65,17 @@ export default class SightReadingPage extends React.Component {
     }
 
     this.levelProgress = new LevelProgress()
+    this.noteResults = new NoteResults()
+    this.saveNoteResults = this.noteResults.save.bind(this.noteResults)
 
     const session = getSession()
 
     this.state = {
-      suggestNextLevel: false,
+      autoLevel: loadAutoLevel(),
+      // the level that's offered below the staff
+      suggestedLevel: null,
+      // the level that was started automatically, while there's a message about it
+      startedLevel: null,
       newRenderer: props.useStaffTwo || false,
       noteShaking: false,
       anyOctave: false,
@@ -81,7 +94,7 @@ export default class SightReadingPage extends React.Component {
       bufferSize: 10,
       keyboardOpen: true,
       showComputerKeys: loadShowComputerKeys(),
-      settingsOpen: false,
+      settingsOpen: window.innerWidth >= MIN_WIDTH_FOR_SETTINGS,
       scale: window.innerWidth < 1000 ? 0.8 : 1,
       stats: new NoteStats(session.currentUser),
       keySignature: new KeySignature(0),
@@ -147,10 +160,14 @@ export default class SightReadingPage extends React.Component {
     })
 
     document.addEventListener("webkitfullscreenchange", this.onFullscreenChange)
+    window.addEventListener("pagehide", this.saveNoteResults)
   }
 
   componentWillUnmount() {
     document.removeEventListener("webkitfullscreenchange", this.onFullscreenChange)
+    window.removeEventListener("pagehide", this.saveNoteResults)
+    this.saveNoteResults()
+    clearTimeout(this.startedLevelTimeout)
 
     if (this.nosleep && this.state.fullscreen) {
       this.nosleep.disable()
@@ -258,15 +275,25 @@ export default class SightReadingPage extends React.Component {
         if (this.state.notes.matchesHead(touched, this.state.anyOctave)) {
           gaEvent("sight_reading", "note", "hit");
 
+          // the written notes, what was touched doesn't know about flats
+          let column = this.state.notes.currentColumn()
+          this.state.stats.hitNotes(column);
+          this.noteResults.add(this.currentSetup().key, column, !this.levelProgress.missed)
+          this.levelProgress.hit()
+
+          let betterLevel = this.betterLevel()
+          if (betterLevel && this.state.autoLevel) {
+            this.startLevelAutomatically(betterLevel)
+            return true
+          }
+
           let notes = this.state.notes.clone()
           notes.shift();
           notes.pushRandom();
-          this.state.stats.hitNotes(touched);
-          this.levelProgress.hit()
 
           this.setState({
-            // stays until it's answered, even if there are mistakes after it
-            suggestNextLevel: this.state.suggestNextLevel || this.isReadyForNextLevel(),
+            // stays until it's answered, or until the other direction fits better
+            suggestedLevel: betterLevel || this.state.suggestedLevel,
             notes,
             noteShaking: false,
             heldNotes: {},
@@ -405,6 +432,8 @@ export default class SightReadingPage extends React.Component {
   enterWaitMode() {
     if (this.state.slider) {
       this.state.slider.cancel();
+      // it might have been stopped halfway
+      this.setOffset(0)
     }
 
     this.setState({
@@ -478,14 +507,43 @@ export default class SightReadingPage extends React.Component {
     return this.state.mode && findLevel(this.currentSetup())
   }
 
-  isReadyForNextLevel() {
+  // the level that fits the last results, undefined if it's the current one
+  betterLevel() {
     let level = this.currentLevel()
-    return !!level && !!nextLevel(level) && this.levelProgress.isReady()
+    if (!level) { return }
+
+    if (this.levelProgress.isReady()) {
+      return nextLevel(level)
+    }
+
+    if (this.levelProgress.isStruggling()) {
+      return previousLevel(level)
+    }
   }
 
   resetLevelProgress() {
     this.levelProgress.reset()
-    this.setState({ suggestNextLevel: false })
+    this.setState({ suggestedLevel: null })
+  }
+
+  startLevelAutomatically(level) {
+    let isHarder = levelNumber(level) > levelNumber(this.currentLevel())
+
+    this.setLevel(level)
+    this.setState({
+      noteShaking: false,
+      startedLevel: { level, isHarder },
+    })
+
+    clearTimeout(this.startedLevelTimeout)
+    this.startedLevelTimeout = setTimeout(() => {
+      this.setState({ startedLevel: null })
+    }, LEVEL_CHANGE_MESSAGE_TIME)
+  }
+
+  setAutoLevel(autoLevel) {
+    saveAutoLevel(autoLevel)
+    this.setState({ autoLevel })
   }
 
   setLevel(level) {
@@ -662,7 +720,8 @@ export default class SightReadingPage extends React.Component {
   }
 
   renderSettings() {
-    if (!this.state.settingsOpen) {
+    // there's nothing to configure until the setup has been loaded
+    if (!this.state.settingsOpen || !this.state.mode) {
       return;
     }
 
@@ -681,6 +740,8 @@ export default class SightReadingPage extends React.Component {
         levels={LEVELS}
         currentLevel={this.currentLevel()}
         setLevel={this._setLevel ||= this.setLevel.bind(this)}
+        autoLevel={this.state.autoLevel}
+        setAutoLevel={this._setAutoLevel ||= this.setAutoLevel.bind(this)}
 
         setGenerator={this._setGenerator ||= this.setGenerator.bind(this)}
 
@@ -745,15 +806,31 @@ export default class SightReadingPage extends React.Component {
     </div>
   }
 
-  renderLevelSuggestion() {
-    let level = this.state.suggestNextLevel && this.currentLevel()
-    if (!level) { return }
+  // shows either a suggestion or what has just been changed
+  renderLevelMessage() {
+    let currentLevel = this.currentLevel()
+    if (!currentLevel) { return }
 
-    let next = nextLevel(level)
+    let {startedLevel, suggestedLevel} = this.state
 
-    return <div className={styles.level_suggestion} role="status">
-      <span title={levelLabel(next)}>{t("levels.ready", { number: levelNumber(next) })}</span>
-      <button type="button" onClick={() => this.setLevel(next)}>{t("levels.start")}</button>
+    if (startedLevel && startedLevel.level == currentLevel) {
+      let number = levelNumber(currentLevel)
+
+      return <div className={styles.level_message} role="status">
+        {startedLevel.isHarder ? t("levels.moved_up", { number }) : t("levels.moved_down", { number })}
+      </div>
+    }
+
+    if (!suggestedLevel) { return }
+
+    let number = levelNumber(suggestedLevel)
+    let isHarder = number > levelNumber(currentLevel)
+
+    return <div className={styles.level_message} role="status">
+      <span title={levelLabel(suggestedLevel)}>
+        {isHarder ? t("levels.ready", { number }) : t("levels.go_back", { number })}
+      </span>
+      <button type="button" onClick={() => this.setLevel(suggestedLevel)}>{t("levels.start")}</button>
       <button type="button" className="outline" onClick={() => this.resetLevelProgress()}>{t("levels.not_now")}</button>
     </div>
   }
@@ -811,7 +888,7 @@ export default class SightReadingPage extends React.Component {
     </div>
 
     let toolbar = <div className={styles.toolbar}>
-      {this.renderLevelSuggestion()}
+      {this.renderLevelMessage()}
 
       <div className={styles.labeled_tool}>
         <span className={styles.label}>{t("practice.mode")}</span>
