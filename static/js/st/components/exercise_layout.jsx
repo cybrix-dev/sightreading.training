@@ -31,6 +31,7 @@ export default class ExerciseLayout extends React.Component {
       misses: types.number.isRequired,
     }),
     onShowStats: types.func,
+    statsTitle: types.string, // what's counted, if it isn't clear
 
     renderSettings: types.func, // gets a function for closing them
   }
@@ -143,7 +144,7 @@ export default class ExerciseLayout extends React.Component {
   }
 
   renderHeader() {
-    let {stats, onShowStats} = this.props
+    let {stats, onShowStats, statsTitle} = this.props
 
     let stat = (label, value, onClick) =>
       <div className={sharedStyles.stat_container} onClick={onClick}>
@@ -163,7 +164,7 @@ export default class ExerciseLayout extends React.Component {
 
       <div className={styles.title}>{this.props.title}</div>
 
-      {stats && <div className={styles.stats}>
+      {stats && <div className={styles.stats} title={statsTitle}>
         {stats.streak > 0 && stat(t("practice.streak"), stats.streak)}
         {stat(t("practice.hits"), stats.hits, onShowStats)}
         {stat(t("practice.misses"), stats.misses, onShowStats)}

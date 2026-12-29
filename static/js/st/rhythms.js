@@ -34,7 +34,7 @@ function parseEvent(text) {
   if (dotted) { duration = duration * 3 / 2 }
   if (triplet) { duration = duration * 2 / 3 }
 
-  return { value: +value, dotted: !!dotted, triplet: !!triplet, rest: !!rest, duration }
+  return { name: text, value: +value, dotted: !!dotted, triplet: !!triplet, rest: !!rest, duration }
 }
 
 // A line is a plain object:
@@ -42,7 +42,8 @@ function parseEvent(text) {
 //   beats: how many a measure has
 //   length: of all the measures together
 //   shortest: the shortest duration to leave enough space for
-//   events: the notes and rests, { start, duration, value, dotted, triplet, rest }
+//   events: the notes and rests, { start, duration, name, value, dotted, triplet, rest }. The
+//     name is how it's written in the text
 export function parseLine(beats, text) {
   let start = 0
 
@@ -121,6 +122,10 @@ export const RHYTHM_LEVELS = [
 export function rhythmLevelName(level) {
   return t(`rhythm_level.${level.id}`)
 }
+
+// How many measures in a row have to be right for the next level, that's three lines. See
+// st/level_progress
+export const LEVEL_UP_COUNT = 12
 
 // how often what's new is picked
 const NEW_SHARE = 0.4

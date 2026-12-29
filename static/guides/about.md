@@ -43,6 +43,7 @@ channel 10. It should be a GM Drum Kit to sound correctly.
 There are many different tools included to practice your music and sight reading skills:
 
 * **[Staff](/)** -- Notes are randomly generated for you to sight read and play. This will ensure that you're always reading and never playing from memory. In the simplest mode you'll play one note at a time, but you can increase complexity by clicking **configure**, and changing how notes are generated. In order to play more than 1 note at a time you need a MIDI controller connected!
+* **[Rhythm](/rhythm)** -- Read four measures and play them with a metronome on any key. After that every note shows if it was in time. There are 16 levels from quarter notes to triplets, see [Reading Rhythms](/guide/rhythm).
 * **[Play Along](/play-along)** -- Pre-programmed songs are available for you to play. You can control the playback speed, and configure a metronome by using the MIDI output option.
 * **[Ear Training](/ear-training)** -- Various tools to practice your ear, including interval recognition and playing back a melody.
 * **[Flash Cards](/flash-cards)** -- Generates random flash cards to help you memorize or quickly identify things related to music theory: intervals, chords and the key signatures of the major and minor keys. You can answer intervals and key signatures with a MIDI keyboard too. Chords and key signatures have levels that change by the same rules as when [reading notes](/guide/generators): the app suggests them, or switches by itself. How much it takes for the next level depends on how much there is in it, though: every chord has to be right twice, or every key twice in both clefs, without a mistake in between
@@ -72,6 +73,10 @@ to the beginning.
 
 **Record** is for rhythms, like the space key: it starts playing along, repeats a line
 with mistakes, and shows the next one after a line without any.
+
+**Next** skips what's there now: you'll get a new line of rhythm, the next note on the
+staff, or another melody when you train your ears. Flash cards only go on after you've
+used **Show answer**, like with **Play**.
 
 # Tips for successful sight reading
 

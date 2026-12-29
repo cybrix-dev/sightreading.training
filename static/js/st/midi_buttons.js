@@ -2,11 +2,11 @@
 // Every button is a controller with its own number, it sends 127 when it's pressed and 0
 // after that. The numbers depend on the keyboard, they are set up with the midi devices.
 //
-// Pages have a function for every button they use: midiButtons = { play, stop, record }
+// Pages have a function for every button they use: midiButtons = { play, stop, record, next }
 
 import {readConfig, writeConfig} from "st/config"
 
-export const MIDI_BUTTONS = ["play", "stop", "record"]
+export const MIDI_BUTTONS = ["play", "stop", "record", "next"]
 
 // The higher ones are commands for the device, like turning off all notes
 export const MAX_CONTROLLER = 119
@@ -14,7 +14,7 @@ export const MAX_CONTROLLER = 119
 const CONFIG_NAME = "defaults:midiButtons"
 
 // the numbers from 102 to 119 don't have another meaning in midi
-const DEFAULT_CONTROLLERS = { play: 112, stop: 111, record: 113 }
+const DEFAULT_CONTROLLERS = { play: 112, stop: 111, record: 113, next: 110 }
 
 const CONTROLLER_MESSAGE = 176
 
@@ -58,12 +58,22 @@ export function assignText(controllers, button, text) {
 
 export function loadMidiButtons() {
   let saved = readConfig(CONFIG_NAME)
+  let controllers = {}
 
-  return Object.fromEntries(MIDI_BUTTONS.map(button => {
+  for (let button of MIDI_BUTTONS) {
     let controller = saved?.[button]
-    let isValid = controller === null || isController(controller)
-    return [button, isValid ? controller : DEFAULT_CONTROLLERS[button]]
-  }))
+    if (controller === null || isController(controller)) {
+      controllers[button] = controller
+    }
+  }
+
+  // the number of a button that hasn't been set up yet could be used for another one already
+  for (let button of MIDI_BUTTONS.filter(button => !(button in controllers))) {
+    let controller = DEFAULT_CONTROLLERS[button]
+    controllers[button] = Object.values(controllers).includes(controller) ? null : controller
+  }
+
+  return controllers
 }
 
 export function saveMidiButtons(controllers) {

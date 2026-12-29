@@ -28,19 +28,30 @@ export default class MidiButtonSettings extends React.PureComponent {
       pressed: null,
     }
 
+    this.inputs = new Set() // the ones it listens to
+    this.listen = this.listen.bind(this)
     this.onMidiMessage = this.onMidiMessage.bind(this)
     this.applyTyped = this.applyTyped.bind(this)
   }
 
   componentDidMount() {
-    // the buttons might use another input than the keys
-    this.inputs = [...this.props.midi.inputs.values()]
-    this.inputs.forEach(input => input.addEventListener("midimessage", this.onMidiMessage))
+    this.listen()
+    // devices can be connected while this is open
+    this.props.midi.addEventListener("statechange", this.listen)
   }
 
   componentWillUnmount() {
+    this.props.midi.removeEventListener("statechange", this.listen)
     this.inputs.forEach(input => input.removeEventListener("midimessage", this.onMidiMessage))
     clearTimeout(this.pressedTimeout)
+  }
+
+  // the buttons might use another input than the keys
+  listen() {
+    for (let input of this.props.midi.inputs.values()) {
+      this.inputs.add(input)
+      input.addEventListener("midimessage", this.onMidiMessage)
+    }
   }
 
   onMidiMessage(message) {

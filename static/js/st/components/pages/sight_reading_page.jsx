@@ -64,6 +64,7 @@ export default class SightReadingPage extends React.Component {
     this.midiButtons = {
       play: () => this.state.mode && this.toggleMode(),
       stop: () => this.state.mode == "scroll" && this.enterWaitMode(),
+      next: () => this.skipCurrentNote(),
     }
 
     this.levelProgress = new LevelProgress()

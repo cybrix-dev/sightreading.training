@@ -37,7 +37,7 @@ describe("rhythms", function() {
       ])
 
       expect(line.events[1]).toEqual({
-        start: 48, duration: 36, value: 2, dotted: true, triplet: false, rest: false
+        start: 48, duration: 36, name: "2.", value: 2, dotted: true, triplet: false, rest: false
       })
       expect(line.events[2].rest).toBe(true)
       expect(line.events[9].triplet).toBe(true)

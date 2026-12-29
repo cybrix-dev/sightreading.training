@@ -123,7 +123,8 @@ export function toleranceOf(line, bpm) {
 //   extra: the ticks of hits that don't belong to a note
 //   tendency: the average offset in milliseconds, null if nothing was close to a note
 //   counts: how often there was each of the results, and extra, short and ringing
-//   isPerfect: if there wasn't any mistake. Held notes and rests are only hints
+//   measures: for every measure if it was right
+//   isPerfect: if all of them were. Held notes and rests are only hints
 export function judgeLine(line, hits, bpm) {
   let tolerance = toleranceOf(line, bpm)
 
@@ -171,11 +172,19 @@ export function judgeLine(line, hits, bpm) {
     ringing: count(({isRinging}) => isRinging),
   }
 
+  let measureOf = ticks => Math.max(0, Math.floor(ticks / BEAT / line.beats))
+  let mistakes = line.events
+    .filter((event, idx) => !event.rest && events[idx].result != "right")
+    .map(({start}) => measureOf(start))
+    .concat(extra.map(measureOf))
+  let measures = Array.from({ length: measureOf(line.length) }, (_, idx) => !mistakes.includes(idx))
+
   return {
     events,
     extra,
     tendency: closeOffsets.length ? Math.round(average(closeOffsets)) : null,
     counts,
-    isPerfect: counts.right == notes.length && !extra.length,
+    measures,
+    isPerfect: measures.every(isRight => isRight),
   }
 }

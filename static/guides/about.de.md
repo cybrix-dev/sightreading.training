@@ -35,6 +35,7 @@ nach dem Standard General MIDI liegen.
 ## Die Übungen
 
 * **[Noten lesen](/)** – Zufällige Noten, die du liest und spielst. So liest du wirklich und spielst nicht aus dem Gedächtnis. Am Anfang ist es ein Ton nach dem anderen. Unter **Einstellungen** wählst du ein Level oder stellst selbst ein, wie schwer es wird. Für mehrere Töne gleichzeitig brauchst du ein MIDI-Klavier.
+* **[Rhythmus](/rhythm)** – Vier Takte lesen und mit dem Metronom auf einer beliebigen Taste spielen. Danach siehst du an jeder Note, ob sie pünktlich war. In 16 Levels geht es von Viertelnoten bis zu Triolen, siehe [Rhythmus lesen](/guide/rhythm).
 * **[Mitspielen](/play-along)** – Fertige Lieder zum Mitspielen. Du bestimmst das Tempo und kannst ein Metronom mitlaufen lassen.
 * **[Gehörbildung](/ear-training)** – Übungen für dein Gehör: Intervalle erkennen und Melodien nachspielen.
 * **[Karteikarten](/flash-cards)** – Zufällige Karten, mit denen du dir Musiktheorie einprägst und sie schneller abrufst: Intervalle, Akkorde und die Vorzeichen der Dur- und Moll-Tonarten. Intervalle und Tonarten kannst du auch am MIDI-Klavier beantworten. Akkorde und Tonarten haben Levels, die nach denselben Regeln wechseln wie beim [Notenlesen](/guide/generators): Die App schlägt sie dir vor oder wechselt von allein. Wie viel du für das nächste Level brauchst, hängt hier aber davon ab, wie viel darin vorkommt: Du musst jeden Akkord zweimal richtig haben, oder jede Tonart zweimal in beiden Schlüsseln, alles hintereinander.
@@ -64,6 +65,10 @@ springt ein zweites **Stopp** an den Anfang.
 
 **Aufnahme** ist für den Rhythmus da, wie die Leertaste: Sie startet das Mitspielen,
 wiederholt eine Zeile mit Fehlern und zeigt nach einer fehlerfreien die nächste.
+
+**Weiter** überspringt, was gerade dran ist: Beim Rhythmus kommt eine neue Zeile, beim
+Notenlesen die nächste Note und bei der Gehörbildung eine andere Melodie. Bei den
+Karteikarten geht es wie mit **Play** erst nach dem **Auflösen** weiter.
 
 # Tipps für das Blattspiel
 
