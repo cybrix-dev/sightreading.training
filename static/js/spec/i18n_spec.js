@@ -9,6 +9,7 @@ import {AutoChords} from "st/auto_chords"
 import {TASKS, KEY_LEVELS} from "st/key_cards"
 import {RHYTHM_LEVELS, parseLine} from "st/rhythms"
 import {countLine} from "st/rhythm_layout"
+import {MIDI_BUTTONS} from "st/midi_buttons"
 
 describe("i18n", function() {
   let placeholders = text => (text.match(/\{\w+\}/g) || []).sort()
@@ -69,6 +70,10 @@ describe("i18n", function() {
     let keys = RHYTHM_LEVELS.map(({id}) => `rhythm_level.${id}`)
       .concat(counts.filter(({syllable}) => syllable).map(({syllable}) => `rhythm.count.${syllable}`))
     expect(keys.filter(key => !(key in LOCALES.en))).toEqual([])
+  })
+
+  it("has texts for all midi buttons", function() {
+    expect(MIDI_BUTTONS.filter(button => !(`midi.button.${button}` in LOCALES.en))).toEqual([])
   })
 
   it("fills in parameters", function() {

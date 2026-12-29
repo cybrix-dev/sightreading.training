@@ -7,6 +7,7 @@ import {t} from "st/i18n"
 import Lightbox from "st/components/lightbox"
 import MidiSelector from "st/components/midi_selector"
 import MidiInstrumentPicker from "st/components/midi_instrument_picker"
+import MidiButtonSettings from "st/components/midi_button_settings"
 import Select from "st/components/select"
 import {MidiChannel} from "st/midi"
 import styles from "./device_picker_lightbox.module.css"
@@ -16,6 +17,7 @@ export default class DevicePickerLightbox extends Lightbox {
 
   static propTypes = {
     midi: types.object,
+    midiButtons: types.object.isRequired, // see st/midi_buttons
   }
 
   constructor(props) {
@@ -28,6 +30,7 @@ export default class DevicePickerLightbox extends Lightbox {
     }
 
     this.instrumentPickerRef = React.createRef()
+    this.buttonSettingsRef = React.createRef()
   }
 
   midiConfiguration() {
@@ -39,6 +42,8 @@ export default class DevicePickerLightbox extends Lightbox {
       outputIdx: instrumentPicker ? instrumentPicker.getSelectedIdx() : null,
       outputChannel: instrumentPicker ? instrumentPicker.getCurrentChannel() : null,
       outputDeviceType: this.state.outputDeviceType,
+      // they can only be changed with midi
+      midiButtons: this.buttonSettingsRef.current?.getControllers() ?? this.props.midiButtons,
     }
   }
 
@@ -127,6 +132,11 @@ export default class DevicePickerLightbox extends Lightbox {
 
       {midiSetup}
       {this.renderOutputPicker()}
+
+      {this.props.midi && <MidiButtonSettings
+        ref={this.buttonSettingsRef}
+        midi={this.props.midi}
+        defaultControllers={this.props.midiButtons} />}
 
       <p>
         <button onClick={this.close.bind(this)}>{t("midi.save")}</button>

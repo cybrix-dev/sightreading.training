@@ -152,15 +152,7 @@ export class PlayAlongPage extends React.Component {
 
     this.keyMap = {
       " ": e => this.togglePlay(),
-      "esc": e => {
-        if (!this.state.songTimer) return
-
-        if (this.state.songTimer.running) {
-          this.state.songTimer.pause()
-        } else {
-          this.state.songTimer.reset(this.state.loopLeft || 0)
-        }
-      },
+      "esc": e => this.stopOrRewind(),
 
       "left": e => {
         if (!this.state.songTimer) return
@@ -170,6 +162,12 @@ export class PlayAlongPage extends React.Component {
         if (!this.state.songTimer) return
         this.state.songTimer.scrub(1)
       },
+    }
+
+    // see st/midi_buttons
+    this.midiButtons = {
+      play: () => this.togglePlay(),
+      stop: () => this.stopOrRewind(),
     }
   }
 
@@ -611,6 +609,19 @@ export class PlayAlongPage extends React.Component {
     this.forceUpdate()
   }
 
+  // goes back to the beginning if it's stopped already
+  stopOrRewind() {
+    if (!this.state.songTimer) { return }
+
+    if (this.state.songTimer.running) {
+      this.state.songTimer.pause()
+    } else {
+      this.state.songTimer.reset(this.state.loopLeft || 0)
+    }
+
+    this.forceUpdate()
+  }
+
   pressNote(note) {
     if (!this.state.song) return
 
@@ -713,13 +724,7 @@ export class PlayAlongPage extends React.Component {
         <button
           type="button"
           title={t("play.rewind")}
-          onClick={e => {
-            if (this.state.songTimer.running) {
-              this.state.songTimer.pause()
-            } else {
-              this.state.songTimer.reset(this.state.loopLeft || 0)
-            }
-          }}
+          onClick={e => this.stopOrRewind()}
         ><IconRewind width={15} /></button> :
         null
       }

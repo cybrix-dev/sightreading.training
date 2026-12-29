@@ -54,6 +54,11 @@ export default class MelodyPlaybackExercise extends React.Component {
       successes: 0,
     }
 
+    // see st/midi_buttons
+    this.midiButtons = {
+      play: () => this.playNext(),
+    }
+
     this.keyboardPressNote = this.keyboardPressNote.bind(this)
     this.keyboardReleaseNote = this.keyboardReleaseNote.bind(this)
   }
@@ -75,14 +80,8 @@ export default class MelodyPlaybackExercise extends React.Component {
     let [e, note] = parsed
 
     if (e == "dataEntry") {
-      if (!this.state.playing) {
-        // use the pitch wheel to trigger new melody or replay
-        if (this.state.currentNotes) {
-          this.playMelody()
-        } else {
-          this.pushMelody()
-        }
-      }
+      // use the pitch wheel to trigger new melody or replay
+      this.playNext()
     }
 
     if (e == "noteOn") {
@@ -94,6 +93,18 @@ export default class MelodyPlaybackExercise extends React.Component {
     }
   }
 
+
+  // the melody again, or the first one
+  playNext() {
+    // there's a new melody soon when it's locked
+    if (this.state.playing || this.state.locked) { return }
+
+    if (this.state.currentNotes) {
+      this.playMelody()
+    } else {
+      this.pushMelody()
+    }
+  }
 
   // see if the pressed notes buffer matches the melody
   checkForMatch() {

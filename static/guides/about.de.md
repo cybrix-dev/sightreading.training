@@ -49,6 +49,19 @@ MIDI funktioniert zum Beispiel mit Chrome und Edge. Der Browser fragt beim erste
 Mal, ob die App darauf zugreifen darf. Mit einem USB-OTG-Kabel kannst du dein
 Klavier sogar an ein Android-Handy oder -Tablet anschließen.
 
+Hat dein Keyboard Knöpfe für Play und Stopp, kannst du damit üben, ohne zur Maus zu
+greifen. Welche Knöpfe das sind, stellst du ebenfalls oben rechts ein: Klick auf
+**Anlernen** und drück dann den Knopf. Das macht **Play**:
+
+* **Noten lesen** – wechselt zwischen **Warten** und **Abspielen**
+* **Rhythmus** – spielt dir die Zeile vor
+* **Gehörbildung** – startet das automatische Abspielen der Intervalle, oder wiederholt die Melodie
+* **Karteikarten** – geht nach dem **Auflösen** weiter zur nächsten Karte
+* **Mitspielen** – startet das Lied
+
+Drückst du **Play** noch einmal oder **Stopp**, hört es wieder auf. Beim Mitspielen
+springt ein zweites **Stopp** an den Anfang.
+
 # Tipps für das Blattspiel
 
 ## Übe täglich

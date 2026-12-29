@@ -170,6 +170,12 @@ export default class MelodyRecognitionExercise extends React.Component {
       autoplayRandomizeRoot: true,
       autoplayIntervalOrder: "default",
     }
+
+    // see st/midi_buttons
+    this.midiButtons = {
+      play: () => this.state.loading || this.stopPlaying() || this.toggleAutoplay(),
+      stop: () => this.stopPlaying(),
+    }
   }
 
   componentDidMount() {
@@ -381,6 +387,37 @@ export default class MelodyRecognitionExercise extends React.Component {
     })
   }
 
+  toggleAutoplay() {
+    if (!this.state.autoplayTimer) {
+      this.autoplayNextInterval()
+      return
+    }
+
+    this.state.autoplayTimer.stop()
+
+    if (this.nosleep && this.nosleepEnabled) {
+      this.nosleep.disable()
+      this.nosleepEnabled = false
+    }
+
+    this.setState({
+      autoplayTimer: undefined,
+      autoplayState: undefined,
+    })
+  }
+
+  // Stops everything that's playing, it can also be a melody that was picked. Returns false
+  // if there was nothing
+  stopPlaying() {
+    if (this.state.autoplayTimer) {
+      this.toggleAutoplay()
+      return true
+    }
+
+    this.state.playingTimer?.stop()
+    return !!this.state.playingTimer
+  }
+
   render() {
     return <div className={styles.melody_recognition_exercise}>
       <div className={parentStyles.exercise_header}>
@@ -450,21 +487,7 @@ export default class MelodyRecognitionExercise extends React.Component {
         <button
           onClick={(e) => {
             e.preventDefault()
-            if (this.state.autoplayTimer) {
-              this.state.autoplayTimer.stop()
-
-              if (this.nosleep && this.nosleepEnabled) {
-                this.nosleep.disable()
-                this.nosleepEnabled = false
-              }
-
-              this.setState({
-                autoplayTimer: undefined,
-                autoplayState: undefined,
-              })
-            } else {
-              this.autoplayNextInterval()
-            }
+            this.toggleAutoplay()
           }}
           >{this.state.autoplayTimer ? t("ear.stop") : t("intervals.start_autoplay")}</button>
         {" "}

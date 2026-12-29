@@ -86,6 +86,11 @@ export default class NoteMathExercise extends React.PureComponent {
       cardNumber: 0,
     }
     this.rand = new MersenneTwister()
+
+    // see st/midi_buttons, it's the same as the button for the next card
+    this.midiButtons = {
+      play: () => this.state.revealed && this.skipCard(),
+    }
   }
 
   componentDidMount() {

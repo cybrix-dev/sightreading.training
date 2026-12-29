@@ -60,6 +60,12 @@ export default class SightReadingPage extends React.Component {
       " ": e => this.skipCurrentNote(),
     }
 
+    // see st/midi_buttons, there's nothing to play until the setup has been loaded
+    this.midiButtons = {
+      play: () => this.state.mode && this.toggleMode(),
+      stop: () => this.state.mode == "scroll" && this.enterWaitMode(),
+    }
+
     this.levelProgress = new LevelProgress()
     this.noteResults = new NoteResults()
     this.saveNoteResults = this.noteResults.save.bind(this.noteResults)
