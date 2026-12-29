@@ -1,0 +1,79 @@
+.rhythm_staff {
+    /* the same as for the notes in st/components/staff.module.css */
+    margin: 0 0 20px 0;
+    background: white;
+    overflow: hidden;
+
+    /* one and two rows need the same space, so that nothing below them moves */
+    display: flex;
+    align-items: center;
+    min-height: 300px;
+    padding: 10px 20px;
+
+    @media (max-width: 700px) {
+        min-height: 0;
+        padding: 10px;
+    }
+
+    svg {
+        display: block;
+        /* it's measured to find out how much fits, it shouldn't be the reason for the
+         * width itself */
+        position: relative;
+        flex: none;
+    }
+
+    .line {
+        fill: #666;
+    }
+
+    .symbol {
+        color: black;
+        fill: currentColor;
+
+        path {
+            fill: currentColor;
+        }
+    }
+
+    .beam {
+        fill: black;
+    }
+
+    text {
+        text-anchor: middle;
+        font-variant-numeric: lining-nums;
+        user-select: none;
+    }
+
+    .triplet {
+        font-family: serif;
+        font-size: 17px;
+        font-style: italic;
+        font-weight: bold;
+    }
+
+    /* what isn't played is counted silently */
+    .count {
+        fill: #aaa;
+
+        &.number {
+            font-weight: bold;
+        }
+
+        &.played {
+            fill: #333;
+        }
+    }
+
+    .count_in {
+        font-size: 32px;
+        font-weight: bold;
+        fill: var(--button-color);
+    }
+
+    .cursor {
+        fill: var(--button-color);
+        opacity: 0.6;
+    }
+}

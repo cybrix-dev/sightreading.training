@@ -7,6 +7,8 @@ import {STAVES, GENERATORS} from "st/data"
 import {LEVELS, levelName} from "st/levels"
 import {AutoChords} from "st/auto_chords"
 import {TASKS, KEY_LEVELS} from "st/key_cards"
+import {RHYTHM_LEVELS, parseLine} from "st/rhythms"
+import {countLine} from "st/rhythm_layout"
 
 describe("i18n", function() {
   let placeholders = text => (text.match(/\{\w+\}/g) || []).sort()
@@ -59,6 +61,13 @@ describe("i18n", function() {
   it("has texts for all tasks of the key signature cards", function() {
     let keys = TASKS.flatMap(task => [`keys.tasks.${task}`, `keys.task_details.${task}`])
       .concat(KEY_LEVELS.map(({mode}) => `keys.levels.${mode}`))
+    expect(keys.filter(key => !(key in LOCALES.en))).toEqual([])
+  })
+
+  it("has texts for all rhythm levels, and for counting", function() {
+    let counts = countLine(parseLine(4, "8 8 16 16 16 16 8t 8t 8t 4"))
+    let keys = RHYTHM_LEVELS.map(({id}) => `rhythm_level.${id}`)
+      .concat(counts.filter(({syllable}) => syllable).map(({syllable}) => `rhythm.count.${syllable}`))
     expect(keys.filter(key => !(key in LOCALES.en))).toEqual([])
   })
 

@@ -5,6 +5,7 @@ import {guideRoutes} from "st/components/pages/guide_pages"
 import StatsPage from "st/components/pages/stats"
 import FlashCardPage from "st/components/pages/flash_card_page"
 import EarTrainingPage from "st/components/pages/ear_training_page"
+import RhythmPage from "st/components/pages/rhythm_page"
 import {PlayAlongPageWithParams as PlayAlongPage} from "st/components/pages/play_along_page"
 import LatencyPage from "st/components/pages/latency"
 import MidiMonitorPage from "st/components/pages/midi_monitor"
@@ -16,6 +17,7 @@ import DevicePickerLightbox from "st/components/device_picker_lightbox"
 
 import {dispatch, trigger} from "st/events"
 import {readConfig, writeConfig} from "st/config"
+import {MidiChannel, findDevice} from "st/midi"
 import {csrfToken, FRONTEND_ONLY} from "st/globals"
 
 import * as React from "react"
@@ -45,7 +47,11 @@ class Layout extends React.Component {
         midi => {
           this.setState({midi}, () => {
             this.loadDefaultSettings()
+            this.restoreMidiOutput()
           })
+
+          // devices can be connected later, and programs started again
+          midi.addEventListener("statechange", () => this.restoreMidiOutput())
         },
         error => console.warn("failed to get MIDI")) // TODO: we shoudl show some kind of error lightbox possibly?
     }
@@ -64,6 +70,24 @@ class Layout extends React.Component {
           idx++
         }
       }
+    }
+  }
+
+  // the midi device that was used for the output the last time
+  restoreMidiOutput() {
+    let {midi, outputDeviceType, midiOutputChannel} = this.state
+
+    if (outputDeviceType != "midi" || midiOutputChannel?.output.state == "connected") {
+      return
+    }
+
+    let {name, channel, instrument} = readConfig("defaults:midiOut") || {}
+    let output = name && findDevice([...midi.outputs.values()], name)
+
+    if (output) {
+      midiOutputChannel = new MidiChannel(output, channel)
+      midiOutputChannel.setInstrument(instrument)
+      this.setState({ midiOutputChannel })
     }
   }
 
@@ -120,6 +144,8 @@ class Layout extends React.Component {
         <Route path="/staff2" element={<SightReadingPage useStaffTwo={true} {...pageProps} />} />
         {!FRONTEND_ONLY && <Route path="/login" element={<LoginPage/>} />}
         {!FRONTEND_ONLY && <Route path="/register" element={<RegisterPage/>} />}
+
+        <Route path="/rhythm" element={<RhythmPage {...pageProps} />} />
 
         <Route path="/ear-training">
           <Route path="interval-melodies" element={<EarTrainingPage exercise="melody_recognition" {...pageProps} />} />
@@ -266,6 +292,12 @@ class Layout extends React.Component {
         writeConfig("defaults:midiIn", input ? input.name : undefined)
         writeConfig("defaults:forwardMidi", config.forwardMidi ? "1" : undefined)
         writeConfig("defaults:outputDeviceType", config.outputDeviceType || undefined)
+
+        if (config.outputDeviceType == "midi" && output) {
+          writeConfig("defaults:midiOut", {
+            name: output.output.name, channel: output.channel, instrument: output.lastProgramNumber
+          })
+        }
       }} />
   }
 }
