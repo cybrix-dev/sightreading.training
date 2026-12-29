@@ -10,7 +10,15 @@
         }
     }
 
+    /* the text gets narrower when there isn't enough room for the navigation */
+    > div {
+        box-sizing: border-box;
+        flex: 0 1 680px;
+        min-width: 0;
+    }
+
     .page_navigation {
+        flex: none;
         width: 150px;
 
         > section {
@@ -64,6 +72,7 @@
 
 .page_container {
     margin: 0;
+    width: auto;
     align-self: flex-start;
     padding-top: 30px;
     padding-bottom: 30px;

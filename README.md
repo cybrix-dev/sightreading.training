@@ -27,7 +27,7 @@ Different from the original so far:
 * The last used level or settings are remembered
 * The speed can be changed while notes are scrolling
 * The intervals exercise is different each time
-* The app is available in German, including German note names. The guide will follow
+* The app and the guide are available in German, including German note names
 * Log in and register are hidden when the app runs without the backend
 * `npm test` runs the frontend specs without a browser or backend
 
