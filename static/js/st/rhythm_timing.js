@@ -5,6 +5,7 @@
 // that are still held
 
 import {BEAT, tickDuration} from "st/rhythms"
+import {parseNote} from "st/music"
 
 // How far off a note can be to be right, in milliseconds. Fast notes have to be closer: it's
 // never more than a part of the shortest one
@@ -25,9 +26,16 @@ const MAX_RINGING = BEAT / 4
 // far away from a note belongs to something else
 const UNMATCHED_COST = 0.6
 
+// Small extra cost when a hit has a different pitch than the note, so the right key wins
+// when two are close, while a single wrong key still matches the note
+const WRONG_NOTE_COST = 0.15
+
+let samePitch = (a, b) => !!a && !!b && parseNote(a) == parseNote(b)
+
 export class RhythmRecorder {
-  constructor(bpm) {
+  constructor(bpm, {withNotes=false}={}) {
     this.together = TOGETHER / tickDuration(bpm)
+    this.withNotes = withNotes
     this.hits = []
     this.held = {} // the hits of the keys that are down
   }
@@ -38,8 +46,8 @@ export class RhythmRecorder {
 
     let hit = this.hits[this.hits.length - 1]
 
-    if (!hit || ticks - hit.ticks > this.together) {
-      hit = { ticks, end: Infinity }
+    if (this.withNotes || !hit || ticks - hit.ticks > this.together) {
+      hit = this.withNotes ? { ticks, end: Infinity, note: key } : { ticks, end: Infinity }
       this.hits.push(hit)
     }
 
@@ -69,7 +77,8 @@ export function withoutCountIn(hits) {
 export function matchHits(notes, hits) {
   // costs[i][j] is for the first i notes and the first j hits
   let costs = [hits.map((_, j) => j * UNMATCHED_COST).concat(hits.length * UNMATCHED_COST)]
-  let pairCost = (note, hit) => Math.abs(hit.ticks - note.start) / BEAT
+  let pairCost = (note, hit) => Math.abs(hit.ticks - note.start) / BEAT +
+    (note.note && !samePitch(note.note, hit.note) ? WRONG_NOTE_COST : 0)
 
   notes.forEach((note, i) => {
     let row = [(i + 1) * UNMATCHED_COST]
@@ -116,8 +125,9 @@ export function toleranceOf(line, bpm) {
 
 // Returns:
 //   events: for every event of the line
-//     result: "right", "early", "late" or "missed" for a note
+//     result: "right", "early", "late", "wrong" or "missed" for a note
 //     offset: how much it was off in milliseconds, negative when it was early
+//     played: the note that was played, if it wasn't the right one
 //     isShort: if the note was released too early
 //     isRinging: if a note could still be heard in a rest
 //   extra: the ticks of hits that don't belong to a note
@@ -139,6 +149,15 @@ export function judgeLine(line, hits, bpm) {
 
     let offset = (hit.ticks - note.start) * tickDuration(bpm)
 
+    if (note.note && !samePitch(note.note, hit.note)) {
+      return {
+        result: "wrong",
+        offset: Math.round(offset),
+        played: hit.note,
+        isShort: false,
+      }
+    }
+
     return {
       result: Math.abs(offset) <= tolerance ? "right" : offset < 0 ? "early" : "late",
       offset: Math.round(offset),
@@ -158,14 +177,16 @@ export function judgeLine(line, hits, bpm) {
     .map(hit => hit.ticks)
 
   // others were probably read wrong, they don't tell much about the timing
-  let closeOffsets = events.map(({offset}) => offset)
-    .filter(offset => offset != null && Math.abs(offset) <= 2 * tolerance)
+  let closeOffsets = events
+    .filter(({result, offset}) => result != "wrong" && offset != null && Math.abs(offset) <= 2 * tolerance)
+    .map(({offset}) => offset)
 
   let count = condition => events.filter(condition).length
   let counts = {
     right: count(({result}) => result == "right"),
     early: count(({result}) => result == "early"),
     late: count(({result}) => result == "late"),
+    wrong: count(({result}) => result == "wrong"),
     missed: count(({result}) => result == "missed"),
     extra: extra.length,
     short: count(({isShort}) => isShort),

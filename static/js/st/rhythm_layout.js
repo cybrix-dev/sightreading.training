@@ -5,12 +5,19 @@
 // Everything is measured in units, the height of a notehead
 
 import {BEAT} from "st/rhythms"
+import {noteStaffOffset} from "st/music"
 
-// from the beginning of a row to the first note, the time signature is in between
+// from the beginning of a row to the first note, the time signature (and clef) is in between
 const ROW_START = 4.6
+const PITCHED_ROW_START = 7.4
 const ROW_END = 0.7
 // from a barline to the next note
 const BARLINE_GAP = 1.6
+
+// middle line of each 5-line staff, see noteStaffOffset in st/music (B5 for treble, D4 for bass)
+const MID_ROW = { treble: 41, bass: 29 }
+const STEM_LENGTH = 3.5
+const PITCHED_BEAM_STEM = 3
 
 // How much space a beat needs, by the shortest duration in it. In small windows the flags
 // of eighth notes get close to the next note
@@ -27,6 +34,14 @@ const SIZES = [
   { columns: 2, spacing: "wide", minUnit: 14, maxUnit: 20 },
   { columns: 2, spacing: "narrow", minUnit: 11, maxUnit: 20 },
   { columns: 1, spacing: "narrow", minUnit: 0, maxUnit: 13 },
+]
+
+// a 5-line staff is taller, so two rows need a smaller unit to fit without scrolling
+const PITCHED_SIZES = [
+  { columns: 4, spacing: "wide", minUnit: 13, maxUnit: 17 },
+  { columns: 2, spacing: "wide", minUnit: 12, maxUnit: 14 },
+  { columns: 2, spacing: "narrow", minUnit: 10, maxUnit: 14 },
+  { columns: 1, spacing: "narrow", minUnit: 0, maxUnit: 12 },
 ]
 
 // the length of a beam that doesn't get to another note
@@ -75,13 +90,14 @@ export function countLine({beats, length, events}) {
   return out
 }
 
-function findSize(shortest, width) {
+function findSize(shortest, width, isPitched) {
   // triplets need less than sixteenth notes, and there are always some of these too
   let beatWidths = BEAT_WIDTHS[shortest] || BEAT_WIDTHS[shortest > BEAT ? BEAT : BEAT / 4]
+  let rowStart = isPitched ? PITCHED_ROW_START : ROW_START
 
-  for (let {columns, spacing, minUnit, maxUnit} of SIZES) {
+  for (let {columns, spacing, minUnit, maxUnit} of isPitched ? PITCHED_SIZES : SIZES) {
     // 4 beats for every time signature, so that it's always the same in a level
-    let units = ROW_START + ROW_END + (columns - 1) * BARLINE_GAP + columns * 4 * beatWidths[spacing]
+    let units = rowStart + ROW_END + (columns - 1) * BARLINE_GAP + columns * 4 * beatWidths[spacing]
     let unit = width / units
 
     if (unit >= minUnit) {
@@ -116,9 +132,9 @@ function findBeamGroups(symbols) {
 }
 
 // the beams of a group of notes, level 1 is for sixteenth notes
-function groupBeams(group) {
+function groupBeams(group, stemDir, y) {
   let {row} = group[0]
-  let beams = [{ row, level: 0, from: group[0].x, to: group[group.length - 1].x }]
+  let beams = [{ row, level: 0, from: group[0].x, to: group[group.length - 1].x, y, stemDir }]
 
   for (let i = 0; i < group.length; i++) {
     if (group[i].value != 16) { continue }
@@ -137,7 +153,7 @@ function groupBeams(group) {
       }
     }
 
-    beams.push({ row, level: 1, from, to })
+    beams.push({ row, level: 1, from, to, y, stemDir })
   }
 
   return beams
@@ -149,19 +165,21 @@ function groupBeams(group) {
 //   width: of a row
 //   rowCount
 //   barlines: { row, x, isLast }
-//   symbols: the events of the line with { row, x, idx, isBeamed }, x is the middle of it
-//   beams: { row, level, from, to }, from and to are the middle of the notes
+//   symbols: the events of the line with { row, x, y, idx, isBeamed, stemDir, stemEnd }
+//   beams: { row, level, from, to, y, stemDir }, from and to are the middle of the notes
 //   triplets: { row, x }
 //   counts: see countLine, with { row, x }
 //   positionAt(ticks): { row, x }
 export function layoutLine(line, width) {
-  let {columns, unit} = findSize(line.shortest, width)
+  let isPitched = !!line.clef
+  let rowStart = isPitched ? PITCHED_ROW_START : ROW_START
+  let {columns, unit} = findSize(line.shortest, width, isPitched)
   let rowWidth = width / unit
   let measureLength = line.beats * BEAT
   let measureCount = line.length / measureLength
   columns = Math.min(columns, measureCount)
 
-  let beatWidth = (rowWidth - ROW_START - ROW_END - (columns - 1) * BARLINE_GAP) / (columns * line.beats)
+  let beatWidth = (rowWidth - rowStart - ROW_END - (columns - 1) * BARLINE_GAP) / (columns * line.beats)
   let measureWidth = line.beats * beatWidth
 
   let place = ticks => {
@@ -170,7 +188,7 @@ export function layoutLine(line, width) {
 
     return {
       row: Math.floor(measure / columns),
-      x: ROW_START + column * (measureWidth + BARLINE_GAP) + (ticks % measureLength) / BEAT * beatWidth,
+      x: rowStart + column * (measureWidth + BARLINE_GAP) + (ticks % measureLength) / BEAT * beatWidth,
     }
   }
 
@@ -180,7 +198,7 @@ export function layoutLine(line, width) {
     return { row, x: x + measureWidth }
   }
 
-  let symbols = line.events.map(event => {
+  let symbols = line.events.map((event, idx) => {
     let {row, x} = place(event.start)
 
     // it's in the middle between the barlines
@@ -188,11 +206,29 @@ export function layoutLine(line, width) {
       x += (measureWidth - BARLINE_GAP) / 2
     }
 
-    return { ...event, row, x }
+    let y = isPitched && event.note ? (MID_ROW[line.clef] - noteStaffOffset(event.note)) / 2 : 0
+    // on a 5-line staff, notes below the middle line have stems up (-1), on or above go down (+1)
+    let stemDir = !isPitched || y > 0 ? -1 : 1
+    let stemEnd = y + stemDir * STEM_LENGTH
+
+    return { ...event, row, x, y, idx, isBeamed: false, stemDir, stemEnd }
   })
 
+  let beamStem = isPitched ? PITCHED_BEAM_STEM : STEM_LENGTH
   let groups = findBeamGroups(symbols)
-  let beamed = new Set(groups.flat())
+  let beams = groups.flatMap(group => {
+    let ys = group.map(symbol => symbol.y)
+    let stemDir = !isPitched || Math.min(...ys) + Math.max(...ys) > 0 ? -1 : 1
+    let beamY = stemDir < 0 ? Math.min(...ys) - beamStem : Math.max(...ys) + beamStem
+
+    for (let symbol of group) {
+      symbol.isBeamed = true
+      symbol.stemDir = stemDir
+      symbol.stemEnd = beamY
+    }
+
+    return groupBeams(group, stemDir, beamY)
+  })
 
   let positionAt = ticks => {
     // it moves towards the first note while counting in
@@ -224,8 +260,8 @@ export function layoutLine(line, width) {
     barlines: Array.from({ length: measureCount }, (_, measure) => ({
       ...placeBarline(measure), isLast: measure == measureCount - 1
     })),
-    symbols: symbols.map((symbol, idx) => ({ ...symbol, idx, isBeamed: beamed.has(symbol) })),
-    beams: groups.flatMap(groupBeams),
+    symbols,
+    beams,
     triplets: groups.filter(([{triplet}]) => triplet).map(group => ({
       row: group[0].row, x: (group[0].x + group[group.length - 1].x) / 2
     })),

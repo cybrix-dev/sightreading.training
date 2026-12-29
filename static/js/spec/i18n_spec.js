@@ -7,7 +7,7 @@ import {STAVES, GENERATORS} from "st/data"
 import {LEVELS, levelName} from "st/levels"
 import {AutoChords} from "st/auto_chords"
 import {TASKS, KEY_LEVELS} from "st/key_cards"
-import {RHYTHM_LEVELS, parseLine} from "st/rhythms"
+import {RHYTHM_EXERCISES, RHYTHM_LEVELS, RHYTHM_NOTE_LEVELS, parseLine} from "st/rhythms"
 import {countLine} from "st/rhythm_layout"
 import {judgeLine} from "st/rhythm_timing"
 import {MIDI_BUTTONS} from "st/midi_buttons"
@@ -68,7 +68,8 @@ describe("i18n", function() {
 
   it("has texts for all rhythm levels, and for counting", function() {
     let counts = countLine(parseLine(4, "8 8 16 16 16 16 8t 8t 8t 4"))
-    let keys = RHYTHM_LEVELS.map(({id}) => `rhythm_level.${id}`)
+    let keys = [...RHYTHM_LEVELS, ...RHYTHM_NOTE_LEVELS].map(({id}) => `rhythm_level.${id}`)
+      .concat(RHYTHM_EXERCISES.map(name => `rhythm.exercise.${name}`))
       .concat(counts.filter(({syllable}) => syllable).map(({syllable}) => `rhythm.count.${syllable}`))
     expect(keys.filter(key => !(key in LOCALES.en))).toEqual([])
   })
