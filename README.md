@@ -34,6 +34,7 @@ Different from the original so far:
 * The last used level or settings are remembered
 * The speed can be changed while notes are scrolling
 * The MIDI device for the output is remembered, not only the one for the input
+* The play and stop buttons of a MIDI keyboard control the exercises. Which ones they are can be learned by pressing them
 * The intervals exercise is different each time
 * The app and the guide are available in German, including German note names
 * Log in and register are hidden when the app runs without the backend

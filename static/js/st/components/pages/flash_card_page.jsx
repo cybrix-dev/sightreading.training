@@ -186,6 +186,11 @@ export default class FlashCardPage extends React.PureComponent {
     }
   }
 
+  // see st/midi_buttons
+  get midiButtons() {
+    return this.exerciseRef.current?.midiButtons
+  }
+
   pressNote(note) {
     this.setState(({heldNotes}) => ({ heldNotes: {...heldNotes, [note]: true} }))
 

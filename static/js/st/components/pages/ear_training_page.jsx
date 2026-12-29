@@ -31,9 +31,13 @@ export default class EarTrainingPage extends React.Component {
   }
 
   onMidiMessage(message) {
-    if (this.currentExercise) {
-      this.currentExercise.onMidiMessage(message)
-    }
+    // not every exercise can be played
+    this.currentExercise?.onMidiMessage?.(message)
+  }
+
+  // see st/midi_buttons
+  get midiButtons() {
+    return this.currentExercise?.midiButtons
   }
 
   render() {

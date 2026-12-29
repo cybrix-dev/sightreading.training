@@ -103,6 +103,12 @@ export default class RhythmPage extends React.PureComponent {
       onEnd: () => this.stop(),
     })
 
+    // see st/midi_buttons
+    this.midiButtons = {
+      play: () => this.togglePlaying(),
+      stop: () => this.stop(),
+    }
+
     this.setLevel = this.setLevel.bind(this)
     this.setBpm = this.setBpm.bind(this)
     this.setShowCounting = this.setShowCounting.bind(this)

@@ -132,6 +132,10 @@ export default class ChordIdentificationExercise extends React.PureComponent {
       cardNumber: 1,
     }
 
+    // see st/midi_buttons, it's the same as the button for the next card
+    this.midiButtons = {
+      play: () => this.state.revealed && this.skipCard(),
+    }
   }
 
   componentDidMount() {
@@ -222,10 +226,7 @@ export default class ChordIdentificationExercise extends React.PureComponent {
         {" "}
         {notes.join(" – ")}
       </p>
-      <NextButton onClick={() => {
-        this.props.onSkip()
-        this.showNext()
-      }} />
+      <NextButton onClick={() => this.skipCard()} />
     </div>
   }
 
@@ -305,6 +306,12 @@ export default class ChordIdentificationExercise extends React.PureComponent {
         this.setState({ revealed: true })
       }} />
     </div>
+  }
+
+  // goes on after the solution was shown
+  skipCard() {
+    this.props.onSkip()
+    this.showNext()
   }
 
   showNext() {

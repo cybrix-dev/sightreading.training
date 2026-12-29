@@ -18,6 +18,7 @@ import DevicePickerLightbox from "st/components/device_picker_lightbox"
 import {dispatch, trigger} from "st/events"
 import {readConfig, writeConfig} from "st/config"
 import {MidiChannel, findDevice} from "st/midi"
+import {loadMidiButtons, saveMidiButtons, parseButton} from "st/midi_buttons"
 import {csrfToken, FRONTEND_ONLY} from "st/globals"
 
 import * as React from "react"
@@ -26,6 +27,9 @@ import {BrowserRouter, Route, Routes, Navigate} from "react-router-dom"
 import {SampleOutput} from "st/sample_output"
 
 import {init as initApp} from "st/app"
+
+// keyboards can send a button on several inputs at the same time, in milliseconds
+const SAME_BUTTON_TIME = 50
 
 class Layout extends React.Component {
   constructor(props) {
@@ -39,8 +43,11 @@ class Layout extends React.Component {
     this.state = {
       outputDeviceType: device,
       forwardMidi: readConfig("defaults:forwardMidi") == 1,
-      midiOutputChannel
+      midiOutputChannel,
+      midiButtons: loadMidiButtons(),
     }
+
+    this.onMidiButton = this.onMidiButton.bind(this)
 
     if (navigator.requestMIDIAccess) {
       navigator.requestMIDIAccess().then(
@@ -48,10 +55,14 @@ class Layout extends React.Component {
           this.setState({midi}, () => {
             this.loadDefaultSettings()
             this.restoreMidiOutput()
+            this.listenToMidiButtons()
           })
 
           // devices can be connected later, and programs started again
-          midi.addEventListener("statechange", () => this.restoreMidiOutput())
+          midi.addEventListener("statechange", () => {
+            this.restoreMidiOutput()
+            this.listenToMidiButtons()
+          })
         },
         error => console.warn("failed to get MIDI")) // TODO: we shoudl show some kind of error lightbox possibly?
     }
@@ -256,6 +267,9 @@ class Layout extends React.Component {
       this.state.midiOutputChannel.sendMessage(message.data)
     }
 
+    // see onMidiButton
+    if (parseButton(this.state.midiButtons, message)) { return }
+
     const page = this.currentPageRef && this.currentPageRef.current
 
     // proxy message to the current page
@@ -264,8 +278,32 @@ class Layout extends React.Component {
     }
   }
 
+  // the buttons might use another input than the keys, it doesn't have to be selected
+  listenToMidiButtons() {
+    for (let input of this.midiInputs()) {
+      // this doesn't do anything when it was added before
+      input.addEventListener("midimessage", this.onMidiButton)
+    }
+  }
+
+  onMidiButton(message) {
+    let {button, isPressed} = parseButton(this.state.midiButtons, message) || {}
+
+    // like the notes it's ignored when the browser tab isn't active
+    if (!isPressed || document.hidden || this.state.currentLightbox) { return }
+
+    let time = performance.now()
+    let isSame = this.lastButton?.button == button && time - this.lastButton.time < SAME_BUTTON_TIME
+    this.lastButton = { button, time }
+
+    if (!isSame) {
+      this.currentPageRef?.current?.midiButtons?.[button]?.()
+    }
+  }
+
   renderMidiLightbox() {
     return <DevicePickerLightbox
+      midiButtons={this.state.midiButtons}
       forwardMidi={this.state.forwardMidi}
       selectedInputIdx={this.state.midiInputIdx}
       selectedOutputChannel={this.state.midiOutputChannel}
@@ -287,8 +325,10 @@ class Layout extends React.Component {
           midiOutputChannel: output,
           midiOutputIdx: config.outputIdx,
           outputDeviceType: config.outputDeviceType,
+          midiButtons: config.midiButtons,
         })
 
+        saveMidiButtons(config.midiButtons)
         writeConfig("defaults:midiIn", input ? input.name : undefined)
         writeConfig("defaults:forwardMidi", config.forwardMidi ? "1" : undefined)
         writeConfig("defaults:outputDeviceType", config.outputDeviceType || undefined)

@@ -109,6 +109,11 @@ export default class KeyExercise extends React.PureComponent {
 
     this.rand = new MersenneTwister()
     this.state = this.startDeck()
+
+    // see st/midi_buttons, it's the same as the button for the next card
+    this.midiButtons = {
+      play: () => this.state.card.gaveUp && this.skipCard(),
+    }
   }
 
   componentDidUpdate(prevProps, prevState) {
@@ -181,6 +186,12 @@ export default class KeyExercise extends React.PureComponent {
         card.mistake ? DONE_TIME_AFTER_MISTAKE : DONE_TIME
       )
     }
+  }
+
+  // goes on after the solution was shown
+  skipCard() {
+    this.props.onSkip()
+    this.showNext()
   }
 
   showNext() {
@@ -270,10 +281,7 @@ export default class KeyExercise extends React.PureComponent {
       {card.phase == "key" ? this.renderKeys() : this.renderNotes()}
 
       {card.gaveUp ?
-        <NextButton onClick={() => {
-          this.props.onSkip()
-          this.showNext()
-        }} /> :
+        <NextButton onClick={() => this.skipCard()} /> :
         <RevealButton
           onClick={() => this.answer(revealCard)}
           // keeps its place so that the notes don't move

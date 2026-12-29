@@ -57,6 +57,19 @@ multiple notes at the same time.
 MIDI support is only available in Chrome at this time. If you have a USB OTG
 cable you can even connect your keyboard to your Android phone or tablet.
 
+If your keyboard has buttons for play and stop, you can practice without having to
+reach for the mouse. You choose the buttons on the top right too: click on **Learn**
+and then press the button. This is what **Play** does:
+
+* **Staff** -- switches between **Wait** and **Scroll**
+* **Rhythm** -- plays the line for you
+* **Ear Training** -- starts playing the intervals automatically, or repeats the melody
+* **Flash Cards** -- goes on to the next card after you've used **Show answer**
+* **Play Along** -- starts the song
+
+Press **Play** again or **Stop** to end it. In Play Along, a second **Stop** goes back
+to the beginning.
+
 # Tips for successful sight reading
 
 ## Practice daily
