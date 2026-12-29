@@ -111,6 +111,7 @@
     .toolbar {
         margin: 20px 0;
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         justify-content: end;
         gap: 10px;
@@ -123,6 +124,16 @@
         @media (max-width: 500px) {
             flex-direction: column;
             align-items: flex-end;
+        }
+
+        /* next to the other tools so that the staff doesn't move when it shows up */
+        > .level_suggestion {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-right: auto;
+            font-weight: bold;
+            white-space: nowrap;
         }
 
         > .labeled_tool {

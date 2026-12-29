@@ -23,14 +23,15 @@ Different from the original so far:
 * Gb major is written with a Cb instead of a B
 * Ledger lines match the written note when three or more notes are shown in a flat key
 * Scales and arpeggios with fingering for one or both hands, by [Jonny-Skelton](https://github.com/Jonny-Skelton/sightreading.training)
-* Practice levels that add one new thing at a time, and the last used settings are remembered
+* Practice levels that add one new thing at a time and suggest the next level when you're ready
+* The last used level or settings are remembered
 * The speed can be changed while notes are scrolling
 * The intervals exercise is different each time
 * `npm test` runs the frontend specs without a browser or backend
 
-Planned: suggesting the next level, and with credit to the forks they are based on,
-practicing your own notes ([ppietrus007](https://github.com/ppietrus007/sightreading.training.pp))
-and note values with stems and beams ([thomaswoj](https://github.com/thomaswoj/sightreading.training)).
+Planned, with credit to the forks they are based on: practicing your own notes
+([ppietrus007](https://github.com/ppietrus007/sightreading.training.pp)) and note
+values with stems and beams ([thomaswoj](https://github.com/thomaswoj/sightreading.training)).
 
 `main` holds this fork's version. `master` is an unchanged copy of the original,
 used to bring in its updates:

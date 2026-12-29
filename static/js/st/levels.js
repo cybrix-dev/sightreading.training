@@ -83,39 +83,42 @@ const EXERCISES = {
   },
 }
 
-// An exercise and the number of sharps or flats, ordered from easy to hard.
+// An exercise and its keys, ordered from easy to hard. Either C, or one key with
+// sharps and one with the same number of flats, see startLevel.
 //
 // Every level adds a single new thing. A new exercise always starts in C, and
 // sharps and flats are only added to an exercise that's already known
 export const LEVELS = [
   ["right-hand-five-notes", 0],
   ["left-hand-five-notes", 0],
+  // the notes from C to G include an F# in G major, but no Bb in F major. There
+  // it's only about the key signature
+  ["right-hand-five-notes", 1, -1],
+  ["left-hand-five-notes", 1, -1],
   ["both-staves", 0],
-  ["both-staves", 1],
+  ["both-staves", 1, -1],
   ["wider-range", 0],
-  ["wider-range", 1],
+  ["wider-range", 1, -1],
   ["one-note-per-hand", 0],
-  ["one-note-per-hand", 1],
+  ["one-note-per-hand", 1, -1],
   ["right-hand-triads", 0],
-  ["right-hand-triads", 1],
+  ["right-hand-triads", 1, -1],
   ["left-hand-triads", 0],
-  ["left-hand-triads", 1],
-  ["one-note-per-hand", 2],
+  ["left-hand-triads", 1, -1],
+  ["one-note-per-hand", 2, -2],
   ["moving-notes", 0],
-  ["moving-notes", 1],
+  ["moving-notes", 1, -1],
   ["three-notes", 0],
-  ["three-notes", 1],
-  ["three-notes", 3],
+  ["three-notes", 1, -1],
+  ["three-notes", 3, -3],
   ["four-note-chords", 0],
-  ["four-note-chords", 1],
+  ["four-note-chords", 1, -1],
   ["moving-chords", 0],
-  ["moving-chords", 1],
-].map(([exercise, count]) => ({
+  ["moving-chords", 1, -1],
+].map(([exercise, ...keys]) => ({
   ...EXERCISES[exercise],
-  id: `${exercise}-${count}`,
-
-  // one key with sharps and one with flats, see startLevel
-  keys: count ? [count, -count] : [0],
+  id: `${exercise}-${Math.abs(keys[0])}`,
+  keys,
 }))
 
 // levels are numbered by their position, starting with 1
@@ -123,10 +126,18 @@ export function levelNumber(level) {
   return LEVELS.indexOf(level) + 1
 }
 
+// undefined for the last level
+export function nextLevel(level) {
+  return LEVELS[levelNumber(level)]
+}
+
 // the name including the sharps and flats, for telling levels apart in a list
 export function levelLabel(level) {
-  let count = Math.abs(level.keys[0])
-  return count ? `${level.name}, ${count}♯ or ${count}♭` : level.name
+  let accidentals = level.keys
+    .filter(key => key != 0)
+    .map(key => `${Math.abs(key)}${key > 0 ? "♯" : "♭"}`)
+
+  return [level.name, accidentals.join(" or ")].filter(part => part).join(", ")
 }
 
 // Creates the setup for a level in one of its keys. Levels with two keys

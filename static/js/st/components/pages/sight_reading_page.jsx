@@ -20,8 +20,9 @@ import {isBlackKey} from "st/fingering"
 import {
   LEVELS, MIN_SPEED, MAX_SPEED,
   loadSetup, saveSetup, createSetup, resolveSetup, generateNotes,
-  findLevel, startLevel, levelNumber, loadLevelKeys
+  findLevel, startLevel, nextLevel, levelNumber, levelLabel, loadLevelKeys
 } from "st/levels"
+import LevelProgress from "st/level_progress"
 
 import * as React from "react"
 import classNames from "classnames"
@@ -52,9 +53,12 @@ export default class SightReadingPage extends React.Component {
       " ": e => this.skipCurrentNote(),
     }
 
+    this.levelProgress = new LevelProgress()
+
     const session = getSession()
 
     this.state = {
+      suggestNextLevel: false,
       newRenderer: props.useStaffTwo || false,
       noteShaking: false,
       anyOctave: false,
@@ -95,6 +99,12 @@ export default class SightReadingPage extends React.Component {
       "keySignature", "mode", "scrollSpeed"
     ].some(name => prevState[name] != this.state[name])) {
       saveSetup(this.currentSetup())
+
+      let level = this.currentLevel()
+      if (level != this.progressForLevel) {
+        this.progressForLevel = level
+        this.resetLevelProgress()
+      }
     }
   }
 
@@ -163,6 +173,8 @@ export default class SightReadingPage extends React.Component {
   // This generates a new set of notes, appropriate for when the generator or
   // generator parameters have changed in some say
   refreshNoteList() {
+    this.levelProgress.skip()
+
     let notes = generateNotes({
       staff: this.state.currentStaff,
       generator: this.state.currentGenerator,
@@ -182,6 +194,7 @@ export default class SightReadingPage extends React.Component {
 
         gaEvent("sight_reading", "note", "miss");
         this.state.stats.missNotes(missed);
+        this.levelProgress.miss()
 
         this.setState({
           noteShaking: true,
@@ -244,8 +257,11 @@ export default class SightReadingPage extends React.Component {
           notes.shift();
           notes.pushRandom();
           this.state.stats.hitNotes(touched);
+          this.levelProgress.hit()
 
           this.setState({
+            // stays until it's answered, even if there are mistakes after it
+            suggestNextLevel: this.state.suggestNextLevel || this.isReadyForNextLevel(),
             notes,
             noteShaking: false,
             heldNotes: {},
@@ -293,6 +309,8 @@ export default class SightReadingPage extends React.Component {
         }
       }, 300)
     }
+
+    this.levelProgress.skip()
 
     // Advance to next note
     let notes = this.state.notes.clone()
@@ -418,6 +436,7 @@ export default class SightReadingPage extends React.Component {
         },
         onLoop: function() {
           this.state.stats.missNotes(this.state.notes.currentColumn());
+          this.levelProgress.skip()
           let notes = this.state.notes.clone()
           notes.shift();
           notes.pushRandom();
@@ -452,6 +471,20 @@ export default class SightReadingPage extends React.Component {
   // undefined when something else than a level is configured
   currentLevel() {
     return this.state.mode && findLevel(this.currentSetup())
+  }
+
+  isReadyForNextLevel() {
+    let level = this.currentLevel()
+    return !!level && !!nextLevel(level) && this.levelProgress.isReady()
+  }
+
+  resetLevelProgress() {
+    this.levelProgress.reset()
+    this.setState({ suggestNextLevel: false })
+  }
+
+  setLevel(level) {
+    this.applySetup(startLevel(level, loadLevelKeys()[level.id]))
   }
 
   applySetup(setup) {
@@ -637,8 +670,7 @@ export default class SightReadingPage extends React.Component {
 
         levels={LEVELS}
         currentLevel={this.currentLevel()}
-        setLevel={this._setLevel ||= level =>
-          this.applySetup(startLevel(level, loadLevelKeys()[level.id]))}
+        setLevel={this._setLevel ||= this.setLevel.bind(this)}
 
         setGenerator={this._setGenerator ||= this.setGenerator.bind(this)}
 
@@ -695,6 +727,19 @@ export default class SightReadingPage extends React.Component {
     </div>
   }
 
+  renderLevelSuggestion() {
+    let level = this.state.suggestNextLevel && this.currentLevel()
+    if (!level) { return }
+
+    let next = nextLevel(level)
+
+    return <div className={styles.level_suggestion} role="status">
+      <span title={levelLabel(next)}>Ready for level {levelNumber(next)}?</span>
+      <button type="button" onClick={() => this.setLevel(next)}>Start</button>
+      <button type="button" className="outline" onClick={() => this.resetLevelProgress()}>Not now</button>
+    </div>
+  }
+
   renderWorkspace() {
     if (this.state.stats.streak) {
       var streak = <div className={sharedStyles.stat_container}>
@@ -748,6 +793,8 @@ export default class SightReadingPage extends React.Component {
     </div>
 
     let toolbar = <div className={styles.toolbar}>
+      {this.renderLevelSuggestion()}
+
       <div className={styles.labeled_tool}>
         <span className={styles.label}>Mode</span>
         <div
