@@ -78,6 +78,7 @@ describe("i18n", function() {
     let keys = Object.keys(counts).map(name => `rhythm.result.${name}`)
       .concat(["ready", "failed", "done"].map(name => `rhythm.measuring.${name}`))
       .concat(["failed", "blocked", "inactive"].map(name => `rhythm.sound_error.${name}`))
+      .concat(["known", "wrong"].map(name => `rhythm.not_counted.${name}`))
     expect(keys.filter(key => !(key in LOCALES.en))).toEqual([])
   })
 

@@ -175,6 +175,7 @@ export default class MelodyRecognitionExercise extends React.Component {
     this.midiButtons = {
       play: () => this.state.loading || this.stopPlaying() || this.toggleAutoplay(),
       stop: () => this.stopPlaying(),
+      next: () => this.skipMelody(),
     }
   }
 
@@ -404,6 +405,15 @@ export default class MelodyRecognitionExercise extends React.Component {
       autoplayTimer: undefined,
       autoplayState: undefined,
     })
+  }
+
+  // the same as the buttons for the next melody, there's another one for autoplay
+  skipMelody() {
+    if (this.state.autoplayTimer) {
+      this.state.autoplayTimer.stop("skip")
+    } else if (!this.state.playing && !this.state.loading) {
+      this.nextMelody()
+    }
   }
 
   // Stops everything that's playing, it can also be a melody that was picked. Returns false

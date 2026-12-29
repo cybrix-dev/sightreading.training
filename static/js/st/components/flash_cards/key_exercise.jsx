@@ -110,10 +110,9 @@ export default class KeyExercise extends React.PureComponent {
     this.rand = new MersenneTwister()
     this.state = this.startDeck()
 
-    // see st/midi_buttons, it's the same as the button for the next card
-    this.midiButtons = {
-      play: () => this.state.card.gaveUp && this.skipCard(),
-    }
+    // see st/midi_buttons, both are the same as the button for the next card
+    let goOn = () => this.state.card.gaveUp && this.skipCard()
+    this.midiButtons = { play: goOn, next: goOn }
   }
 
   componentDidUpdate(prevProps, prevState) {

@@ -109,6 +109,23 @@ describe("rhythm timing", function() {
       expect(results(judged)).toBe("right right right late")
     })
 
+    it("knows which measures were right", function() {
+      let line = parseLine(4, "4 4 2 | 2 4 4 | 1r | 4 4 4 4")
+      let measures = hits => judgeLine(line, hits, BPM).measures
+
+      expect(measures(play(line))).toEqual([true, true, true, true])
+      expect(measures([])).toEqual([false, false, true, false])
+      // the second note of the second measure
+      expect(measures(play(line, [0, 0, 0, 0, null]))).toEqual([true, false, true, true])
+      // hints don't matter
+      expect(measures(play(line).map(hit => ({ ...hit, end: hit.ticks + 1 })))).toEqual([true, true, true, true])
+
+      // something in the measure with the rest
+      expect(measures([...play(line).slice(0, 6), ...hitsAt(10), ...play(line).slice(6)])).toEqual([true, true, false, true])
+      // the first note of a measure belongs to it, even if it's played before the barline
+      expect(measures(play(line, [0, 0, 0, -150]))).toEqual([true, false, true, true])
+    })
+
     it("works when nothing was played", function() {
       let judged = judgeLine(line, [], BPM)
       expect(results(judged)).toBe("missed missed missed missed - missed missed")

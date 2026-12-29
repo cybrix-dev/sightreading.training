@@ -57,6 +57,7 @@ export default class MelodyPlaybackExercise extends React.Component {
     // see st/midi_buttons
     this.midiButtons = {
       play: () => this.playNext(),
+      next: () => this.state.playing || this.state.locked || this.pushMelody(),
     }
 
     this.keyboardPressNote = this.keyboardPressNote.bind(this)

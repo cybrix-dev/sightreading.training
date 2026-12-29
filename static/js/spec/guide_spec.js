@@ -5,6 +5,7 @@ import {readdirSync, readFileSync} from "fs"
 import {LOCALES, t} from "st/i18n"
 import {noteLabel} from "st/note_labels"
 import {LEVELS} from "st/levels"
+import {RHYTHM_LEVELS} from "st/rhythms"
 import {KeySignature} from "st/music"
 import SongParser from "st/song_parser"
 
@@ -33,6 +34,17 @@ describe("guide", function() {
         let keys = level.keys.map(key => noteLabel(KeySignature.forCount(key).name(), language))
         return `${t(`level.${level.exercise}`, {}, language)}: ${keys.join(` ${and} `)}`
       }))
+    }
+  })
+
+  it("lists the rhythm levels like the app", function() {
+    for (let language of languages) {
+      let listed = [...read("rhythm", language).matchAll(/^(\d+)\.\s+\*\*([^*]+)\*\* — .+$/gm)]
+        .map(([, number, name]) => `${number}. ${name}`)
+
+      expect(listed).withContext(language).toEqual(RHYTHM_LEVELS.map((level, idx) =>
+        `${idx + 1}. ${t(`rhythm_level.${level.id}`, {}, language)}`
+      ))
     }
   })
 

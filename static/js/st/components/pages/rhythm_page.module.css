@@ -1,9 +1,11 @@
 .rhythm_page {
-    /* the header is where it is when reading notes on a single staff, see flash_cards */
-    --centered-height: calc(404px + var(--keyboard-height));
+    /* the height of everything on the page, so that the header doesn't move when the
+     * keyboard is hidden */
+    --content-height: 480px;
+    --centered-height: calc(var(--content-height) + var(--keyboard-height));
 
     &:global(.keyboard_open) {
-        --centered-height: 404px;
+        --centered-height: var(--content-height);
     }
 
     .buttons {
@@ -56,6 +58,10 @@
         @media (max-width: 1100px) {
             padding: 0 20px;
         }
+    }
+
+    .not_counted {
+        color: #666;
     }
 
     .latency_settings {

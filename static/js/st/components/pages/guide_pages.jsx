@@ -107,6 +107,7 @@ export class GuidePage extends React.PureComponent {
           <ul>
             <li>{link("/about", t("guide.about"))}</li>
             <li>{link("/guide/generators", t("guide.generators"))}</li>
+            <li>{link("/guide/rhythm", t("guide.rhythm"))}</li>
             <li>{link("/guide/chords", t("guide.chords"))}</li>
             <li>{link("/guide/ear-training", t("nav.ear_training"))}</li>
           </ul>
@@ -130,6 +131,7 @@ export function guideRoutes() {
     </Route>
     <Route path="/guide" element={<GuidePage />}>
       <Route path="generators" element={<GuideContents title={t("guide.title.generators")} pageSource="generators" />} />
+      <Route path="rhythm" element={<GuideContents title={t("guide.title.rhythm")} pageSource="rhythm" />} />
       <Route path="chords" element={<GuideContents title={t("guide.title.chords")} pageSource="chord_generators" />} />
       <Route path="ear-training" element={<GuideContents title={t("guide.title.ear_training")} pageSource="ear_training" />} />
       <Route path="lml" element={<GuideContents title={t("guide.title.lml")} pageSource="lml" />} />

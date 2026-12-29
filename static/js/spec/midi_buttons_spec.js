@@ -3,7 +3,7 @@ import {
 } from "st/midi_buttons"
 
 describe("midi buttons", function() {
-  const CONTROLLERS = { play: 112, stop: 111, record: 113 }
+  const CONTROLLERS = { play: 112, stop: 111, record: 113, next: 110 }
 
   it("knows when a button is pressed", function() {
     let parse = (...data) => parseButton(CONTROLLERS, { data })
@@ -35,18 +35,18 @@ describe("midi buttons", function() {
   })
 
   it("never has two buttons with the same number", function() {
-    expect(assignController(CONTROLLERS, "play", 20)).toEqual({ play: 20, stop: 111, record: 113 })
+    expect(assignController(CONTROLLERS, "play", 20)).toEqual({ ...CONTROLLERS, play: 20 })
     expect(assignController(CONTROLLERS, "play", 112)).toEqual(CONTROLLERS)
 
     // they are swapped, learning the wrong button first isn't a problem
     let swapped = assignController(CONTROLLERS, "stop", 112)
-    expect(swapped).toEqual({ play: 111, stop: 112, record: 113 })
+    expect(swapped).toEqual({ ...CONTROLLERS, play: 111, stop: 112 })
     expect(assignController(swapped, "stop", 111)).toEqual(CONTROLLERS)
 
     // several can be turned off
     let off = assignController(assignController(CONTROLLERS, "stop", null), "record", null)
-    expect(off).toEqual({ play: 112, stop: null, record: null })
-    expect(assignController(off, "stop", 112)).toEqual({ play: null, stop: 112, record: null })
+    expect(off).toEqual({ ...CONTROLLERS, stop: null, record: null })
+    expect(assignController(off, "stop", 112)).toEqual({ ...CONTROLLERS, play: null, stop: 112, record: null })
   })
 
   it("accepts numbers that are typed in", function() {
@@ -84,9 +84,18 @@ describe("midi buttons", function() {
     })
 
     it("are remembered", function() {
-      let controllers = { play: 0, stop: null, record: 45 }
+      let controllers = { play: 0, stop: null, record: 45, next: 7 }
       saveMidiButtons(controllers)
       expect(loadMidiButtons()).toEqual(controllers)
+    })
+
+    it("add numbers for buttons that weren't there before", function() {
+      stored["defaults:midiButtons"] = JSON.stringify({ play: 20, stop: 21, record: null })
+      expect(loadMidiButtons()).toEqual({ play: 20, stop: 21, record: null, next: 110 })
+
+      // it's used for another one already
+      stored["defaults:midiButtons"] = JSON.stringify({ play: 110, stop: 111, record: 113 })
+      expect(loadMidiButtons()).toEqual({ play: 110, stop: 111, record: 113, next: null })
     })
 
     it("ignore what doesn't make sense", function() {

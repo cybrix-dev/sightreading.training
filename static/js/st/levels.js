@@ -287,7 +287,7 @@ export function saveSetup(setup) {
 }
 
 // if the level changes by itself instead of suggesting it
-// page: "sight_reading" or "flash_cards"
+// page: "sight_reading", "flash_cards" or "rhythm"
 export function loadAutoLevel(page) {
   return readConfig(`${page}:autoLevel`) === true
 }
