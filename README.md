@@ -27,6 +27,7 @@ Different from the original so far:
 * The last used level or settings are remembered
 * The speed can be changed while notes are scrolling
 * The intervals exercise is different each time
+* Log in and register are hidden when the app runs without the backend
 * `npm test` runs the frontend specs without a browser or backend
 
 Planned, with credit to the forks they are based on: practicing your own notes
@@ -55,7 +56,7 @@ npm run dev
 
 Then open <http://localhost:3000/>. The dev server bundles with esbuild,
 watches for changes, and reloads the page automatically. Backend-only features
-(login, stats, the play-along song library) will not function in this mode;
+(accounts, stats, the play-along song library) are not available in this mode;
 everything else works, including MIDI input and output.
 
 The full site build (backend + minified production assets) uses the
