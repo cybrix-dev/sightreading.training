@@ -18,8 +18,12 @@ const FADE = 0.03 // sounds crack when they stop suddenly
 // the instruments that come with the app, and the pitches that are needed from them
 const INSTRUMENTS = {
   woodblock: [60, 67],
-  // C4 to G4 for the left hand, C5 to G5 for the right hand and for rhythm only
-  acoustic_grand_piano: [48, 50, 52, 53, 55, 60, 62, 64, 65, 67],
+  // white keys from C4 to G6 for left hand, right hand, scales, and Hanon exercises
+  acoustic_grand_piano: [
+    48, 50, 52, 53, 55, 57, 59,
+    60, 62, 64, 65, 67, 69, 71,
+    72, 74, 76, 77, 79,
+  ],
 }
 
 // They are recorded at a low volume, at 1 the loudest part is only about a tenth of what's

@@ -1,0 +1,92 @@
+.technique_page {
+    --centered-height: auto;
+
+    > :first-child > :first-child {
+        padding-top: 12px;
+    }
+
+    .checklist {
+        margin: 0 0 8px 0;
+
+        @media (max-width: 1100px) {
+            margin: 0 20px 8px;
+        }
+    }
+
+    .focus_cue {
+        margin: 0 0 10px 0;
+        padding: 8px 14px;
+        background: #f4f5fa;
+        border-left: 3px solid var(--button-color);
+        border-radius: 4px;
+        font-size: 14px;
+        line-height: 1.4;
+        color: var(--body-color);
+
+        @media (max-width: 1100px) {
+            margin: 0 20px 10px;
+        }
+    }
+
+    .buttons {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .tempo {
+        margin: 0 auto 0 10px;
+
+        @media (max-width: 500px) {
+            margin-left: 0;
+        }
+    }
+
+    .sound_error {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 10px;
+        padding: 10px 15px;
+        background: color-mix(in oklab, var(--error-color), white 88%);
+        border-left: 4px solid var(--error-color);
+        font-size: 14px;
+        line-height: 1.4;
+
+        button {
+            flex: none;
+        }
+    }
+
+    .tool {
+        min-width: 105px;
+    }
+
+    .message {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 2px 18px;
+        min-height: 28px;
+        margin-bottom: -10px;
+        font-size: 14px;
+
+        @media (max-width: 1100px) {
+            padding: 0 20px;
+        }
+    }
+
+    .finished {
+        color: var(--rhythm-right);
+        font-weight: bold;
+    }
+
+    .latency_settings {
+        font-size: 14px;
+
+        > span {
+            margin: 0 10px;
+        }
+    }
+}

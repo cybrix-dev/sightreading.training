@@ -6,6 +6,7 @@ import StatsPage from "st/components/pages/stats"
 import FlashCardPage from "st/components/pages/flash_card_page"
 import EarTrainingPage from "st/components/pages/ear_training_page"
 import RhythmPage from "st/components/pages/rhythm_page"
+import TechniquePage from "st/components/pages/technique_page"
 import {PlayAlongPageWithParams as PlayAlongPage} from "st/components/pages/play_along_page"
 import LatencyPage from "st/components/pages/latency"
 import MidiMonitorPage from "st/components/pages/midi_monitor"
@@ -157,6 +158,7 @@ class Layout extends React.Component {
         {!FRONTEND_ONLY && <Route path="/register" element={<RegisterPage/>} />}
 
         <Route path="/rhythm" element={<RhythmPage {...pageProps} />} />
+        <Route path="/technique" element={<TechniquePage {...pageProps} />} />
 
         <Route path="/ear-training">
           <Route path="interval-melodies" element={<EarTrainingPage exercise="melody_recognition" {...pageProps} />} />
