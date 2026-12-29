@@ -70,6 +70,16 @@
         }
     }
 
+    .level_select {
+        display: block;
+    }
+
+    .level_keys {
+        margin: 8px 10px 0;
+        font-size: 13px;
+        color: #666;
+    }
+
     .generator_inputs {
         border: 1px solid var(--border-color);
         padding: 10px;

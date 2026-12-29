@@ -4,9 +4,44 @@ In order to provide unique sheet music to read, Sight Reading Trainer uses a ran
 
 Access the generator settings by clicking the **Configure** button on the main screen.
 
+## Levels
+
+If you don't want to choose everything yourself, pick a **Level** at the top of the settings. It sets the staff, generator, key and mode in one go.
+
+The levels are ordered from easy to hard, and each one adds a single new thing. A new exercise always starts in C major. Sharps and flats are only added once you know the exercise.
+
+1.  **Right hand, five notes** from middle C — C
+2.  **Left hand, five notes** — C
+3.  **Both staves**, two octaves — C
+4.  **Both staves** — G and F
+5.  **Wider range** — C
+6.  **Wider range** — G and F
+7.  **One note per hand** at the same time — C
+8.  **One note per hand** — G and F
+9.  **Right hand triads** — C
+10. **Right hand triads** — G and F
+11. **Left hand triads** — C
+12. **Left hand triads** — G and F
+13. **One note per hand**, two sharps or flats — D and Bb
+14. **Moving notes** — C
+15. **Moving notes** — G and F
+16. **Three notes at once** — C
+17. **Three notes at once** — G and F
+18. **Three notes at once**, three sharps or flats — A and Eb
+19. **Four note chords** — C
+20. **Four note chords** — G and F
+21. **Moving chords** — C
+22. **Moving chords** — G and F
+
+Levels with two keys switch between them each time you start them, so you read both sharps and flats. You can also switch yourself under **Key**.
+
+You can still change any other setting. If it doesn't match a level anymore it's shown as **Custom**. Your level or custom settings are remembered in this browser for your next visit.
+
 ## Choosing a staff
 
 The staff you choose configures the range of notes that are available to be read. The on-screen keyboard will display only the valid notes that can be played. Any notes generated will fall within the range of the staff chosen.
+
+When you switch to a different staff, the note range is reset to all the notes of the new staff.
 
 You can choose from the following:
 
