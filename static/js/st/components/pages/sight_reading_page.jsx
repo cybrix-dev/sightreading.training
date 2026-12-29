@@ -30,6 +30,7 @@ import LevelMessage from "st/components/level_message"
 import LevelBar from "st/components/level_bar"
 import NoteResults from "st/note_results"
 import {loadShowComputerKeys, saveShowComputerKeys} from "st/keyboard_input"
+import {loadHandHints, saveHandHints} from "st/hand_hints"
 import {t} from "st/i18n"
 import {majorKeyLabel} from "st/note_labels"
 
@@ -88,6 +89,7 @@ export default class SightReadingPage extends React.Component {
 
       bufferSize: 10,
       showComputerKeys: loadShowComputerKeys(),
+      handHints: loadHandHints(),
       scale: window.innerWidth < 1000 ? 0.8 : 1,
       stats: new NoteStats(session.currentUser),
       keySignature: new KeySignature(0),
@@ -635,6 +637,11 @@ export default class SightReadingPage extends React.Component {
     this.setState({ showComputerKeys })
   }
 
+  setHandHints(handHints) {
+    saveHandHints(handHints)
+    this.setState({ handHints })
+  }
+
   openStatsLightbox() {
     trigger(this, "showLightbox",
       <StatsLightbox
@@ -688,6 +695,9 @@ export default class SightReadingPage extends React.Component {
 
       showComputerKeys={this.state.showComputerKeys}
       setShowComputerKeys={this._setShowComputerKeys ||= this.setShowComputerKeys.bind(this)}
+
+      handHints={this.state.handHints}
+      setHandHints={this._setHandHints ||= this.setHandHints.bind(this)}
     />
   }
 
@@ -827,6 +837,8 @@ export default class SightReadingPage extends React.Component {
       noteWidth: this.state.noteWidth,
       noteShaking: this.state.noteShaking,
       scale: this.state.scale,
+      showHands: this.state.handHints.hands,
+      showFingers: this.state.handHints.fingers,
     })
   }
 }

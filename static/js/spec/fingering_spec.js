@@ -1,10 +1,11 @@
 import {
   extendOctaveFingering, majorScaleFingering, chromaticScaleFingering,
-  arpeggioFingering
+  arpeggioFingering, triadFingering, columnFingering, needsHands, fingerPlace
 } from "st/fingering"
 
-import {ScaleGenerator} from "st/generators"
-import {MajorScale, ChromaticScale} from "st/music"
+import {ScaleGenerator, PositionGenerator, SevenOpenNotes, ProgressionGenerator} from "st/generators"
+import {LEVELS, startLevel, resolveSetup, generateNotes} from "st/levels"
+import {MajorScale, ChromaticScale, parseNote} from "st/music"
 
 describe("fingering", function() {
   describe("scales", function() {
@@ -151,6 +152,189 @@ describe("fingering", function() {
       }
 
       new ScaleGenerator(new ChromaticScale("C"), { hand: "both", octaves: 2 })
+    })
+  })
+
+  describe("hands", function() {
+    let notesOf = (column, hand) => column.fingering
+      .filter(f => f.hand == hand).map(f => parseNote(f.note)).sort((a, b) => a - b)
+
+    // every column of a level in all of its keys
+    let columnsOf = level => level.keys.flatMap(key =>
+      [...generateNotes(resolveSetup({...startLevel(level), key}), 200)]
+    )
+
+    it("knows a hand that can play the notes in every level", function() {
+      for (let level of LEVELS) {
+        for (let column of columnsOf(level)) {
+          let context = `${level.id}: ${column}`
+          let left = notesOf(column, "left"), right = notesOf(column, "right")
+
+          // every note once
+          expect([...left, ...right].sort((a, b) => a - b)).withContext(context)
+            .toEqual([].concat(column).map(parseNote).sort((a, b) => a - b))
+
+          // at most an octave for each hand, and they don't cross
+          for (let hand of [left, right]) {
+            expect(hand.length ? hand[hand.length - 1] - hand[0] : 0).withContext(context).toBeLessThanOrEqual(12)
+          }
+          if (left.length && right.length) {
+            expect(left[left.length - 1]).withContext(context).toBeLessThan(right[0])
+          }
+        }
+      }
+    })
+
+    it("only uses the hand of the level when there's a single staff", function() {
+      let hands = { treble: "right", bass: "left" }
+
+      for (let level of LEVELS.filter(l => l.staff in hands)) {
+        for (let column of columnsOf(level)) {
+          expect(column.fingering.every(f => f.hand == hands[level.staff])).withContext(level.id).toBe(true)
+        }
+      }
+    })
+
+    it("has a fixed finger for every key in the levels with five notes", function() {
+      let fingers = {
+        "right-hand-five-notes": { C: 1, D: 2, E: 3, F: 4, G: 5 },
+        "left-hand-five-notes": { C: 5, D: 4, E: 3, F: 2, G: 1 },
+      }
+
+      let levels = LEVELS.filter(level => level.exercise in fingers)
+      expect(levels.length).toBe(4)
+
+      for (let level of levels) {
+        for (let column of columnsOf(level)) {
+          let [{note, finger}] = column.fingering
+          expect(finger).withContext(`${level.id} ${note}`).toBe(fingers[level.exercise][note[0]])
+        }
+      }
+    })
+
+    it("knows the fingers for triads in every inversion", function() {
+      expect([0, 1, 2].map(i => triadFingering(i, "right").join(""))).toEqual(["135", "125", "135"])
+      expect([0, 1, 2].map(i => triadFingering(i, "left").join(""))).toEqual(["531", "531", "521"])
+
+      let levels = LEVELS.filter(level => /triads/.test(level.exercise))
+      expect(levels.length).toBe(4)
+
+      for (let level of levels) {
+        let seen = new Set()
+
+        for (let column of columnsOf(level)) {
+          let sorted = [...column.fingering].sort((a, b) => parseNote(a.note) - parseNote(b.note))
+          let letters = sorted.map(f => "CDEFGAB".indexOf(f.note[0]))
+          // steps between the notes, the fourth is where the inversions differ
+          let steps = [(letters[1] - letters[0] + 7) % 7, (letters[2] - letters[1] + 7) % 7].join("")
+          let inversion = ["22", "23", "32"].indexOf(steps)
+          seen.add(inversion)
+
+          expect(sorted.map(f => f.finger)).withContext(`${level.id} ${column}`)
+            .toEqual(triadFingering(inversion, sorted[0].hand))
+        }
+
+        expect([...seen].sort()).withContext(level.id).toEqual([0, 1, 2])
+      }
+    })
+
+    it("has no fingers for notes that can be anywhere", function() {
+      let level = LEVELS.find(l => l.id == "wider-range-0")
+      expect(columnsOf(level).some(column => column.fingering.some(f => f.finger))).toBe(false)
+    })
+
+    it("starts positions with the thumb of the right or the little finger of the left hand", function() {
+      let notes = new MajorScale("C").getLooseRange("C3", "E5")
+
+      for (let [staffHand, first] of [["right", 1], ["left", 5]]) {
+        let g = new PositionGenerator(notes, { staffHand })
+
+        for (let i = 0; i < 20; i++) {
+          let columns = [...Array(5)].map(() => g.nextNote())
+          expect(columns.map(c => c.annotation)).toEqual([`${first}`, undefined, undefined, undefined, undefined])
+
+          // neighbors, every finger once, in the direction of the hand
+          let fingering = columns.map(c => c.fingering[0]).sort((a, b) => parseNote(a.note) - parseNote(b.note))
+          expect(fingering.map(f => f.finger)).toEqual(staffHand == "right" ? [1, 2, 3, 4, 5] : [5, 4, 3, 2, 1])
+          expect(fingering[0].note).toBe(columns[0][0])
+        }
+      }
+    })
+
+    it("splits wide chords between the hands", function() {
+      let g = new SevenOpenNotes(new MajorScale("C").getLooseRange("C3", "C7"), {})
+      for (let i = 0; i < 50; i++) {
+        let column = g.nextNote()
+        expect([notesOf(column, "left").length, notesOf(column, "right").length]).toEqual([2, 2])
+      }
+    })
+
+    it("plays the chords of progressions with one hand", function() {
+      let g = new ProgressionGenerator(new MajorScale("C"), ["C3", "C7"], [[1, "M7"], [4, "M"]], {})
+      for (let i = 0; i < 50; i++) {
+        let column = g.nextNote()
+        let average = column.map(parseNote).reduce((a, b) => a + b) / column.length
+        expect(new Set(column.fingering.map(f => f.hand))).toEqual(new Set([average < 60 ? "left" : "right"]))
+      }
+    })
+
+    it("falls back to the hand of the staff", function() {
+      expect(columnFingering(["C5"], "left")).toEqual([{ note: "C5", hand: "left" }])
+      expect(columnFingering("E6", "right")).toEqual([{ note: "E6", hand: "right" }])
+
+      // for both hands it's middle C
+      expect(columnFingering(["B4", "C5"], null)).toEqual([
+        { note: "B4", hand: "left" }, { note: "C5", hand: "right" }
+      ])
+    })
+
+    it("points out the hands when they change", function() {
+      let columns = [["C5"], ["E5"], ["C4"], ["C4", "C5"], ["D4", "D5"], ["D5"]]
+      expect(columns.map((_, i) => needsHands(columns, i, null))).toEqual([true, false, true, true, false, true])
+      expect(columns.map((_, i) => needsHands(columns, i, "right"))).toEqual([true, false, false, false, false, false])
+    })
+
+    it("points out a hand on the staff of the other one", function() {
+      let column = (left, right) => Object.assign([...left, ...right], {
+        fingering: [...left.map(note => ({ note, hand: "left" })), ...right.map(note => ({ note, hand: "right" }))]
+      })
+
+      let columns = [
+        column(["C4"], ["C5"]),
+        column(["D4"], ["D5"]),
+        // the left hand is above middle C, the right hand below
+        column(["C5", "E5"], ["C6"]),
+        column(["C4"], ["A4", "E5"]),
+        column(["B4"], ["C5"]),
+      ]
+      expect(columns.map((_, i) => needsHands(columns, i, null))).toEqual([true, false, true, true, false])
+    })
+
+    it("puts fingers above the right and below the left hand, and beside chords", function() {
+      let right = { note: "C5", hand: "right", finger: 1 }
+      let left = { note: "C4", hand: "left", finger: 5 }
+
+      expect(fingerPlace([right], "right")).toBe("above")
+      expect(fingerPlace([left], "left")).toBe("below")
+
+      // one note for each hand isn't a chord
+      expect(fingerPlace([left, right], "right")).toBe("above")
+      expect(fingerPlace([left, right], "left")).toBe("below")
+
+      let chord = [left, right, { note: "E5", hand: "right", finger: 3 }]
+      expect(fingerPlace(chord, "right")).toBe("beside")
+      expect(fingerPlace(chord, "left")).toBe("below")
+    })
+
+    it("knows all the notes of the positions up front", function() {
+      let g = new PositionGenerator(new MajorScale("C").getLooseRange("A4", "C7"), { staffHand: "right" })
+      let label = column => column.fingering.map(f => `${f.note} ${f.hand} ${f.finger}`).join()
+      let all = new Set(g.allColumns().map(label))
+
+      for (let i = 0; i < 200; i++) {
+        let column = g.nextNote()
+        expect(all.has(label(column))).withContext(label(column)).toBe(true)
+      }
     })
   })
 })

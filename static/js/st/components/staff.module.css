@@ -227,14 +227,20 @@
                 visibility: hidden;
             }
 
+            .finger {
+                font-size: 15px;
+                font-weight: bold;
+                font-variant-numeric: lining-nums;
+                line-height: 1;
+                color: #333;
+                /* keeps the numbers readable on top of the lines */
+                text-shadow: 0 0 2px white, 0 0 2px white, 0 0 3px white, 0 0 3px white;
+            }
+
             .finger_above, .finger_below {
                 position: absolute;
                 left: 50%;
                 transform: translateX(-50%);
-                font-size: 15px;
-                font-weight: bold;
-                line-height: 1;
-                color: #333;
             }
 
             .finger_above {
@@ -245,6 +251,32 @@
             .finger_below {
                 top: 100%;
                 margin-top: 6px;
+            }
+
+            .beside {
+                position: absolute;
+                left: 100%;
+                top: 50%;
+                transform: translate(6px, -50%);
+                display: flex;
+                align-items: center;
+                gap: 5px;
+
+                /* the same as group_offset */
+                &.after_offset {
+                    margin-left: 30px;
+                }
+            }
+
+            /* a box so that it isn't mistaken for the name of a note */
+            .hand {
+                padding: 1px 4px;
+                border-radius: 3px;
+                background: #666;
+                color: white;
+                font-size: 12px;
+                font-weight: bold;
+                line-height: 1;
             }
         }
 

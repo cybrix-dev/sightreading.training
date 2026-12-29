@@ -1,8 +1,13 @@
-// Piano fingering for scales and arpeggios. Fingers are numbered 1 (thumb)
-// to 5 (pinky). All functions take notes in ascending order and return one
-// finger per note; descending passages reuse the same finger for each note.
+// Which hand plays a note, and piano fingering for scales, arpeggios, triads and
+// five notes next to each other. Fingers are numbered 1 (thumb) to 5 (pinky). All
+// functions for fingers take notes in ascending order and return one finger per
+// note; descending passages reuse the same finger for each note.
+//
+// Generators attach it to the columns of notes they create:
+//   column.fingering = [{ note, hand: "left" or "right", finger }]
+// finger is only there if it's known. For random notes there's no right one
 
-import {parseNote} from "st/music"
+import {parseNote, MIDDLE_C_PITCH} from "st/music"
 
 const BLACK_KEYS = new Set([1, 3, 6, 8, 10])
 
@@ -212,4 +217,66 @@ export function arpeggioFingering(notes, hand) {
   }
 
   return out
+}
+
+// the hand that usually plays the staff, undefined if it's for both
+export function handForStaff(staff) {
+  return { treble: "right", bass: "left" }[staff.name]
+}
+
+// the hand for notes that are played by a single one, staffHand: see handForStaff
+export function handForNotes(notes, staffHand) {
+  if (staffHand) {
+    return staffHand
+  }
+
+  let average = notes.reduce((sum, note) => sum + parseNote(note), 0) / notes.length
+  return average < MIDDLE_C_PITCH ? "left" : "right"
+}
+
+// Fingers for five notes next to each other, every finger has its own key
+export function fiveFingerFingering(hand) {
+  return hand == "right" ? [1, 2, 3, 4, 5] : [5, 4, 3, 2, 1]
+}
+
+// Closed triads, inversion: 0 for root position. The middle finger moves where the
+// fourth is
+export function triadFingering(inversion, hand) {
+  if (hand == "right") {
+    return inversion == 1 ? [1, 2, 5] : [1, 3, 5]
+  }
+
+  return inversion == 2 ? [5, 2, 1] : [5, 3, 1]
+}
+
+// The hand and the finger for every note of a column, also for columns that come
+// without them: then it's the hand of the staff the note is on
+export function columnFingering(column, staffHand) {
+  return column.fingering || [].concat(column).map(note => ({
+    note, hand: handForNotes([note], staffHand)
+  }))
+}
+
+// If the hands have to be pointed out for the column at the index: for the one that's
+// played next, when they are different from the ones before, and when one of them plays
+// notes on the staff of the other one
+export function needsHands(columns, idx, staffHand) {
+  let hands = column => [...new Set(columnFingering(column, staffHand).map(({hand}) => hand))]
+    .sort().join(" ")
+
+  return idx == 0 ||
+    hands(columns[idx - 1]) != hands(columns[idx]) ||
+    columnFingering(columns[idx], staffHand)
+      .some(({note, hand}) => hand != handForNotes([note], staffHand))
+}
+
+// Where the finger numbers of a hand go in a column: above the notes of the right hand
+// and below the ones of the left hand, like in sheet music. In chords they are beside
+// the notes, so that it's clear which one they are for
+export function fingerPlace(fingering, hand) {
+  if (fingering.filter(f => f.hand == hand).length > 1) {
+    return "beside"
+  }
+
+  return hand == "right" ? "above" : "below"
 }

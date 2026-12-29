@@ -3,7 +3,9 @@ import {parseNote, noteName, MajorScale, Chord} from "st/music"
 import MersenneTwister from "mersennetwister"
 
 import {shuffled} from "st/util"
-import {scaleFingering, arpeggioFingering} from "st/fingering"
+import {
+  scaleFingering, arpeggioFingering, triadFingering, fiveFingerFingering, handForNotes
+} from "st/fingering"
 
 // takes generator object from data
 export function generatorDefaultSettings(generator, staff) {
@@ -167,6 +169,22 @@ export class Generator {
     this.smoothness = opts.smoothness || 0
   }
 
+  // remember which hand plays the notes, fingers: one for every note if they are known
+  withHand(column, hand, fingers=[]) {
+    column.fingering = column.map((note, idx) => ({ note, hand, finger: fingers[idx] }))
+    return column
+  }
+
+  // a single column for both hands
+  withBothHands(left, right) {
+    let column = left.concat(right)
+    column.fingering = [
+      ...this.withHand(left, "left").fingering,
+      ...this.withHand(right, "right").fingering,
+    ]
+    return column
+  }
+
   averagePitch(notes) {
     if (notes.length == 0) {
       throw new Error("trying to find average of empty note list")
@@ -271,6 +289,7 @@ export class RandomNotes extends Generator {
     this.notesPerColumn = opts.notes || 1
     this.scale = opts.scale
     this.hands = opts.hands || 2
+    this.staffHand = opts.staffHand
   }
 
   // divide up items into n groups, pick a item from each group
@@ -386,13 +405,20 @@ export class RandomNotes extends Generator {
 
     if (this.notesPerColumn < (this.hands == 1 ? 2 : 3)) {
       // skip the hand stuff since it messes with the distribution
-      return this.pickNDist(notes, this.notesPerColumn)
+      let column = this.pickNDist(notes, this.notesPerColumn)
+
+      if (column.length == 2) {
+        return this.withBothHands(column.slice(0, 1), column.slice(1))
+      }
+
+      return this.withFiveFingers(column)
     }
 
     let hands = this.handGroups(notes)
 
     if (hands.length == 1) {
-      return this.pickNDist(hands[0], this.notesPerColumn)
+      let column = this.pickNDist(hands[0], this.notesPerColumn)
+      return this.withHand(column, handForNotes(column, this.staffHand))
     }
 
     // take some notes from each hand group
@@ -408,8 +434,21 @@ export class RandomNotes extends Generator {
       }
     }
 
-    return this.pickNDist(hands[0], notesForLeft)
-      .concat(this.pickNDist(hands[1], notesForRight))
+    return this.withBothHands(
+      this.pickNDist(hands[0], notesForLeft),
+      this.pickNDist(hands[1], notesForRight)
+    )
+  }
+
+  // for a single note, the finger is only known if the hand never has to move
+  withFiveFingers(column) {
+    if (this.notes.length != 5) {
+      return this.withHand(column, handForNotes(column, this.staffHand))
+    }
+
+    let hand = handForNotes(this.notes, this.staffHand)
+    let fingers = fiveFingerFingering(hand)
+    return this.withHand(column, hand, column.map(note => fingers[this.notes.indexOf(note)]))
   }
 
   _nextNote() {
@@ -494,7 +533,15 @@ export class ShapeGenerator extends Generator {
 
     let bass = this.generator.int() % (this.notes.length - shapeMax)
 
-    return shape.map((offset) => this.notes[(bass + offset) % this.notes.length])
+    return this.addHands(
+      shape.map((offset) => this.notes[(bass + offset) % this.notes.length]),
+      this.shapes.indexOf(shape)
+    )
+  }
+
+  // override to tell which hands play the notes
+  addHands(column, shapeIdx) {
+    return column
   }
 
   // get the shape and all the inversions for it
@@ -527,7 +574,13 @@ export class TriadNotes extends ShapeGenerator {
   constructor(notes, opts) {
     super(opts)
     this.notes = notes
+    this.staffHand = opts && opts.staffHand
     this.shapes = this.inversions([0,2,4])
+  }
+
+  addHands(column, inversion) {
+    let hand = handForNotes(column, this.staffHand)
+    return this.withHand(column, hand, triadFingering(inversion, hand))
   }
 }
 
@@ -552,6 +605,11 @@ export class SevenOpenNotes extends ShapeGenerator {
 
     ]
   }
+
+  // too wide for a single hand
+  addHands(column) {
+    return this.withBothHands(column.slice(0, 2), column.slice(2))
+  }
 }
 
 export class ProgressionGenerator extends Generator {
@@ -562,6 +620,7 @@ export class ProgressionGenerator extends Generator {
     this.generator = new MersenneTwister()
     this.scale = scale;
     this.range = range;
+    this.staffHand = opts && opts.staffHand
 
     // calculate all the roots we can use to build chords on top of
     let roots = scale.getLooseRange(...range)
@@ -587,7 +646,8 @@ export class ProgressionGenerator extends Generator {
 
     let p = this.generator.int() % starts
 
-    return notes.slice(p, p + notesPerChord)
+    let column = [...notes.slice(p, p + notesPerChord)]
+    return this.withHand(column, handForNotes(column, this.staffHand))
   }
 
   nextNoteOld() {
@@ -611,13 +671,28 @@ export class PositionGenerator extends Generator {
   constructor(notes, opts) {
     super(opts)
     this.notes = notes
+    this.staffHand = opts && opts.staffHand
     this.generator = new MersenneTwister()
   }
 
+  // five notes next to each other with their fingers, from low to high
+  positionAt(offset) {
+    let notes = [...this.notes.slice(offset, offset + 5)]
+    let hand = handForNotes(notes, this.staffHand)
+    let fingers = fiveFingerFingering(hand)
+
+    return notes.map((note, i) => this.withHand([note], hand, [fingers[i]]))
+  }
+
+  // the lowest note of a position comes first
   getFingerSet() {
-    // choose a finger
-    let offset = this.generator.int() % (this.notes.length - 5)
-    return [0].concat(shuffled([1,2,3,4], this.generator)).map(i => this.notes[offset + i])
+    let [first, ...others] = this.positionAt(this.generator.int() % (this.notes.length - 5))
+    return [first, ...shuffled(others, this.generator)]
+  }
+
+  // the notes of every position, lets the staff size itself up front
+  allColumns() {
+    return [...Array(this.notes.length - 5).keys()].flatMap(offset => this.positionAt(offset))
   }
 
   nextNote() {
@@ -628,9 +703,9 @@ export class PositionGenerator extends Generator {
       first = true
     }
 
-    let out = [this.fingerSet.shift()]
+    let out = this.fingerSet.shift()
     if (first) {
-      out.annotation = "1"
+      out.annotation = `${out.fingering[0].finger}`
     }
 
     return out

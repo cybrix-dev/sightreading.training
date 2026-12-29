@@ -23,6 +23,7 @@ Different from the original so far:
 * Gb major is written with a Cb instead of a B
 * Ledger lines match the written note when three or more notes are shown in a flat key
 * Scales and arpeggios with fingering for one or both hands, by [Jonny-Skelton](https://github.com/Jonny-Skelton/sightreading.training)
+* The notes show which hand plays them, and which finger where that's clear. Both can be turned off
 * Flash cards for learning the key signatures of all major and minor keys: name the key and play its scale
 * The interval flash cards can be answered with a MIDI keyboard
 * The flash cards can show the answer

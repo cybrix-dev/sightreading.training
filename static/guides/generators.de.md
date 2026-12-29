@@ -76,6 +76,16 @@ Die **Übung** bestimmt, welche Noten als Nächstes kommen. Zu den meisten Übun
 
 Viele Übungen haben die Einstellung **Notennähe**. Je höher sie ist, desto näher liegen die nächsten Töne an den letzten, und desto weniger musst du springen. Dieselben Töne kommen dabei nicht zweimal hintereinander.
 
+## Hände und Finger
+
+Neben den Noten steht, welche Hand sie spielt: **R** für die rechte, **L** für die linke. Das siehst du an der Note, die gerade dran ist, beim Wechsel der Hände und wenn eine Hand im Notensystem der anderen spielt.
+
+Die Zahlen sind deine Finger, von 1 (Daumen) bis 5 (kleiner Finger). Bei der rechten Hand stehen sie über den Noten, bei der linken darunter, und bei Akkorden neben jeder Note. Es gibt sie in den Levels mit fünf Tönen, bei Dreiklängen, Handpositionen, Tonleitern und Arpeggien. Bei zufälligen Tönen in größerem Umfang fehlen sie, weil es dort nicht den einen richtigen Fingersatz gibt.
+
+Die Zahlen helfen am Anfang, verleiten aber dazu, nur noch sie zu lesen und nicht mehr die Noten. Schalte deshalb **Fingerzahlen anzeigen** unten in den Einstellungen aus, sobald es ohne geht. Die Hand kannst du dort auch ausblenden.
+
+Die App erkennt nur, welche Taste du drückst. Ob du die richtige Hand und den richtigen Finger nimmst, kann sie nicht prüfen.
+
 ## Zufall
 
 *   **Töne gleichzeitig** — wie viele Töne du auf einmal spielst
@@ -85,13 +95,13 @@ Viele Übungen haben die Einstellung **Notennähe**. Je höher sie ist, desto n�
 
 ## Handposition
 
-Hier spielst du mit ruhiger Hand, und jeder Finger hat seine eigene Taste. Die Töne kommen in Fünfergruppen. Über dem ersten steht eine **1**: Dort liegt der Daumen der rechten Hand. Die nächsten vier Töne spielst du mit den anderen Fingern, ohne die Hand zu verschieben. Dann kommt eine neue Position.
+Hier spielst du mit ruhiger Hand, und jeder Finger hat seine eigene Taste. Die Töne kommen in Fünfergruppen. Der erste ist immer der tiefste: Dort liegt rechts der Daumen (**1**) und links der kleine Finger (**5**). Die nächsten vier Töne spielst du mit den anderen Fingern, ohne die Hand zu verschieben. Dann kommt eine neue Position.
 
-Spielst du mit der linken Hand, liegt auf dem ersten Ton der kleine Finger.
+Hast du die Fingerzahlen ausgeschaltet, steht der Finger nur noch über dem ersten Ton jeder Gruppe. So siehst du trotzdem, wo eine neue Position beginnt.
 
 ## Tonleitern und Arpeggien
 
-Diese Übungen wiederholen die Tonleiter oder das Arpeggio der gewählten **Tonart**, erst hinauf, dann hinunter. Die Zahlen an den Noten sagen dir, welchen Finger du nimmst, von 1 (Daumen) bis 5 (kleiner Finger). Die Finger der rechten Hand stehen über den Noten, die der linken darunter.
+Diese Übungen wiederholen die Tonleiter oder das Arpeggio der gewählten **Tonart**, erst hinauf, dann hinunter. Die Zahlen an den Noten sagen dir, welchen Finger du nimmst.
 
 *   **Hand** — rechts, links oder beide im Abstand einer Oktave. Mit beiden Händen spielst du immer im Klaviersystem
 *   **Oktaven** — wie viele Oktaven es hinaufgeht
