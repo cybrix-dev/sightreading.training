@@ -9,6 +9,7 @@ import {AutoChords} from "st/auto_chords"
 import {TASKS, KEY_LEVELS} from "st/key_cards"
 import {RHYTHM_LEVELS, parseLine} from "st/rhythms"
 import {countLine} from "st/rhythm_layout"
+import {judgeLine} from "st/rhythm_timing"
 import {MIDI_BUTTONS} from "st/midi_buttons"
 
 describe("i18n", function() {
@@ -69,6 +70,14 @@ describe("i18n", function() {
     let counts = countLine(parseLine(4, "8 8 16 16 16 16 8t 8t 8t 4"))
     let keys = RHYTHM_LEVELS.map(({id}) => `rhythm_level.${id}`)
       .concat(counts.filter(({syllable}) => syllable).map(({syllable}) => `rhythm.count.${syllable}`))
+    expect(keys.filter(key => !(key in LOCALES.en))).toEqual([])
+  })
+
+  it("has texts for how a rhythm was played, and for measuring the latency", function() {
+    let {counts} = judgeLine(parseLine(4, "1"), [], 60)
+    let keys = Object.keys(counts).map(name => `rhythm.result.${name}`)
+      .concat(["ready", "failed", "done"].map(name => `rhythm.measuring.${name}`))
+      .concat(["failed", "blocked", "inactive"].map(name => `rhythm.sound_error.${name}`))
     expect(keys.filter(key => !(key in LOCALES.en))).toEqual([])
   })
 

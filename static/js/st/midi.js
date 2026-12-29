@@ -32,11 +32,14 @@ export function parseMidiMessage(message) {
   }
 }
 
-// Finds a midi device that was used before by its name. Some have a number in it that's
-// different every time they are started, like "Synth input port (5505:0)" of fluidsynth
-export function findDevice(devices, name) {
-  let withoutNumbers = name => name.replace(/\d+/g, "")
+// Some midi devices have a number in their name that's different every time they are
+// started, like "Synth input port (5505:0)" of fluidsynth
+export function withoutNumbers(name) {
+  return name.replace(/\d+/g, "")
+}
 
+// finds a midi device that was used before by its name
+export function findDevice(devices, name) {
   return devices.find(device => device.name == name) ||
     devices.find(device => withoutNumbers(device.name) == withoutNumbers(name))
 }

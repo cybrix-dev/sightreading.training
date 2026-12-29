@@ -62,6 +62,9 @@ greifen. Welche Knöpfe das sind, stellst du ebenfalls oben rechts ein: Klick au
 Drückst du **Play** noch einmal oder **Stopp**, hört es wieder auf. Beim Mitspielen
 springt ein zweites **Stopp** an den Anfang.
 
+**Aufnahme** ist für den Rhythmus da, wie die Leertaste: Sie startet das Mitspielen,
+wiederholt eine Zeile mit Fehlern und zeigt nach einer fehlerfreien die nächste.
+
 # Tipps für das Blattspiel
 
 ## Übe täglich

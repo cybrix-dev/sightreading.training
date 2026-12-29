@@ -1,6 +1,6 @@
 // Plays a line with a metronome, and tells what's heard at the moment
 
-import {BEAT} from "st/rhythms"
+import {BEAT, tickDuration} from "st/rhythms"
 import {BrowserOutput, MidiOutput} from "st/rhythm_output"
 
 // in seconds
@@ -10,7 +10,7 @@ const LATE = 0.05
 // What's heard when a line is played: the metronome, that starts a measure early to count
 // in, and the notes. Returns { ticks, sound, duration } in the order they are played, the
 // line starts at 0
-export function scheduleLine({beats, length, events}) {
+export function scheduleLine({beats, length, events}, withNotes=true) {
   let measureLength = beats * BEAT
   let sounds = []
 
@@ -19,7 +19,7 @@ export function scheduleLine({beats, length, events}) {
   }
 
   for (let {start, duration, rest} of events) {
-    if (!rest) {
+    if (withNotes && !rest) {
       sounds.push({ ticks: start, sound: "note", duration })
     }
   }
@@ -28,8 +28,8 @@ export function scheduleLine({beats, length, events}) {
 }
 
 export default class RhythmClock {
-  // onUpdate: called with the current ticks for every frame while playing, they are
-  //   negative while counting in
+  // onUpdate: called for every frame while playing, with the ticks that are heard when the
+  //   frame can be seen. They are negative while counting in
   // onEnd: called when the end of the line is reached, not when it's stopped
   constructor({onUpdate, onEnd}) {
     this.onUpdate = onUpdate
@@ -44,15 +44,20 @@ export default class RhythmClock {
   }
 
   // midiChannel: plays the line if there is one, otherwise it's the browser
-  async start(line, bpm, midiChannel) {
+  // withNotes: false if there should only be the metronome
+  // latency: how late keys are when they are played in time, in milliseconds. It only
+  //   changes ticksAt, see st/rhythm_latency
+  // extraTime: how long it goes on after the end of the line, in milliseconds
+  async start(line, {bpm, midiChannel, withNotes=true, latency=0, extraTime=0}) {
     this.stop()
 
     let output = midiChannel ? new MidiOutput(midiChannel) : this.browserOutput
     let run = this.run = {
-      line,
       output,
-      sounds: scheduleLine(line),
-      secondsPerTick: 60 / bpm / BEAT,
+      latency,
+      sounds: scheduleLine(line, withNotes),
+      end: line.length + extraTime / tickDuration(bpm),
+      secondsPerTick: tickDuration(bpm) / 1000,
     }
 
     try {
@@ -68,19 +73,18 @@ export default class RhythmClock {
     this.frame()
   }
 
-  frame() {
+  frame(time=performance.now()) {
     if (!this.run) { return }
     this.playSounds()
 
-    let ticks = this.ticksAt(performance.now())
-
-    if (ticks >= this.run.line.length) {
+    if (this.ticksAt(time) >= this.run.end) {
       this.stop()
       this.onEnd()
       return
     }
 
-    this.onUpdate(ticks)
+    let {output} = this.run
+    this.onUpdate(this.toTicks(output.timeAt(time) + output.drawAhead))
     this.run.request = window.requestAnimationFrame(this.frame)
   }
 
@@ -100,21 +104,30 @@ export default class RhythmClock {
     }
   }
 
-  // the ticks that are heard at a time from performance.now()
+  // false while it's still waiting for the output
+  get isRunning() {
+    return this.run?.startTime != null
+  }
+
+  // the ticks for a key, time: of the event, like performance.now()
   ticksAt(time) {
-    let {output, startTime, secondsPerTick} = this.run
-    return (output.timeAt(time) - startTime) / secondsPerTick
+    let {output, latency} = this.run
+    return this.toTicks(output.timeAt(time - latency))
+  }
+
+  // from the time of the output
+  toTicks(outputTime) {
+    let {startTime, secondsPerTick} = this.run
+    return (outputTime - startTime) / secondsPerTick
   }
 
   stop() {
-    let run = this.run
-    this.run = null
-
-    // otherwise nothing has been played yet
-    if (run && run.startTime != null) {
-      window.cancelAnimationFrame(run.request)
-      run.output.stop()
+    if (this.isRunning) {
+      window.cancelAnimationFrame(this.run.request)
+      this.run.output.stop()
     }
+
+    this.run = null
   }
 
   // it can't be used anymore after this

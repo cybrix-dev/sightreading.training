@@ -29,12 +29,12 @@ Different from the original so far:
 * The flash cards can show the answer
 * The chord flash cards have levels like the key signatures
 * F# major, written with an E# instead of an F
-* A page for reading rhythms, with 16 levels from quarter notes to triplets. It shows how to count, and plays the rhythm with a metronome
+* A page for reading rhythms, with 16 levels from quarter notes to triplets. It shows how to count, and plays the rhythm with a metronome. When you play along on any key, it shows which notes were too early, too late or missing. The delay of the speakers and the keyboard is measured for that
 * Practice levels that add one new thing at a time. The app suggests a harder or an easier level depending on how it's going, or switches by itself. A bar shows how close the next change is
 * The last used level or settings are remembered
 * The speed can be changed while notes are scrolling
 * The MIDI device for the output is remembered, not only the one for the input
-* The play and stop buttons of a MIDI keyboard control the exercises. Which ones they are can be learned by pressing them
+* The play, stop and record buttons of a MIDI keyboard control the exercises. Which ones they are can be learned by pressing them
 * The intervals exercise is different each time
 * The app and the guide are available in German, including German note names
 * Log in and register are hidden when the app runs without the backend

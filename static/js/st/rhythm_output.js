@@ -6,6 +6,7 @@
 //   lookahead: how early they can be scheduled
 //   play(sound, time, duration): "accent" and "click" of the metronome, or "note"
 //   timeAt(time): what's heard at a time from performance.now()
+//   drawAhead: how early something has to be drawn to be seen when it's heard
 //   stop(): silences everything, also what's only scheduled so far
 
 import Soundfont from "soundfont-player"
@@ -32,6 +33,9 @@ const BROWSER_SOUNDS = {
 // In milliseconds. It can take more than a second when nothing was played before
 const START_TIMEOUT = 4000
 
+// how many of the last measurements are used for the time of the clock
+const OFFSET_COUNT = 15
+
 // The browser can't play anything. The reason is "blocked" when it doesn't get to the audio
 // device, usually because of another program. It's "inactive" when the page hasn't been used
 // yet, browsers don't allow any sounds before that
@@ -46,6 +50,9 @@ export class NoOutputError extends Error {
 export class BrowserOutput {
   // everything can be scheduled at once, it's possible to stop it later
   lookahead = Infinity
+
+  // it takes about two frames until something can be seen
+  drawAhead = 0.035
 
   // The sounds are needed for playing, but take a while. This can be called earlier
   load() {
@@ -98,6 +105,8 @@ export class BrowserOutput {
       this.close()
       throw new NoOutputError("blocked")
     }
+
+    this.offsets = []
   }
 
   // The clock stands still until the audio device is open
@@ -116,7 +125,13 @@ export class BrowserOutput {
   // the device
   timeAt(time) {
     let {contextTime, performanceTime} = this.context.getOutputTimestamp()
-    return contextTime + (time - performanceTime) / 1000
+
+    // every now and then it's wrong by some milliseconds, the median doesn't change then
+    this.offsets.unshift(contextTime - performanceTime / 1000)
+    this.offsets.length = Math.min(this.offsets.length, OFFSET_COUNT)
+    let sorted = [...this.offsets].sort((a, b) => a - b)
+
+    return time / 1000 + sorted[Math.floor(sorted.length / 2)]
   }
 
   play(sound, time, duration) {
@@ -185,6 +200,10 @@ const CLICK_DURATION = 0.01
 export class MidiOutput {
   // what was sent can't be taken back
   lookahead = 0.2
+
+  // Less than in the browser, because synthesizers take a moment too. It isn't known how
+  // long, but it's less of a problem to see something early than late
+  drawAhead = 0.02
 
   // channel: a MidiChannel
   constructor(channel) {

@@ -70,6 +70,9 @@ and then press the button. This is what **Play** does:
 Press **Play** again or **Stop** to end it. In Play Along, a second **Stop** goes back
 to the beginning.
 
+**Record** is for rhythms, like the space key: it starts playing along, repeats a line
+with mistakes, and shows the next one after a line without any.
+
 # Tips for successful sight reading
 
 ## Practice daily
