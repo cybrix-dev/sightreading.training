@@ -23,7 +23,12 @@ Different from the original so far:
 * Gb major is written with a Cb instead of a B
 * Ledger lines match the written note when three or more notes are shown in a flat key
 * Scales and arpeggios with fingering for one or both hands, by [Jonny-Skelton](https://github.com/Jonny-Skelton/sightreading.training)
-* Practice levels that add one new thing at a time. The app suggests a harder or an easier level depending on how it's going, or switches by itself
+* Flash cards for learning the key signatures of all major and minor keys: name the key and play its scale
+* The interval flash cards can be answered with a MIDI keyboard
+* The flash cards can show the answer
+* The chord flash cards have levels like the key signatures
+* F# major, written with an E# instead of an F
+* Practice levels that add one new thing at a time. The app suggests a harder or an easier level depending on how it's going, or switches by itself. A bar shows how close the next change is
 * The last used level or settings are remembered
 * The speed can be changed while notes are scrolling
 * The intervals exercise is different each time

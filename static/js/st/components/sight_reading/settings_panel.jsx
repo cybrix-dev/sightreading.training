@@ -2,6 +2,7 @@ import * as React from "react"
 import classNames from "classnames"
 import Slider from "st/components/slider"
 import Select from "st/components/select"
+import KeyboardSettings from "st/components/keyboard_settings"
 import {trigger} from "st/events"
 import {generatorDefaultSettings, fixGeneratorSettings} from "st/generators"
 import styles from "st/components/settings_panel.module.css"
@@ -280,17 +281,9 @@ export class SettingsPanel extends React.PureComponent {
     // there's no keyboard for chord symbols
     if (this.props.currentStaff.mode != "notes") { return }
 
-    return <section className={classNames(styles.settings_group, styles.keyboard_settings)}>
-      <h4>{t("settings.keyboard")}</h4>
-      <label className={styles.checkbox_row}>
-        <input
-          type="checkbox"
-          checked={this.props.showComputerKeys}
-          onChange={e => this.props.setShowComputerKeys(e.target.checked)} />
-        {" "}
-        {t("settings.computer_keys")}
-      </label>
-    </section>
+    return <KeyboardSettings
+      showComputerKeys={this.props.showComputerKeys}
+      setShowComputerKeys={this.props.setShowComputerKeys} />
   }
 }
 

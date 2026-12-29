@@ -1,0 +1,156 @@
+.exercise_layout {
+    background: var(--body-background);
+
+    /* Empty rules to export class names that are only styled in nested contexts */
+    .fullscreen {}
+
+    .workspace {
+        display: flex;
+
+        @media (max-width: 1100px) {
+            display: block;
+        }
+
+        justify-content: center;
+        align-items: flex-start;
+        position: absolute;
+        top: 50px;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        overflow: auto;
+    }
+
+    &:global(.keyboard_open) .workspace {
+        bottom: var(--keyboard-height);
+        @media (max-width: 1100px) {
+            bottom: var(--keyboard-height-short);
+        }
+        @media (max-width: 800px) {
+            bottom: var(--keyboard-height-very-short);
+        }
+    }
+
+    &:global(.settings_open) .workspace {
+        left: var(--settings-panel-width);
+
+        /* the exercise uses the entire width, keep the rest away from the edges */
+        @media (max-width: 1210px) {
+            .header, .toolbar {
+                padding-left: 20px;
+                padding-right: 20px;
+            }
+        }
+    }
+
+    &.fullscreen {
+        width: 100%;
+        height: 100%;
+
+        .workspace {
+            top: 0;
+        }
+
+        .header, .keyboard_toggle, .toolbar {
+            display: none;
+        }
+    }
+
+    .workspace_wrapper {
+        /* centered, but the top can still be reached when there isn't enough room */
+        margin: auto 0;
+        flex: 1;
+        max-width: var(--default-width);
+        width: 100%;
+        /* pages can set this to have the header in the same place no matter how much
+         * there is below it */
+        height: var(--centered-height, auto);
+
+        @media (max-width: 1100px) {
+            max-width: none;
+            height: auto;
+        }
+    }
+
+    .header {
+        margin-bottom: 20px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+
+        @media (max-width: 1100px) {
+            margin-top: 20px;
+            padding-left: 20px;
+            padding-right: 20px;
+        }
+
+        .header_buttons {
+            white-space: nowrap;
+        }
+
+        .title {
+            margin: 5px 10px;
+            font-size: 14px;
+            color: #666;
+            white-space: nowrap;
+
+            .title_details {
+                margin-left: 8px;
+            }
+
+            /* the progress bar */
+            > div {
+                margin-top: 4px;
+            }
+        }
+
+        .stats {
+            flex: 1;
+            text-align: right;
+            white-space: nowrap;
+        }
+    }
+
+    .toolbar {
+        margin: 20px 0;
+        /* the same with and without anything in it, so that nothing moves */
+        min-height: 28px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: end;
+        gap: 10px;
+
+        @media (max-width: 1100px) {
+            padding: 0 20px;
+            margin-bottom: 40px;
+        }
+
+        @media (max-width: 500px) {
+            flex-direction: column;
+            align-items: flex-end;
+        }
+
+        > :global(.slider_input) {
+            margin: 0;
+        }
+    }
+
+    .keyboard_toggle {
+        position: absolute;
+        z-index: 2;
+        bottom: 10px;
+        right: 10px;
+    }
+
+    /* above the keyboard so that it doesn't cover any keys */
+    &:global(.keyboard_open) .keyboard_toggle {
+        bottom: calc(var(--keyboard-height) + 5px);
+        @media (max-width: 1100px) {
+            bottom: calc(var(--keyboard-height-short) + 5px);
+        }
+        @media (max-width: 800px) {
+            bottom: calc(var(--keyboard-height-very-short) + 5px);
+        }
+    }
+}

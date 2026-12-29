@@ -105,6 +105,14 @@ describe("scales", function() {
     ]);
   });
 
+  it("gets notes in F# MajorScale", function() {
+    let scale = new MajorScale("F#");
+    // the same keys on the piano as Gb, but written with E# instead of F
+    expect(scale.getRange(5)).toEqual([
+      "F#5", "G#5", "A#5", "B5", "C#6", "D#6", "E#6", "F#6"
+    ]);
+  });
+
   it("gets notes in F MajorScale", function() {
     let scale = new MajorScale("F");
     // TODO: should be Bb5
@@ -497,6 +505,7 @@ describe("key signature", function() {
     expect(new KeySignature(3).name()).toBe("A")
     expect(new KeySignature(4).name()).toBe("E")
     expect(new KeySignature(5).name()).toBe("B")
+    expect(new KeySignature(6).name()).toBe("F#")
 
     expect(new KeySignature(-1).name()).toBe("F")
     expect(new KeySignature(-2).name()).toBe("Bb")
@@ -504,6 +513,13 @@ describe("key signature", function() {
     expect(new KeySignature(-4).name()).toBe("Ab")
     expect(new KeySignature(-5).name()).toBe("Db")
     expect(new KeySignature(-6).name()).toBe("Gb")
+  })
+
+  it("gets the name of the minor key", function() {
+    let names = [6, 5, 4, 3, 2, 1, 0, -1, -2, -3, -4, -5, -6]
+      .map(count => new KeySignature(count).minorName())
+
+    expect(names.join(" ")).toBe("D# G# C# F# B E A D G C F Bb Eb")
   })
 
   it("gets key signature notes for C", function() {
@@ -646,6 +662,37 @@ describe("key signature", function() {
       if (key.count != -6) {
         expect(key.enharmonic("B5")).toBe("B5")
       }
+    }
+  })
+
+  it("writes F as E# in F# only", function() {
+    let fSharp = new KeySignature(6)
+    expect(["F5", "Gb5", "E#5", "B5"].map(n => fSharp.enharmonic(n))).toEqual([
+      "E#5", "F#5", "E#5", "B5"
+    ])
+    expect(fSharp.accidentalsForNote("E#5")).toBe(null)
+
+    for (let key of KeySignature.allKeySignatures()) {
+      if (key.count != 6) {
+        expect(key.enharmonic("F5")).toBe("F5")
+      }
+    }
+  })
+
+  it("uses the same keys on the piano for F# and Gb", function() {
+    let pitches = count => [...new MajorScale(new KeySignature(count)).getLooseRange("C4", "C6")].map(parseNote)
+    expect(pitches(6)).toEqual(pitches(-6))
+
+    expect(new MajorScale(new KeySignature(6)).allChords(3).map(c => c.toString())).toEqual([
+      "F#", "G#m", "A#m", "B", "C#", "D#m", "E#dim"
+    ])
+  })
+
+  it("writes every note of a key the way its key signature does", function() {
+    for (let key of KeySignature.allKeySignatures()) {
+      let notes = [...new MajorScale(key).getRange(4, 15)]
+      expect(notes.map(n => key.enharmonic(n))).withContext(key.name()).toEqual(notes)
+      expect(notes.map(n => key.accidentalsForNote(n)).every(n => n == null)).withContext(key.name()).toBe(true)
     }
   })
 

@@ -1,27 +1,17 @@
 .flash_card_page {
-    .flash_card_header {
-        display: flex;
-        align-items: center;
-        border-bottom: 1px solid color-mix(in srgb, var(--border-color), transparent 50%);
-        padding: 8px 20px;
-        background: rgba(255, 255, 255, 0.3);
+    /* the header is where it is when reading notes on a single staff, that page has
+     * this height. Without a keyboard there's more space to center it in */
+    --centered-height: calc(404px + var(--keyboard-height));
 
-        > .exercise_label {
-            flex: 1;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            font-weight: bold;
-        }
+    &:global(.keyboard_open) {
+        --centered-height: 404px;
     }
 
+    /* the same as for the notes in st/components/staff.module.css */
     .card_holder {
-        text-align: center;
-        margin: 40px 0;
-
-        @media (max-width: 1100px) {
-            margin-top: 0;
-        }
+        margin: 0 0 20px 0;
+        background: white;
+        overflow: hidden;
     }
 
     .no_cards_error {
@@ -46,66 +36,52 @@
     }
 
     .flash_card {
-        background: white;
         font-size: 80px;
-        display: inline-block;
         padding: 80px 40px;
         font-weight: bold;
-        position: relative;
+        text-align: center;
 
         @media (max-width: 1100px) {
             font-size: 60px;
-            display: block;
+        }
+
+        @media (max-width: 500px) {
+            font-size: 40px;
+            padding: 60px 20px;
+        }
+
+        /* cards that show a staff */
+        &.staff_card {
+            padding: 15px 0 10px 40px;
+            text-align: left;
+            /* larger text moves the notes down */
+            font-size: 16px;
+            font-weight: normal;
+
+            @media (max-width: 1100px) {
+                padding-left: 20px;
+            }
         }
     }
 
+    /* new cards come from the right like the notes */
     .card_row {
-        --card-transition-speed: 0.4s;
+        --card-transition-speed: 0.3s;
+        transition: opacity var(--card-transition-speed) ease, transform var(--card-transition-speed) ease-out;
 
         &:global(.show_card-enter) {
-            .flash_card {
-                opacity: 0.5;
-                transition: opacity var(--card-transition-speed) ease, transform var(--card-transition-speed) ease-out;
-                transform: scale(0.8, 0.8);
-
-                &::before {
-                    content: "";
-                    position: absolute;
-                    top: 0;
-                    right: 0;
-                    bottom: 0;
-                    left: 0;
-                    background: black;
-                    opacity: 0.5;
-                    transition: opacity var(--card-transition-speed) ease;
-                }
-            }
-
-            &:global(.show_card-enter-active) {
-                .flash_card {
-                    transform: scale(1, 1);
-                    opacity: 1;
-
-                    &::before {
-                        opacity: 0;
-                    }
-                }
-            }
+            opacity: 0;
+            transform: translate(100px, 0);
         }
 
-        &:global(.show_card-exit) {
-            .flash_card {
-                transform: rotate(0);
-                transition: all var(--card-transition-speed) ease-out;
-                opacity: 1;
-            }
+        &:global(.show_card-enter-active) {
+            opacity: 1;
+            transform: none;
+        }
 
-            &:global(.show_card-exit-active) {
-                .flash_card {
-                    transform: translate(-100px, 50px) rotate(-40deg);
-                    opacity: 0;
-                }
-            }
+        &:global(.show_card-exit-active) {
+            opacity: 0;
+            transform: translate(-100px, 0);
         }
     }
 
@@ -118,32 +94,90 @@
     }
 
     .card_options {
-        margin-top: 40px;
-        text-align: center;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+        padding: 0 20px;
+        /* enough for the solution, so that nothing moves when it's shown */
+        min-height: 90px;
 
-        > button {
-            margin-left: 15px;
+        button {
             font-size: 18px;
             padding: 10px 20px;
+        }
+    }
 
-            &:first-child {
-                margin-left: 0;
+    /* the names of the chords' roots, white keys below and black keys above */
+    .chord_roots {
+        width: 100%;
+        max-width: 620px;
+        display: grid;
+        grid-template-columns: repeat(14, minmax(0, 1fr));
+        gap: 6px 0;
+
+        .root_place {
+            display: flex;
+            /* the first name stays at the bottom when there's no room for two */
+            flex-wrap: wrap-reverse;
+            align-content: flex-start;
+            justify-content: center;
+            gap: 4px;
+            padding: 0 2px;
+        }
+
+        button {
+            flex: 1 0 38px;
+            padding: 10px 2px;
+            background: white;
+            border-color: var(--border-color);
+            color: #333;
+
+            &:hover {
+                background: #f3f3f3;
             }
         }
 
-        @media (max-width: 1100px) {
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            margin: 0;
-            padding: 10px;
-            background: color-mix(in srgb, var(--body-background), transparent 20%);
+        .black button {
+            background: #333;
+            border-color: #333;
+            color: white;
 
-            > button {
-                margin: 5px;
+            &:hover {
+                background: #444;
             }
         }
+
+        button.selected, button.selected:hover {
+            background: var(--button-color);
+            border-color: var(--button-color);
+            color: white;
+            box-shadow: 0 0 0 3px color-mix(in oklab, var(--button-color), white 50%);
+        }
+    }
+
+    .chord_types {
+        width: 100%;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+    }
+
+    .solution {
+        width: 100%;
+        margin: 0;
+        text-align: center;
+        font-size: 24px;
+
+        strong {
+            margin-right: 10px;
+        }
+    }
+
+    .select_all {
+        margin-top: 10px;
     }
 
     .exercise_selector {
@@ -170,18 +204,6 @@
 
         input {
             margin-right: 8px;
-        }
-    }
-}
-
-.chord_identification_exercise {
-    .flash_card {
-        padding-top: 10px;
-        padding-bottom: 10px;
-
-        :global(.staff)  {
-            min-width: 300px;
-            font-size: 12px;
         }
     }
 }

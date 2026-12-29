@@ -1,9 +1,12 @@
 import {LOCALES, LANGUAGES, pickLanguage, t} from "st/i18n"
-import {noteLabel, keyLabel, majorKeyLabel, chordLabel} from "st/note_labels"
-import {KeySignature, ChromaticKeySignature, Chord, noteName} from "st/music"
+import {
+  noteLabel, keyLabel, majorKeyLabel, minorLabelOfKey, minorKeyLabel, chordLabel, chordName
+} from "st/note_labels"
+import {KeySignature, ChromaticKeySignature, Chord, MajorScale, noteName} from "st/music"
 import {STAVES, GENERATORS} from "st/data"
 import {LEVELS, levelName} from "st/levels"
 import {AutoChords} from "st/auto_chords"
+import {TASKS, KEY_LEVELS} from "st/key_cards"
 
 describe("i18n", function() {
   let placeholders = text => (text.match(/\{\w+\}/g) || []).sort()
@@ -51,6 +54,12 @@ describe("i18n", function() {
     for (let {displayName} of AutoChords.allGenerators) {
       expect(`autochords.${displayName}` in LOCALES.en).withContext(displayName).toBe(true)
     }
+  })
+
+  it("has texts for all tasks of the key signature cards", function() {
+    let keys = TASKS.flatMap(task => [`keys.tasks.${task}`, `keys.task_details.${task}`])
+      .concat(KEY_LEVELS.map(({mode}) => `keys.levels.${mode}`))
+    expect(keys.filter(key => !(key in LOCALES.en))).toEqual([])
   })
 
   it("fills in parameters", function() {
@@ -110,12 +119,24 @@ describe("note labels", function() {
   it("names keys", function() {
     let names = KeySignature.allKeySignatures().map(key => majorKeyLabel(key, "de"))
     expect(names).toEqual([
-      "C-Dur", "G-Dur", "D-Dur", "A-Dur", "E-Dur", "H-Dur",
+      "C-Dur", "G-Dur", "D-Dur", "A-Dur", "E-Dur", "H-Dur", "Fis-Dur",
       "F-Dur", "B-Dur", "Es-Dur", "As-Dur", "Des-Dur", "Ges-Dur"
     ])
 
     expect(majorKeyLabel(new KeySignature(-2), "en")).toBe("Bb major")
     expect(keyLabel(new ChromaticKeySignature(), "de")).toBe("chromatisch")
+  })
+
+  it("names minor keys", function() {
+    let names = KeySignature.allKeySignatures().map(key => minorKeyLabel(key, "de"))
+    expect(names).toEqual([
+      "a-Moll", "e-Moll", "h-Moll", "fis-Moll", "cis-Moll", "gis-Moll", "dis-Moll",
+      "d-Moll", "g-Moll", "c-Moll", "f-Moll", "b-Moll", "es-Moll"
+    ])
+
+    expect(minorLabelOfKey(new KeySignature(-5), "de")).toBe("b")
+    expect(minorLabelOfKey(new KeySignature(-5), "en")).toBe("Bb")
+    expect(minorKeyLabel(new KeySignature(2), "en")).toBe("B minor")
   })
 
   it("names chords", function() {
@@ -124,5 +145,20 @@ describe("note labels", function() {
     expect(chordLabel(new Chord("F#", "m7b5"), "de")).toBe("Fism7b5")
     expect(chordLabel(new Chord("Eb", "M"), "de")).toBe("Es")
     expect(chordLabel(new Chord("Bb", "7"), "en")).toBe("Bb7")
+  })
+
+  it("spells out triads", function() {
+    let names = (root, language) =>
+      new MajorScale(root).allChords(3).map(chord => chordName(chord, language))
+
+    expect(names("C", "de")).toEqual([
+      "C-Dur", "d-Moll", "e-Moll", "F-Dur", "G-Dur", "a-Moll", "H vermindert"
+    ])
+    expect(names("Gb", "de")).toEqual([
+      "Ges-Dur", "as-Moll", "b-Moll", "Ces-Dur", "Des-Dur", "es-Moll", "F vermindert"
+    ])
+    expect(names("C", "en")).toEqual([
+      "C major", "D minor", "E minor", "F major", "G major", "A minor", "B diminished"
+    ])
   })
 })

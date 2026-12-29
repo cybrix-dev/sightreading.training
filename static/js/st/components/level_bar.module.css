@@ -1,0 +1,58 @@
+.level_bar {
+    display: flex;
+    align-items: center;
+    width: 220px;
+    max-width: 100%;
+    font-size: 12px;
+    font-weight: normal;
+    line-height: 14px;
+    color: #666;
+
+    /* always there so that the middle stays in place */
+    .number {
+        flex: none;
+        width: 20px;
+        text-align: center;
+    }
+
+    .half {
+        box-sizing: border-box;
+        flex: 1;
+        height: 10px;
+        display: flex;
+        background: white;
+        border: 1px solid var(--border-color);
+        overflow: hidden;
+
+        /* there's no level in this direction */
+        &.unavailable {
+            background: none;
+            border-style: dashed;
+            opacity: 0.6;
+        }
+    }
+
+    .fill {
+        transition: width 0.3s ease;
+    }
+
+    .previous {
+        justify-content: flex-end;
+        border-radius: 5px 0 0 5px;
+        /* marks the middle together with the border of the other half */
+        border-right-color: #666;
+
+        .fill {
+            background: var(--red);
+        }
+    }
+
+    .next {
+        border-radius: 0 5px 5px 0;
+        border-left-color: #666;
+
+        .fill {
+            background: color-mix(in oklab, var(--green), black 15%);
+        }
+    }
+}

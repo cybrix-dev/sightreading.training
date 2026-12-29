@@ -1,9 +1,10 @@
 
-import {CardHolder} from "st/components/flash_cards/common"
+import {
+  CardHolder, SelectAllButton, RevealButton, NextButton, staffScale
+} from "st/components/flash_cards/common"
 
 import * as React from "react"
 import classNames from "classnames"
-import MersenneTwister from "mersennetwister"
 
 import * as types from "prop-types"
 
@@ -12,11 +13,14 @@ import staffStyles from "st/components/staff.module.css"
 import settingsPanelStyles from "st/components/settings_panel.module.css"
 
 import {t} from "st/i18n"
-import {noteLabel} from "st/note_labels"
+import {noteLabel, chordName, majorKeyLabel} from "st/note_labels"
+import {
+  CHORD_LEVELS, ChordCardDeck, chordLevelSettings, chordRoots, findChordLevel, levelUpCount,
+  loadChordCardSettings, saveChordCardSettings
+} from "st/chord_cards"
 import NoteList from "st/note_list"
 
 import {KeySignature} from "st/music"
-import {ChordGenerator, MultiKeyChordGenerator} from "st/chord_generators"
 
 import {GStaff, FStaff, GrandStaff, ChordStaff} from "st/components/staves"
 
@@ -24,17 +28,40 @@ export default class ChordIdentificationExercise extends React.PureComponent {
   static exerciseName = t("flash_cards.chord_identification")
   static exerciseId = "chord_identification"
 
-  static notes = ["C", "D", "E", "F", "G", "A", "B"]
   static chordTypes = ["M", "m", "dim"]
 
   static propTypes = {
     settings: types.object.isRequired,
+    onHit: types.func.isRequired,
+    onMiss: types.func.isRequired,
+    onSkip: types.func.isRequired,
+    onNextCard: types.func.isRequired,
+  }
+
+  static levels = CHORD_LEVELS.map(level => {
+    let keys = level.stage == 0 ?
+      majorKeyLabel(new KeySignature(0)) : t("chords.stage", { count: level.stage })
+
+    return {
+      name: level.inversions ? t("chords.with_inversions", { keys }) : keys,
+      settings: chordLevelSettings(level),
+    }
+  })
+
+  static findLevel(settings) {
+    return findChordLevel(settings)
+  }
+
+  static levelUpCount(settings) {
+    return levelUpCount(settings)
   }
 
   static defaultSettings() {
-    return {
-      keySignatures: { "0": true }
-    }
+    return loadChordCardSettings()
+  }
+
+  static saveSettings(settings) {
+    saveChordCardSettings(settings)
   }
 
   static ExerciseOptions = class extends React.PureComponent {
@@ -44,12 +71,13 @@ export default class ChordIdentificationExercise extends React.PureComponent {
 
     render() {
       let settings = this.props.currentSettings
+      let keys = KeySignature.allKeySignatures()
 
       return <>
         <section className={settingsPanelStyles.settings_group}>
           <h4>{t("flash_cards.key_signature")}</h4>
           <div className={settingsPanelStyles.button_group}>
-            {KeySignature.allKeySignatures().map(ks => {
+            {keys.map(ks => {
               let count = "" + ks.count
               return <label key={ks.name()}>
                 <input
@@ -69,6 +97,12 @@ export default class ChordIdentificationExercise extends React.PureComponent {
               </label>
             })}
           </div>
+          <SelectAllButton
+            allSelected={keys.every(ks => settings.keySignatures[ks.count])}
+            onSelect={selected => this.props.updateSettings({
+              ...settings,
+              keySignatures: Object.fromEntries(keys.map(ks => [ks.count, selected]))
+            })} />
         </section>
         <section className={settingsPanelStyles.settings_group}>
           <h4>{t("flash_cards.inversions")}</h4>
@@ -92,7 +126,7 @@ export default class ChordIdentificationExercise extends React.PureComponent {
 
   constructor(props) {
     super(props)
-    this.rand = new MersenneTwister()
+    this.deck = new ChordCardDeck(props.settings)
 
     this.state = {
       cardNumber: 1,
@@ -106,6 +140,7 @@ export default class ChordIdentificationExercise extends React.PureComponent {
 
   componentDidUpdate(prevProps) {
     if (prevProps.settings != this.props.settings) {
+      this.deck = new ChordCardDeck(this.props.settings)
       this.setState(this.generateNext())
     }
   }
@@ -114,7 +149,7 @@ export default class ChordIdentificationExercise extends React.PureComponent {
     let card = this.state.currentCard
     let errorMessage = card ? null : <strong className={flashCardStyles.no_cards_error}>{t("flash_cards.none_enabled")}</strong>
 
-    return <div className={classNames(flashCardStyles.chord_identification_exercise, "flash_card_exercise")}>
+    return <div className="flash_card_exercise">
       {errorMessage}
       <CardHolder>{this.renderCurrentCard()}</CardHolder>
       {this.renderCardOptions()}
@@ -122,44 +157,25 @@ export default class ChordIdentificationExercise extends React.PureComponent {
   }
 
   generateNext() {
-    let sigs = KeySignature.allKeySignatures().filter(ks =>
-      this.props.settings.keySignatures["" + ks.count]
-    )
+    let card = this.deck.next()
 
-    let notes = 3
-    let keySignature = sigs[this.rand.int() % sigs.length]
-
-    if (!keySignature) {
+    if (!card) {
       return {
         currentCard: null
       }
     }
 
-    if (!this.generators) {
-      this.generators = {}
-    }
-
-    let generatorKey = `${keySignature.count}-${notes}`
-    if (!this.generators[generatorKey]) {
-      this.generators[generatorKey] = new ChordGenerator(keySignature, { notes })
-    }
-
-    let chord = this.generators[generatorKey].nextChord()
-
-    let inversion = this.props.settings.inversions ? this.rand.int() % 3 : 0
-
     return {
       cardNumber: this.state.cardNumber + 1,
       cardError: false,
       cardMistakes: null,
-      partialAnswer: null,
+      selectedRoot: null,
+      revealed: false,
 
       currentCard: {
-        notes,
+        ...card,
+        notes: 3,
         octave: 5,
-        keySignature,
-        chord,
-        inversion
       }
     }
   }
@@ -171,10 +187,10 @@ export default class ChordIdentificationExercise extends React.PureComponent {
       return
     }
 
-    let notes = card.chord.getRange(card.octave, card.notes, card.inversion)
+    let notes = this.cardNotes()
 
     return <div key={this.state.cardNumber} className={flashCardStyles.card_row}>
-      <div className={classNames(flashCardStyles.flash_card, {
+      <div className={classNames(flashCardStyles.flash_card, flashCardStyles.staff_card, {
         [staffStyles.errorshake]: this.state.cardError,
       })}>
         <GStaff
@@ -183,9 +199,33 @@ export default class ChordIdentificationExercise extends React.PureComponent {
           keySignature={card.keySignature}
           noteWidth={100}
           noteShaking={false}
-          scale={0.8}
+          scale={staffScale()}
         />
       </div>
+    </div>
+  }
+
+  // from bottom to top
+  cardNotes() {
+    let {chord, octave, notes, inversion} = this.state.currentCard
+    return chord.getRange(octave, notes, inversion)
+  }
+
+  renderSolution() {
+    let {chord, keySignature} = this.state.currentCard
+    let notes = [...this.cardNotes()]
+      .map(note => noteLabel(keySignature.enharmonic(note).replace(/\d+$/, "")))
+
+    return <div className={flashCardStyles.card_options}>
+      <p className={flashCardStyles.solution} role="status">
+        <strong>{chordName(chord)}</strong>
+        {" "}
+        {notes.join(" – ")}
+      </p>
+      <NextButton onClick={() => {
+        this.props.onSkip()
+        this.showNext()
+      }} />
     </div>
   }
 
@@ -194,68 +234,84 @@ export default class ChordIdentificationExercise extends React.PureComponent {
       return
     }
 
-    let notes = this.constructor.notes.map(note => ({ value: note, label: noteLabel(note) }))
-    let chordTypes = this.constructor.chordTypes.map(type => ({ value: type, label: t(`chord_type.${type}`) }))
-
-    // in German the name of Bb has nothing to do with the one of B
-    if (noteLabel("Bb") == "B") {
-      notes.push({ value: "Bb", label: "B" })
+    if (this.state.revealed) {
+      return this.renderSolution()
     }
 
-    let levels = [
-      notes,
-      this.state.partialAnswer && this.state.partialAnswer[0] == "Bb" ? chordTypes : [
-        ...chordTypes,
-        {value: "b", label: <span style={{ transform: "scale(1.5, 1.5)", display: "inline-block"}}>♭</span>},
-        {value: "#", label: <span style={{ transform: "scale(1.5, 1.5)", display: "inline-block"}}>♯</span>},
-      ],
-      chordTypes,
-    ]
-
-    let partialAnswer = this.state.partialAnswer || []
-
-    let isCompleteAnswer = v => this.constructor.chordTypes.some(type => v.endsWith(type))
-
-    let options = levels[partialAnswer.length].map(value => {
-      let displayLabel = value.label
-      let pushValue = value.value
-
-      let newAnswer = [...partialAnswer, pushValue]
-      let newAnswerStr = newAnswer.join("")
-
-      return <button
-        key={`${partialAnswer.length}-${pushValue}`}
-        type="button"
-        disabled={this.state.cardMistakes && this.state.cardMistakes[newAnswerStr]}
-        onClick={e => {
-          if (isCompleteAnswer(newAnswerStr)) {
-            this.checkAnswer(newAnswerStr)
-          } else {
-            this.setState({ partialAnswer: newAnswer })
-          }
-        }}
-      >{displayLabel}</button>
-    })
-
-    if (partialAnswer.length) {
-      options.push(
-        <button
-          key={`${partialAnswer.length} back`}
-          className="outline back_btn"
-          onClick={e => {
-            let newAnswer = [...partialAnswer]
-            newAnswer.pop()
-            this.setState({
-              partialAnswer: newAnswer
-            })
-          }}
-        >◀ {t("flash_cards.back")}</button>
-      )
-    }
-
-    return <div className={flashCardStyles.card_options} ref="cardOptions">
-      {options}
+    return <div className={flashCardStyles.card_options}>
+      {this.renderRoots()}
+      {this.renderChordTypes()}
     </div>
+  }
+
+  // arranged like the keys on the piano
+  renderRoots() {
+    let roots = chordRoots(this.props.settings)
+
+    // two names for the same key share their place
+    let places = new Map()
+    for (let root of roots) {
+      let place = `${root.isBlack} ${root.position}`
+      places.set(place, [...(places.get(place) || []), root])
+    }
+
+    return <div className={flashCardStyles.chord_roots}>
+      {[...places].map(([place, roots]) => {
+        let [{isBlack, position}] = roots
+
+        return <div
+          key={place}
+          className={classNames(flashCardStyles.root_place, {
+            [flashCardStyles.black]: isBlack
+          })}
+          // every white key is two columns wide, black keys start in the middle of one
+          style={{ gridColumn: `${position * 2 + (isBlack ? 2 : 1)} / span 2`, gridRow: isBlack ? 1 : 2 }}>
+          {roots.map(({root}) =>
+            <button
+              key={root}
+              type="button"
+              aria-pressed={this.state.selectedRoot == root}
+              className={classNames({
+                [flashCardStyles.selected]: this.state.selectedRoot == root
+              })}
+              onClick={() => this.setState({ selectedRoot: root })}
+            >{noteLabel(root)}</button>
+          )}
+        </div>
+      })}
+    </div>
+  }
+
+  renderChordTypes() {
+    let {selectedRoot, cardMistakes} = this.state
+
+    return <div className={flashCardStyles.chord_types}>
+      {this.constructor.chordTypes.map(type => {
+        let answer = `${selectedRoot}${type}`
+
+        return <button
+          key={type}
+          type="button"
+          disabled={!selectedRoot || !!(cardMistakes && cardMistakes[answer])}
+          onClick={() => this.checkAnswer(answer)}
+        >{t(`chord_type.${type}`)}</button>
+      })}
+
+      <RevealButton onClick={() => {
+        // it was wrong already if there were mistakes
+        if (!cardMistakes) {
+          this.props.onMiss()
+        }
+        this.setState({ revealed: true })
+      }} />
+    </div>
+  }
+
+  showNext() {
+    // there's a new card anyway when the level changes
+    if (!this.props.onNextCard()) {
+      this.setState(this.generateNext())
+    }
   }
 
   checkAnswer(answer) {
@@ -269,15 +325,18 @@ export default class ChordIdentificationExercise extends React.PureComponent {
     console.log("checking answer", answer, "expected", cardAnswer)
 
     if (cardAnswer == answer) {
-      this.setState(this.generateNext())
+      this.props.onHit()
+      this.showNext()
     } else {
+      this.props.onMiss()
+
       let mistakes = this.state.cardMistakes || {}
       mistakes[answer] = true
 
       this.setState({
         cardMistakes: mistakes,
         cardError: true,
-        partialAnswer: null,
+        selectedRoot: null,
       })
 
       let cardNumber = this.state.cardNumber

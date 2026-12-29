@@ -53,6 +53,30 @@ export function majorKeyLabel(keySignature, language=getLanguage()) {
   return t("key.major", { key: keyLabel(keySignature, language) }, language)
 }
 
+// Roots of minor keys and chords are written in lower case in German, eg. "b-Moll"
+function minorLabel(root, language) {
+  let label = noteLabel(root, language)
+  return language == "de" ? label.toLowerCase() : label
+}
+
+// short name of the minor key with the key signature, eg. "G" for two flats
+export function minorLabelOfKey(keySignature, language=getLanguage()) {
+  return minorLabel(keySignature.minorName(), language)
+}
+
+// eg. "G minor"
+export function minorKeyLabel(keySignature, language=getLanguage()) {
+  return t("key.minor", { key: minorLabelOfKey(keySignature, language) }, language)
+}
+
 export function chordLabel(chord, language=getLanguage()) {
   return chord.toString().replace(/^[A-G][#b]?/, root => noteLabel(root, language))
+}
+
+// spelled out, eg. "Bb minor", for the kinds of chords that have a text
+export function chordName(chord, language=getLanguage()) {
+  let type = chord.chordShapeName()
+  let root = type == "m" ? minorLabel(chord.root, language) : noteLabel(chord.root, language)
+
+  return t(`chord_name.${type}`, { root }, language)
 }
