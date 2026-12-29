@@ -5,7 +5,7 @@ import {MajorScale, parseNote, noteName} from "st/music"
 
 import {
   RandomNotes, SweepRangeNotes, MiniSteps, TriadNotes, SevenOpenNotes,
-  ProgressionGenerator, PositionGenerator, IntervalGenerator
+  ProgressionGenerator, PositionGenerator, IntervalGenerator, ScaleGenerator
 } from "st/generators"
 
 import {ChordGenerator, MultiKeyChordGenerator} from "st/chord_generators"
@@ -26,6 +26,34 @@ let noteRangeInput = {
   // default: [0, 99], // default is set automatically
   min: 0,
   max: 100,
+}
+
+let octavesInput = {
+  name: "octaves",
+  type: "range",
+  default: 1,
+  min: 1,
+  max: 3,
+}
+
+let handInput = {
+  name: "hand",
+  type: "select",
+  values: ScaleGenerator.HANDS.map(name => ({ name })),
+}
+
+// both hands needs the grand staff
+function handRequiredStaff(settings) {
+  return settings.hand == "both" ? "grand" : null
+}
+
+// picking a single clef while playing both hands drops to the matching hand
+function handSettingsForStaff(staff, settings) {
+  if (settings.hand == "both" && staff.name != "grand") {
+    return {...settings, hand: staff.name == "bass" ? "left" : "right"}
+  }
+
+  return settings
 }
 
 function staffRange(staff, noteRange) {
@@ -281,6 +309,51 @@ export const GENERATORS = [
         .getLooseRange(...staffRange(staff, options.noteRange))
 
       return new IntervalGenerator(notes, options)
+    }
+  },
+  {
+    name: "scales",
+    mode: "notes",
+    inputs: [
+      handInput,
+      octavesInput,
+    ],
+    requiredStaff: handRequiredStaff,
+    settingsForStaff: handSettingsForStaff,
+    create: function(staff, keySignature, options) {
+      return new ScaleGenerator(keySignature.defaultScale(), {
+        octaves: options.octaves,
+        hand: options.hand,
+      })
+    }
+  },
+  {
+    name: "arpeggios",
+    mode: "notes",
+    inputs: [
+      handInput,
+      octavesInput,
+      {
+        name: "inversion",
+        type: "select",
+        values: ScaleGenerator.INVERSIONS.map((name, idx) => ({
+          name, value: idx
+        })),
+      },
+    ],
+    requiredStaff: handRequiredStaff,
+    settingsForStaff: handSettingsForStaff,
+    create: function(staff, keySignature, options) {
+      let inversionInput = this.inputs.find(i => i.name == "inversion")
+      let inversion = inversionInput.values.find(v => v.name == options.inversion)
+
+      // chromatic key signature has no tonic triad, fall back to its major root
+      return new ScaleGenerator(new MajorScale(keySignature), {
+        octaves: options.octaves,
+        arpeggio: true,
+        inversion: inversion ? inversion.value : 0,
+        hand: options.hand,
+      })
     }
   },
   {

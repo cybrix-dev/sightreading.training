@@ -16,6 +16,9 @@ import styles from "st/components/staff.module.css"
 const DEFAULT_HEIGHT = 120
 const DEFAULT_MARGIN = 60
 
+// how many staff rows a finger number takes up next to its note
+const FINGERING_ROWS = 4
+
 export class Staff extends React.PureComponent {
   static propTypes = {
     // rendering props
@@ -46,25 +49,77 @@ export class Staff extends React.PureComponent {
   notesRowRange() {
     let min, max
 
+    let include = (lowRow, highRow) => {
+      if (min == null || lowRow < min) {
+        min = lowRow
+      }
+
+      if (max == null || highRow > max) {
+        max = highRow
+      }
+    }
+
+    let visible = note =>
+      !this.props.filterPitch || this.props.filterPitch(parseNote(note))
+
     if (this.props.notes instanceof SongNoteList) {
       this.props.notes.forEach(note => {
-        if (this.props.filterPitch) {
-          let pitch = parseNote(note.note)
-          if (!this.props.filterPitch(pitch)) {
-            return
-          }
+        if (!visible(note.note)) {
+          return
         }
 
         let row = noteStaffOffset(note.note)
+        include(row, row)
+      })
+    }
 
-        if (min == null || row < min) {
-          min = row
+    if (this.props.notes instanceof NoteList) {
+      let keySignature = this.props.keySignature
+      let toRow = note => noteStaffOffset(keySignature ? keySignature.enharmonic(note) : note)
+
+      let generator = this.props.notes.generator
+
+      // generators with a fixed cycle can tell us every note ahead of time
+      let columns = generator && generator.allColumns ?
+        [...this.props.notes, ...generator.allColumns()] : this.props.notes
+
+      columns.forEach(column => {
+        let notes = Array.isArray(column) ? column : [column]
+
+        for (let note of notes) {
+          if (!visible(note)) {
+            continue
+          }
+
+          let row = toRow(note)
+          include(row, row)
         }
 
-        if (max == null || row > max) {
-          max = row
+        // finger numbers sit above (right hand) or below (left hand) the note
+        for (let {note, hand} of column.fingering || []) {
+          if (!visible(note)) {
+            continue
+          }
+
+          let row = toRow(note)
+          if (hand == "left") {
+            include(row - FINGERING_ROWS, row)
+          } else {
+            include(row, row + FINGERING_ROWS)
+          }
         }
       })
+
+      // only grow while the same generator is running so the staff doesn't
+      // jump around as notes scroll through the buffer
+      if (generator) {
+        let previous = this.rowRangeCache
+        if (previous && previous.generator == generator && previous.min != null) {
+          include(previous.min, previous.max)
+        }
+
+        this.rowRangeCache = {generator, min, max}
+      }
     }
 
     return [min, max]
