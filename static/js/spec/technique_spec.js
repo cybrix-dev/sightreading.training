@@ -78,6 +78,14 @@ describe("technique curriculum", function() {
     }
   })
 
+  it("keeps left and right hand pitch ranges strictly separated on two-hand drills", function() {
+    for (let ex of TECHNIQUE_EXERCISES.filter(item => item.hand == "both")) {
+      let leftMax = Math.max(...ex.events.filter(e => e.hand == "left").map(e => parseNote(e.note)))
+      let rightMin = Math.min(...ex.events.filter(e => e.hand == "right").map(e => parseNote(e.note)))
+      expect(leftMax).withContext(ex.id).toBeLessThan(rightMin)
+    }
+  })
+
   it("builds Hanon No. 1, No. 2, and No. 5 in octaves with smooth transitions", function() {
     for (let id of ["hanon-1", "hanon-2", "hanon-5"]) {
       let ex = TECHNIQUE_EXERCISES.find(item => item.id == id)

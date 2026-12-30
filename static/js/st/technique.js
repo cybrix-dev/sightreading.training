@@ -15,6 +15,8 @@ import {t} from "st/i18n"
 export const TECHNIQUE_BEATS = 4
 export const TECHNIQUE_MEASURES = 4
 export const DEFAULT_TECHNIQUE_BPM = 60
+// three clean, even runs in a row to advance to the next exercise
+export const TECHNIQUE_LEVEL_UP_COUNT = 3
 
 const CONFIG_NAME = "technique:settings"
 
