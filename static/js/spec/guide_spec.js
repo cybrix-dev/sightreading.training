@@ -6,6 +6,7 @@ import {LOCALES, t} from "st/i18n"
 import {noteLabel} from "st/note_labels"
 import {LEVELS} from "st/levels"
 import {RHYTHM_LEVELS, RHYTHM_NOTE_LEVELS} from "st/rhythms"
+import {TECHNIQUE_EXERCISES} from "st/technique"
 import {KeySignature} from "st/music"
 import SongParser from "st/song_parser"
 
@@ -44,6 +45,18 @@ describe("guide", function() {
 
       let expected = [RHYTHM_LEVELS, RHYTHM_NOTE_LEVELS].flatMap(levels =>
         levels.map((level, idx) => `${idx + 1}. ${t(`rhythm_level.${level.id}`, {}, language)}`)
+      )
+      expect(listed).withContext(language).toEqual(expected)
+    }
+  })
+
+  it("lists the technique exercises like the app", function() {
+    for (let language of languages) {
+      let listed = [...read("posture", language).matchAll(/^(\d+)\.\s+\*\*([^*]+)\*\* — .+$/gm)]
+        .map(([, number, name]) => `${number}. ${name}`)
+
+      let expected = TECHNIQUE_EXERCISES.map((exercise, idx) =>
+        `${idx + 1}. ${t(`technique_exercise.${exercise.id}`, {}, language)}`
       )
       expect(listed).withContext(language).toEqual(expected)
     }

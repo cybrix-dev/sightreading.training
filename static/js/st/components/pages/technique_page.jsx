@@ -6,10 +6,13 @@ import ExerciseLayout from "st/components/exercise_layout"
 import Hotkeys from "st/components/hotkeys"
 import Keyboard from "st/components/keyboard"
 import KeyboardSettings from "st/components/keyboard_settings"
+import LevelBar from "st/components/level_bar"
+import LevelMessage from "st/components/level_message"
 import PostureChecklist from "st/components/posture_checklist"
 import RhythmStaff from "st/components/rhythm_staff"
 import Select from "st/components/select"
 import Slider from "st/components/slider"
+import TechniqueFeedback from "st/components/technique_feedback"
 import TechniqueStaff from "st/components/technique_staff"
 
 import RhythmClock from "st/rhythm_clock"
@@ -17,8 +20,11 @@ import {NoOutputError} from "st/rhythm_output"
 import {RhythmRecorder} from "st/rhythm_timing"
 import {LATENCY_LINE, LATENCY_BPM, measureLatency, loadLatency, saveLatency} from "st/rhythm_latency"
 import {BEAT, MIN_BPM, MAX_BPM} from "st/rhythms"
+import LevelProgress from "st/level_progress"
+import {loadAutoLevel, saveAutoLevel} from "st/levels"
 import {
   TECHNIQUE_EXERCISES,
+  TECHNIQUE_LEVEL_UP_COUNT,
   techniqueExerciseName,
   techniqueFocusText,
   techniqueStageName,
@@ -26,6 +32,8 @@ import {
   loadTechniqueSettings,
   saveTechniqueSettings,
 } from "st/technique"
+import {TechniqueRecorder, judgeTechnique} from "st/technique_timing"
+import TechniqueResults from "st/technique_results"
 import {loadShowComputerKeys, saveShowComputerKeys} from "st/keyboard_input"
 import {parseMidiMessage, MidiChannel} from "st/midi"
 import {trigger} from "st/events"
@@ -38,12 +46,17 @@ import sliderStyles from "st/components/slider.module.css"
 import styles from "./technique_page.module.css"
 
 const LAST_NOTE_TIME = 300
+const LEVEL_CHANGE_MESSAGE_TIME = 8000
+
+let exerciseNumber = exercise => TECHNIQUE_EXERCISES.indexOf(exercise) + 1
 
 class SettingsPanel extends React.PureComponent {
   static propTypes = {
     close: types.func.isRequired,
     exercise: types.object.isRequired,
     setExercise: types.func.isRequired,
+    autoLevel: types.bool.isRequired,
+    setAutoLevel: types.func.isRequired,
     showCursor: types.bool.isRequired,
     setShowCursor: types.func.isRequired,
     showFingers: types.bool.isRequired,
@@ -82,6 +95,7 @@ class SettingsPanel extends React.PureComponent {
         <div className={settingsPanelStyles.level_keys}>
           {techniqueStageName(exercise.stage)}
         </div>
+        {checkbox(t("settings.auto_level"), this.props.autoLevel, this.props.setAutoLevel)}
       </section>
 
       <section className={settingsPanelStyles.settings_group}>
@@ -104,7 +118,8 @@ class SettingsPanel extends React.PureComponent {
 }
 
 // Piano technique practice page: 14 curated single-hand and two-hand exercises with
-// posture checklist, slow metronome play-along, and preview playback
+// posture checklist, slow metronome play-along, per-finger timing & velocity evaluation,
+// and level progression
 export default class TechniquePage extends React.PureComponent {
   constructor(props) {
     super(props)
@@ -117,9 +132,14 @@ export default class TechniquePage extends React.PureComponent {
       showCursor,
       showFingers,
 
+      feedback: null, // see judgeTechnique in st/technique_timing
+      autoLevel: loadAutoLevel("technique"),
+      suggestedExercise: null,
+      startedExercise: null, // { exercise, isHarder }
+      stats: { streak: 0, hits: 0, misses: 0 },
+
       running: null, // "playing" or "listening"
       countIn: null,
-      finishedRun: false,
       soundError: null,
 
       latency: loadLatency(this.midiChannel),
@@ -128,6 +148,10 @@ export default class TechniquePage extends React.PureComponent {
       heldNotes: {},
       showComputerKeys: loadShowComputerKeys(),
     }
+
+    this.results = new TechniqueResults()
+    this.levelProgress = new LevelProgress()
+    this.startProgress(exercise)
 
     this.staff = React.createRef()
     this.clock = new RhythmClock({
@@ -150,6 +174,7 @@ export default class TechniquePage extends React.PureComponent {
     }
 
     this.setExercise = this.setExercise.bind(this)
+    this.setAutoLevel = this.setAutoLevel.bind(this)
     this.setBpm = this.setBpm.bind(this)
     this.setShowCursor = this.setShowCursor.bind(this)
     this.setShowFingers = this.setShowFingers.bind(this)
@@ -178,6 +203,12 @@ export default class TechniquePage extends React.PureComponent {
     return this.exerciseIndex < TECHNIQUE_EXERCISES.length - 1
   }
 
+  // Space advances to the next exercise once latency is calibrated or auto-level is ready
+  get isDone() {
+    let {measuring, autoLevel, suggestedExercise} = this.state
+    return measuring == "done" || (autoLevel && !!suggestedExercise)
+  }
+
   componentDidMount() {
     setTitle(t("nav.technique"))
     document.addEventListener("click", this.releaseFocus)
@@ -199,6 +230,7 @@ export default class TechniquePage extends React.PureComponent {
 
   componentWillUnmount() {
     document.removeEventListener("click", this.releaseFocus)
+    clearTimeout(this.startedExerciseTimeout)
     this.clock.close()
   }
 
@@ -210,10 +242,10 @@ export default class TechniquePage extends React.PureComponent {
   }
 
   onMidiMessage(message) {
-    let [type, note] = parseMidiMessage(message) || []
+    let [type, note, , velocity] = parseMidiMessage(message) || []
 
     if (type == "noteOn" && !document.hidden) {
-      this.pressNote(note, message.timeStamp)
+      this.pressNote(note, message.timeStamp, velocity)
     }
 
     if (type == "noteOff") {
@@ -221,9 +253,9 @@ export default class TechniquePage extends React.PureComponent {
     }
   }
 
-  pressNote(note, time) {
+  pressNote(note, time, velocity = null) {
     if (this.recorder && this.clock.isRunning) {
-      this.recorder.press(note, this.clock.ticksAt(time))
+      this.recorder.press(note, this.clock.ticksAt(time), velocity)
     }
 
     this.setState(({heldNotes}) => ({ heldNotes: { ...heldNotes, [note]: true } }))
@@ -237,15 +269,59 @@ export default class TechniquePage extends React.PureComponent {
     this.setState(({heldNotes: { [note]: released, ...heldNotes }}) => ({ heldNotes }))
   }
 
+  startProgress(exercise = this.state.exercise) {
+    let number = exerciseNumber(exercise)
+    this.levelProgress.reset({
+      hasPrevious: number > 1,
+      hasNext: number < TECHNIQUE_EXERCISES.length,
+      streakCount: TECHNIQUE_LEVEL_UP_COUNT,
+    })
+  }
+
+  betterExercise() {
+    let idx = this.exerciseIndex
+    if (this.levelProgress.isReady()) {
+      return TECHNIQUE_EXERCISES[idx + 1]
+    }
+    if (this.levelProgress.isStruggling()) {
+      return TECHNIQUE_EXERCISES[idx - 1]
+    }
+  }
+
+  count(feedback) {
+    if (feedback.playedCount == 0) { return }
+
+    this.levelProgress.add(feedback.isClean)
+    let suggestedExercise = this.betterExercise() || this.state.suggestedExercise
+
+    this.setState(({stats}) => ({
+      suggestedExercise,
+      stats: feedback.isClean ?
+        { streak: stats.streak + 1, hits: stats.hits + 1, misses: stats.misses } :
+        { streak: 0, hits: stats.hits, misses: stats.misses + 1 },
+    }))
+  }
+
   setExercise(exercise) {
     this.stop()
-    this.setState({ exercise, measuring: null, finishedRun: false })
+    this.startProgress(exercise)
+    this.setState({
+      exercise,
+      measuring: null,
+      feedback: null,
+      suggestedExercise: null,
+    })
     document.activeElement?.blur()
+  }
+
+  setAutoLevel(autoLevel) {
+    saveAutoLevel("technique", autoLevel)
+    this.setState({ autoLevel })
   }
 
   setBpm(bpm) {
     this.stop()
-    this.setState({ bpm, finishedRun: false })
+    this.setState({ bpm, feedback: null })
   }
 
   setShowCursor(showCursor) {
@@ -263,13 +339,32 @@ export default class TechniquePage extends React.PureComponent {
 
   startMeasuring() {
     this.stop()
-    this.setState({ measuring: "ready", finishedRun: false })
+    this.setState({ measuring: "ready", feedback: null })
   }
 
   next() {
-    if (this.state.measuring) {
+    let {measuring, autoLevel, suggestedExercise, exercise} = this.state
+
+    if (measuring) {
       this.stop()
       this.setState({ measuring: null })
+      return
+    }
+
+    if (autoLevel && suggestedExercise) {
+      let target = suggestedExercise
+      this.setExercise(target)
+      this.setState({
+        startedExercise: {
+          exercise: target,
+          isHarder: exerciseNumber(target) > exerciseNumber(exercise),
+        },
+      })
+
+      clearTimeout(this.startedExerciseTimeout)
+      this.startedExerciseTimeout = setTimeout(() => {
+        this.setState({ startedExercise: null })
+      }, LEVEL_CHANGE_MESSAGE_TIME)
       return
     }
 
@@ -287,7 +382,7 @@ export default class TechniquePage extends React.PureComponent {
   }
 
   goOn() {
-    if (!this.state.running && this.state.measuring == "done") {
+    if (!this.state.running && this.isDone) {
       this.next()
     } else {
       this.toggle("playing")
@@ -299,11 +394,13 @@ export default class TechniquePage extends React.PureComponent {
     let isPlaying = running == "playing"
 
     this.stop()
-    this.recorder = isPlaying && measuring ? new RhythmRecorder(LATENCY_BPM) : null
+    this.recorder = isPlaying ?
+      (measuring ? new RhythmRecorder(LATENCY_BPM) : new TechniqueRecorder()) :
+      null
     this.setState({ running, soundError: null })
 
     if (isPlaying) {
-      this.setState({ finishedRun: false, measuring: measuring && "ready" })
+      this.setState({ feedback: null, measuring: measuring && "ready" })
     }
 
     this.clock.start(this.line, {
@@ -328,11 +425,13 @@ export default class TechniquePage extends React.PureComponent {
 
   finish() {
     let {recorder} = this
-    let {running, measuring} = this.state
+    let {exercise, bpm, running, measuring} = this.state
     this.stop()
 
+    if (!recorder) { return }
+
     if (measuring) {
-      let latency = recorder ? measureLatency(recorder.hits) : null
+      let latency = measureLatency(recorder.hits)
       if (latency == null) {
         this.setState({ measuring: "failed" })
       } else {
@@ -343,7 +442,10 @@ export default class TechniquePage extends React.PureComponent {
     }
 
     if (running == "playing") {
-      this.setState({ finishedRun: true })
+      let feedback = judgeTechnique(exercise, recorder.hits, bpm)
+      this.results.add(exercise, feedback, bpm)
+      this.count(feedback)
+      this.setState({ feedback })
     }
   }
 
@@ -366,12 +468,14 @@ export default class TechniquePage extends React.PureComponent {
   }
 
   render() {
-    let {exercise, measuring, showFingers, countIn} = this.state
+    let {exercise, measuring, showFingers, countIn, feedback} = this.state
     let range = keyboardRangeForExercise(exercise)
 
     return <ExerciseLayout
       className={styles.technique_page}
       title={this.renderTitle()}
+      stats={this.state.stats}
+      statsTitle={t("technique.stats")}
       toolbar={this.renderToolbar()}
       keepToolbar={true}
       keyboard={<Keyboard
@@ -404,7 +508,8 @@ export default class TechniquePage extends React.PureComponent {
           ref={this.staff}
           line={exercise}
           showFingers={showFingers}
-          countIn={countIn} />}
+          countIn={countIn}
+          feedback={feedback} />}
 
       <div className={styles.message} role="status">{this.renderMessage()}</div>
       <Hotkeys keyMap={this.keyMap} />
@@ -418,17 +523,22 @@ export default class TechniquePage extends React.PureComponent {
       return <strong>{t("rhythm.measure_latency")}</strong>
     }
 
-    let number = this.exerciseIndex + 1
+    let number = exerciseNumber(exercise)
 
     return <>
       <strong>{t("technique.exercise_number", { number })}</strong>
       {" "}
       <span className={layoutStyles.title_details}>{techniqueExerciseName(exercise)}</span>
+      <LevelBar
+        position={this.levelProgress.position}
+        remaining={this.levelProgress.remaining(true)}
+        previous={number > 1 ? number - 1 : undefined}
+        next={number < TECHNIQUE_EXERCISES.length ? number + 1 : undefined} />
     </>
   }
 
   renderMessage() {
-    let {running, measuring, finishedRun, latency} = this.state
+    let {exercise, running, measuring, feedback, latency} = this.state
 
     if (running == "playing") { return }
 
@@ -436,8 +546,13 @@ export default class TechniquePage extends React.PureComponent {
       return <span>{t(`rhythm.measuring.${measuring}`, { ms: latency })}</span>
     }
 
-    if (finishedRun) {
-      return <span className={styles.finished}>{t("technique.finished_run")}</span>
+    let levelMessage = this.renderLevelMessage()
+
+    if (feedback) {
+      return <>
+        <TechniqueFeedback exercise={exercise} feedback={feedback} />
+        {levelMessage}
+      </>
     }
 
     if (latency == null) {
@@ -447,21 +562,41 @@ export default class TechniquePage extends React.PureComponent {
       </>
     }
 
-    return <span>{t("technique.hint")}</span>
+    return levelMessage || <span>{t("technique.hint")}</span>
+  }
+
+  renderLevelMessage() {
+    let {exercise, autoLevel, suggestedExercise, startedExercise} = this.state
+
+    let started = startedExercise?.exercise == exercise && startedExercise
+    let suggested = !autoLevel && suggestedExercise
+
+    return (started || suggested) && <LevelMessage
+      started={started ? { number: exerciseNumber(exercise), isHarder: started.isHarder } : null}
+      suggested={suggested ? {
+        number: exerciseNumber(suggested),
+        isHarder: exerciseNumber(suggested) > exerciseNumber(exercise),
+        name: techniqueExerciseName(suggested),
+      } : null}
+      onStart={() => this.setExercise(suggested)}
+      onDismiss={() => {
+        this.startProgress(exercise)
+        this.setState({ suggestedExercise: null })
+      }} />
   }
 
   renderToolbar() {
-    let {running, measuring, finishedRun, bpm} = this.state
+    let {running, measuring, feedback, bpm} = this.state
 
-    let button = (text, isNext, onClick, disabled=false) => <button
+    let button = (text, isNext, onClick, disabled = false) => <button
       type="button"
       className={classNames(styles.tool, { outline: !isNext })}
       disabled={disabled}
       onClick={onClick}>{text}</button>
 
-    let isDone = measuring == "done"
+    let {isDone} = this
     let play = measuring == "ready" ? t("rhythm.start") :
-      measuring || finishedRun ? t("rhythm.again") : t("rhythm.play")
+      measuring || feedback ? t("rhythm.again") : t("rhythm.play")
 
     return <>
       <div className={styles.buttons}>
@@ -479,7 +614,7 @@ export default class TechniquePage extends React.PureComponent {
           measuring ? t("rhythm.to_exercise") : t("technique.next_exercise"),
           !running && isDone,
           this.next,
-          !measuring && !this.hasNextExercise
+          !measuring && !this.hasNextExercise && !(this.state.autoLevel && this.state.suggestedExercise)
         )}
       </div>
 
@@ -512,6 +647,8 @@ export default class TechniquePage extends React.PureComponent {
       close={close}
       exercise={this.state.exercise}
       setExercise={this.setExercise}
+      autoLevel={this.state.autoLevel}
+      setAutoLevel={this.setAutoLevel}
       showCursor={this.state.showCursor}
       setShowCursor={this.setShowCursor}
       showFingers={this.state.showFingers}

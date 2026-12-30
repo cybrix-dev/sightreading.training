@@ -64,3 +64,46 @@ Before you start playing, try these two quick relaxation tests and check off the
 
 * **Shoulder-drop test:** Shrug your shoulders briefly toward your ears, then exhale and let them fall completely. That is where they belong while playing.
 * **Wrist-bounce test:** Hold one key down lightly and gently bob your wrist up and down twice without letting go of the key. If it moves freely, your wrist is relaxed.
+
+## 8. Using the Technique Exercises
+
+On the **[Technique](/technique)** page you'll find 14 progressive four-bar drills across four stages, each with explicit fingerings and a focused posture cue. Start comfortably at **50–60 BPM** and move on once three runs in a row feel clean and even:
+
+### Stage 1: Single hands (five-finger)
+
+1. **Right hand: five-finger up and down** — C position (`C5–G5`) in quarter notes, relaxed shoulders, thumb on its side edge.
+2. **Left hand: five-finger up and down** — C position (`C4–G4`) in quarter notes, neutral wrist and steady finger 5.
+3. **Right hand: thirds and small skips** — quiet resting fingers without lifting the pinky.
+4. **Left hand: thirds and small skips** — calm arched hand without rolling sideways.
+5. **Right hand: fingers 3, 4, and 5** — eighth-note patterns for the weaker fingers using relaxed arm weight.
+6. **Left hand: fingers 3, 4, and 5** — balanced tone across middle, ring, and pinky fingers in the left hand.
+
+### Stage 2: Both hands together
+
+7. **Both hands: contrary motion (mirror)** — both hands play the exact same fingers (`1–5`) together on a grand staff.
+8. **Both hands: parallel motion** — same notes an octave apart with opposite fingers.
+9. **Both hands: thirds together** — synchronized attacks and steady eighth-note coordination.
+
+### Stage 3: Thumb-under
+
+10. **Right hand: thumb-under** — `1–2–3–1` pass and full C major scale up and down with a calm elbow.
+11. **Left hand: thumb-under** — smooth pass from `A` to `G` and full C major scale in the left hand.
+
+### Stage 4: Classic dexterity (Hanon)
+
+These compact four-bar sequences come from Charles-Louis Hanon's public-domain *The Virtuoso Pianist* (1873). **Important:** practice them the modern, relaxed way with gentle arm weight — never with rigid, high-lifted fingers.
+
+12. **Hanon No. 1 — stretch 1–2 / 5–4** — supple stretch between fingers 1–2 (right) and 5–4 (left).
+13. **Hanon No. 2 — fingers 3 and 4** — calm independence for fingers 3 and 4 without pressing into the keybed.
+14. **Hanon No. 5 — all five fingers** — smooth balance across all five fingers in both hands.
+
+### Per-Finger Evaluation
+
+After every play-along run, the app evaluates your playing **separately by hand and finger**:
+
+* **Accuracy & timing:** For each finger (`1–5`) you see its hit rate, whether it tends to land early or late, and how evenly spaced its hits are.
+* **Hands together:** On two-hand drills, the app measures the average gap between simultaneous left- and right-hand attacks.
+* **Touch balance (MIDI):** With a velocity-sensitive MIDI piano, the app compares each finger's average velocity against your hand's median (helping spot an accented thumb or quiet 4th/5th finger). Without dynamic MIDI velocity, no fake volume numbers are shown.
+* **Fingering note:** A keyboard only reports key, timestamp, and velocity — not which physical finger you used — so per-finger stats assume you follow the printed fingerings.
+* **Progression:** Three clean, even runs in a row fill the progress bar and suggest the next exercise (or switch automatically if *Change levels automatically* is enabled).
+

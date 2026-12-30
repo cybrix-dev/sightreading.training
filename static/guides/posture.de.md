@@ -64,3 +64,46 @@ Bevor du losspielst, mach kurz diese beiden Schnelltests für die Lockerheit und
 
 * **Schulter-Fall-Test:** Zieh die Schultern kurz hoch zu den Ohren und lass sie beim Ausatmen ganz fallen. Genau dort gehören sie hin.
 * **Handgelenks-Feder-Test:** Leg einen Finger leicht auf eine gedrückte Taste und bewege das Handgelenk zweimal sanft auf und ab, ohne den Ton loszulassen. Bleibt es weich, spielst du ohne Verkrampfung.
+
+## 8. Die Technik-Übungen in der App
+
+Unter **[Technik](/technique)** findest du 14 aufeinander aufbauende 4-Takt-Übungen in vier Stufen – jede mit klarem Fingersatz und einem kurzen Haltungs-Fokus. Starte entspannt bei **50–60 BPM** und geh erst weiter, wenn drei Durchgänge hintereinander sauber und gleichmäßig sitzen:
+
+### Stufe 1: Einzelne Hände (Fünf-Finger)
+
+1. **Rechte Hand: Fünf-Finger auf und ab** — C-Lage `c′–g′` in Viertelnoten, Schultern locker und Daumen auf der Seitenkante.
+2. **Linke Hand: Fünf-Finger auf und ab** — C-Lage `c–g` in Viertelnoten, neutrales Handgelenk und stabiler 5. Finger.
+3. **Rechte Hand: Terzen und kleine Sprünge** — ruhige, unbenutzte Finger ohne abspreizenden kleinen Finger.
+4. **Linke Hand: Terzen und kleine Sprünge** — ruhige, gewölbte Handfläche ohne seitliches Kippen.
+5. **Rechte Hand: 3., 4. und 5. Finger gezielt** — Achtelmuster für die schwächeren Finger mit lockerem Armgewicht.
+6. **Linke Hand: 3., 4. und 5. Finger gezielt** — gleichmäßiger Klang von Mittel-, Ring- und kleinem Finger links.
+
+### Stufe 2: Beide Hände zusammen
+
+7. **Beide Hände: Gegenbewegung (Spiegel)** — beide Hände nutzen gleichzeitig dieselben Finger `1–5` im Klaviersystem.
+8. **Beide Hände: Parallelbewegung** — dieselben Töne eine Oktave auseinander mit gegenläufigen Fingern.
+9. **Beide Hände: Terzen zusammen** — gleichzeitiger Anschlag und ruhige Koordination in Achteln.
+
+### Stufe 3: Daumenuntersatz
+
+10. **Rechte Hand: Daumenuntersatz** — `1–2–3–1` und C-Dur-Tonleiter auf- und abwärts mit ruhigem Ellbogen.
+11. **Linke Hand: Daumenuntersatz** — weicher Übergang vom `a` zum `g` und vollständige C-Dur-Tonleiter links.
+
+### Stufe 4: Klassische Geläufigkeit (Hanon)
+
+Die folgenden kompakten 4-Takt-Sequenzen stammen aus Charles-Louis Hanons gemeinfreier Sammlung *Der Klavier-Virtuose* (1873). **Wichtig:** Übe sie modern und entspannt mit weichem Armgewicht – niemals mit dem veralteten, steifen „Finger-Hochreißen“.
+
+12. **Hanon Nr. 1 – Dehnung 1–2 / 5–4** — weiche Dehnung zwischen Daumen/Zeigefinger rechts bzw. 5./4. Finger links.
+13. **Hanon Nr. 2 – 3. und 4. Finger** — gezielte Unabhängigkeit für Mittel- und Ringfinger ohne Nachdrücken.
+14. **Hanon Nr. 5 – Wechsel aller fünf Finger** — gleichmäßiger Ausgleich aller fünf Finger in beiden Händen.
+
+### Auswertung pro Finger
+
+Nach jedem Durchgang wertet die App deine Eingaben **getrennt pro Hand und Finger** aus:
+
+* **Trefferquote & Timing:** Für jeden Finger (`1–5`) siehst du, ob er im Schnitt zu früh oder zu spät kommt und wie stark seine Zeitabstände schwanken.
+* **Hände zusammen:** Bei Zweihand-Übungen misst die App den mittleren Abstand zwischen linken und rechten Anschlägen.
+* **Anschlagstärke-Balance (MIDI):** Spielst du an einem anschlagdynamischen MIDI-Klavier, vergleicht die App die mittlere Lautstärke jedes Fingers mit dem Median deiner Hand (typisch am Anfang: zu lauter Daumen oder leiser 4./5. Finger). Ohne anschlagdynamisches MIDI-Gerät zeigt die App keine Scheindaten an.
+* **Fingersatz-Hinweis:** Das Klavier meldet nur Taste, Zeitpunkt und Anschlagstärke, nicht den physischen Finger. Die Finger-Auswertung setzt daher voraus, dass du den notierten Fingersatz spielst.
+* **Fortschritt:** Drei saubere, gleichmäßige Durchgänge hintereinander füllen den Fortschrittsbalken und schlagen die nächste Übung vor (oder wechseln mit *Level automatisch wechseln* von selbst).
+

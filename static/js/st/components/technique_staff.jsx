@@ -74,7 +74,7 @@ export default class TechniqueStaff extends React.PureComponent {
 
   // Vertical geometry of one row in units relative to y = 0 (middle line of top/only staff)
   rowGeometry() {
-    let {line, showFingers} = this.props
+    let {showFingers} = this.props
     let {isGrand, symbols} = this.layout
     let bottomStaffCenter = isGrand ? GRAND_STAFF_OFFSET : 0
 

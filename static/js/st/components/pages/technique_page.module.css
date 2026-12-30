@@ -67,7 +67,7 @@
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 2px 18px;
+        gap: 8px 18px;
         min-height: 28px;
         margin-bottom: -10px;
         font-size: 14px;
@@ -75,11 +75,6 @@
         @media (max-width: 1100px) {
             padding: 0 20px;
         }
-    }
-
-    .finished {
-        color: var(--rhythm-right);
-        font-weight: bold;
     }
 
     .latency_settings {
