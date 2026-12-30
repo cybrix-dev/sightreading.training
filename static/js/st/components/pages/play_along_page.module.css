@@ -29,6 +29,131 @@
         }
     }
 
+    .external_header {
+        background: white;
+        padding: 14px 40px 10px 40px;
+        border-bottom: 1px solid #ececf2;
+
+        h2 {
+            font-size: 20px;
+            margin: 0;
+        }
+    }
+
+    .external_header_row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 8px;
+    }
+
+    .back_link {
+        font-size: 13px;
+        font-weight: bold;
+        text-decoration: none;
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+
+    .next_reading_button {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        padding: 4px 10px;
+    }
+
+    .external_title_row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .header_grade_badge {
+        background: var(--button-color);
+        color: white;
+        font-size: 11px;
+        font-weight: bold;
+        padding: 2px 8px;
+        border-radius: 10px;
+    }
+
+    .header_meta_tag {
+        background: #efefef;
+        color: #555;
+        font-size: 11px;
+        font-weight: 600;
+        padding: 2px 7px;
+        border-radius: 4px;
+    }
+
+    .external_subtitle {
+        font-size: 13px;
+        color: #666;
+        margin-top: 4px;
+    }
+
+    .level_switcher {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 10px;
+    }
+
+    .level_switcher_label {
+        font-size: 12px;
+        font-weight: bold;
+        color: #666;
+        margin-right: 4px;
+    }
+
+    .level_switch_pill {
+        font-size: 12px;
+        font-weight: 600;
+        padding: 4px 10px;
+        border-radius: 4px;
+        background: #f4f4f8;
+        border: 1px solid #d8d8e4;
+        color: #44445a;
+        text-decoration: none;
+
+        &:hover {
+            background: var(--button-color-highlight);
+            color: #333;
+        }
+
+        &.active {
+            background: var(--button-color);
+            border-color: var(--button-color);
+            color: white;
+        }
+    }
+
+    .attribution_bar {
+        font-size: 11px;
+        color: #777;
+        margin-top: 8px;
+    }
+
+    .loading_song {
+        padding: 30px 40px;
+        font-size: 14px;
+        color: #666;
+    }
+
+    .reconnect_actions {
+        margin-top: 10px;
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
     .transport_controls {
         display: flex;
         align-items: center;

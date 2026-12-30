@@ -109,6 +109,12 @@ describe("i18n", function() {
     expect(keys.filter(key => !(key in LOCALES.en))).toEqual([])
   })
 
+  it("has texts for all midi library levels and sources", function() {
+    let keys = [1, 2, 3, 4].map(n => `songs.level_short.${n}`)
+      .concat(["online", "reading", "local"].map(src => `songs.source.${src}`))
+    expect(keys.filter(key => !(key in LOCALES.en))).toEqual([])
+  })
+
   it("fills in parameters", function() {
     expect(t("levels.level", { number: 3 }, "en")).toBe("Level 3")
     expect(t("levels.alternating_keys", { first: "G", second: "F" }, "de"))

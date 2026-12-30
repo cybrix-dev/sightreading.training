@@ -38,7 +38,7 @@ export default class BarNotes extends React.PureComponent {
 
     let fromTop = this.props.upperRow - row
     let fromLeft = note.getStart() * pixelsPerBeat + 2
-    let width = note.getRenderStop() * pixelsPerBeat - fromLeft - 4
+    let width = Math.max(4, note.getRenderStop() * pixelsPerBeat - fromLeft - 4)
 
     let accidentals = key.accidentalsForNote(noteName)
 

@@ -27,7 +27,7 @@ import {t} from "st/i18n"
 import classNames from "classnames"
 import settingsPanelStyles from "st/components/settings_panel.module.css"
 
-import {IconRewind} from "st/components/icons"
+import {IconRewind, IconShuffle} from "st/components/icons"
 
 import * as types from "prop-types"
 
@@ -35,8 +35,23 @@ import {AutoChords} from "st/auto_chords"
 import {TransitionGroup, CSSTransition} from "react-transition-group"
 
 import {getSession} from "st/app"
+import {parseMidiFile} from "st/midi_file"
+import {
+  fetchOnlineCatalog,
+  fetchOnlineMidiBuffer,
+  findSongAndLevel,
+  pickRandomSong,
+} from "st/midi_catalog"
+import {
+  findLocalEntry,
+  loadSavedLocalDirectories,
+  reconnectLocalDirectory,
+  readLocalEntryBuffer,
+  recordRecentMidi,
+} from "st/midi_local"
+import {formatGradeLabel, formatLevelShortLabel} from "st/components/pages/songs"
 
-import {useParams} from "react-router-dom"
+import {Link, useNavigate, useParams} from "react-router-dom"
 
 const TimeBar = <div className={staffStyles.time_bar}></div>
 const EmptySong = []
@@ -119,6 +134,9 @@ export class PlayAlongPage extends React.Component {
 
     this.songEditorRef = React.createRef()
 
+    this.loadRequestId = 0
+    this.loadAbortController = null
+
     this.state = {
       heldNotes: {}, // notes by name, for the keyboard
       heldSongNotes: {},
@@ -132,6 +150,8 @@ export class PlayAlongPage extends React.Component {
       enableEditor: this.props.editorOpen || false,
       enablePauseOnMiss: false,
       enabledTracks: {},
+      externalMeta: null,
+      localReconnectSources: [],
       metronome: props.midiOutput ? props.midiOutput.getMetronome() : null
     }
 
@@ -168,6 +188,7 @@ export class PlayAlongPage extends React.Component {
     this.midiButtons = {
       play: () => this.togglePlay(),
       stop: () => this.stopOrRewind(),
+      next: () => this.handleNextReadingPiece(),
     }
   }
 
@@ -260,30 +281,215 @@ export class PlayAlongPage extends React.Component {
     request.send()
   }
 
-  setSong(song) {
-    let currentBeat = this.currentBeat
+  cancelPendingLoad() {
+    if (this.loadAbortController) {
+      this.loadAbortController.abort()
+      this.loadAbortController = null
+    }
+  }
+
+  async loadExternalMidi() {
+    const source = this.props.midiSource
+    const params = this.props.params || {}
+    const requestId = ++this.loadRequestId
+
+    this.cancelPendingLoad()
+    const abortController = typeof AbortController !== "undefined" ? new AbortController() : null
+    this.loadAbortController = abortController
 
     if (this.state.songTimer) {
       this.state.songTimer.reset()
     }
 
     this.setState({
+      loading: true,
+      songError: null,
+      localReconnectSources: [],
+    })
+
+    try {
+      if (source === "online" || source === "reading") {
+        let songId = decodeURIComponent(params.song_id || "")
+        let catalog = await fetchOnlineCatalog(source)
+        if (this.unmounted || requestId !== this.loadRequestId) return
+
+        let requestedLevel = source === "online" ? params.level : 1
+        let found = findSongAndLevel(catalog.songs, songId, requestedLevel)
+        if (!found) {
+          throw new Error(t("play.midi_not_found"))
+        }
+
+        let { song: catalogSong, level } = found
+        let buffer = await fetchOnlineMidiBuffer(level.midiUrl, {
+          signal: abortController?.signal,
+        })
+        if (this.unmounted || requestId !== this.loadRequestId) return
+
+        let parsed = parseMidiFile(buffer)
+        let startBpm = parsed.metadata?.bpm || level.tempoBpm || 60
+        let url = source === "reading"
+          ? `/play-along/reading/${encodeURIComponent(catalogSong.id)}`
+          : `/play-along/online/${encodeURIComponent(catalogSong.id)}/${level.level}`
+
+        recordRecentMidi({
+          key: `${source}:${catalogSong.id}:${level.level}`,
+          source,
+          url,
+          title: catalogSong.title,
+          subtitle: source === "reading" ? catalogSong.key : catalogSong.composer,
+          gradeBand: catalogSong.gradeBand,
+          levelLabel: source === "online" ? formatLevelShortLabel(level) : null,
+        })
+
+        setTitle(`${catalogSong.title} — ${t("nav.play_along")}`)
+
+        this.setState({
+          songModel: { title: catalogSong.title },
+          externalMeta: {
+            source,
+            title: catalogSong.title,
+            fullTitle: catalogSong.fullTitle,
+            composer: source === "reading" ? "" : catalogSong.composer,
+            gradeBand: catalogSong.gradeBand,
+            difficulty: level.difficulty,
+            key: catalogSong.key,
+            timeSignature: catalogSong.timeSignature,
+            license: catalogSong.license,
+            attribution: catalogSong.attribution,
+            sourceUrl: catalogSong.sourceUrl,
+            catalogSong,
+            activeLevel: level,
+            catalogSongs: catalog.songs,
+          },
+        })
+
+        this.setSong(parsed, { resetPosition: true, bpm: startBpm })
+        return
+      }
+
+      if (source === "local") {
+        let entryId = decodeURIComponent(params.entry_id || "")
+        let entry = findLocalEntry(entryId)
+        if (!entry) {
+          let snap = await loadSavedLocalDirectories()
+          if (this.unmounted || requestId !== this.loadRequestId) return
+          entry = findLocalEntry(entryId)
+          if (!entry) {
+            let locked = snap.sources.filter(s => s.needsPermission)
+            this.setState({
+              loading: false,
+              songError: t("play.local_not_loaded"),
+              localReconnectSources: locked,
+            })
+            return
+          }
+        }
+
+        let buffer = await readLocalEntryBuffer(entry)
+        if (this.unmounted || requestId !== this.loadRequestId) return
+
+        let parsed = parseMidiFile(buffer)
+        let startBpm = parsed.metadata?.bpm || 120
+        let subtitle = [entry.sourceName, entry.folder].filter(Boolean).join(" / ")
+
+        recordRecentMidi({
+          key: `local:${entry.id}`,
+          source: "local",
+          url: `/play-along/local/${encodeURIComponent(entry.id)}`,
+          title: entry.title,
+          subtitle,
+        })
+
+        setTitle(`${entry.title} — ${t("nav.play_along")}`)
+
+        this.setState({
+          songModel: { title: entry.title },
+          externalMeta: {
+            source: "local",
+            title: entry.title,
+            subtitle,
+            fileName: entry.fileName,
+          },
+        })
+
+        this.setSong(parsed, { resetPosition: true, bpm: startBpm })
+      }
+    } catch (err) {
+      if (this.unmounted || requestId !== this.loadRequestId) return
+      if (err && err.name === "AbortError") return
+      this.setState({
+        loading: false,
+        songError: err?.message || t("play.fetch_failed"),
+      })
+    }
+  }
+
+  async handleReconnectLocalSource(sourceId) {
+    try {
+      await reconnectLocalDirectory(sourceId)
+      if (!this.unmounted) {
+        this.loadExternalMidi()
+      }
+    } catch (err) {
+      if (!this.unmounted) {
+        this.setState({
+          songError: err?.message || t("songs.local_scan_failed"),
+        })
+      }
+    }
+  }
+
+  handleNextReadingPiece() {
+    let meta = this.state.externalMeta
+    if (!meta || meta.source !== "reading" || !meta.catalogSongs) {
+      return
+    }
+    let sameGrade = meta.catalogSongs.filter(s => s.gradeBand === meta.gradeBand)
+    let picked = pickRandomSong(sameGrade.length ? sameGrade : meta.catalogSongs, meta.catalogSong?.id)
+    if (picked && this.props.navigate) {
+      this.props.navigate(`/play-along/reading/${encodeURIComponent(picked.id)}`)
+    }
+  }
+
+  setSong(song, opts = {}) {
+    let resetPosition = !!opts.resetPosition
+    let targetBeat = resetPosition ? 0 : (this.currentBeat || 0)
+    let nextBpm = opts.bpm != null ? opts.bpm : this.state.bpm
+
+    if (this.state.songTimer) {
+      this.state.songTimer.reset()
+    }
+
+    let timer = new SongTimer({
+      onUpdate: this.updateBeat.bind(this),
+      onNoteStart: this.onNoteStart.bind(this),
+      onNoteStop: this.onNoteStop.bind(this),
+      song
+    })
+    timer.setBpm(nextBpm)
+
+    let nextState = {
       loading: false,
       songError: null,
       song,
+      bpm: nextBpm,
       loopLeft: 0,
       loopRight: song.getStopInBeats(),
+      songTimer: timer,
+    }
 
-      songTimer: new SongTimer({
-        onUpdate: this.updateBeat.bind(this),
-        onNoteStart: this.onNoteStart.bind(this),
-        onNoteStop: this.onNoteStop.bind(this),
-        song
-      })
-    }, () => {
+    if (resetPosition) {
+      this.resetHitNotes()
+      this.trackRefs = []
+      nextState.enabledTracks = {}
+      nextState.heldNotes = {}
+      nextState.heldSongNotes = {}
+    }
+
+    this.setState(nextState, () => {
       // restore our position in the song (temporary while we edit)
-      this.state.songTimer.beat = currentBeat || 0
-      this.updateBeat(currentBeat || 0)
+      this.state.songTimer.beat = targetBeat
+      this.updateBeat(targetBeat)
     })
   }
 
@@ -337,7 +543,9 @@ export class PlayAlongPage extends React.Component {
   componentDidMount() {
     setTitle(t("nav.play_along"))
     this.updateBeat(0)
-    if (!this.props.newSong) {
+    if (this.props.midiSource) {
+      this.loadExternalMidi()
+    } else if (!this.props.newSong) {
       this.loadSong()
     }
 
@@ -363,6 +571,8 @@ export class PlayAlongPage extends React.Component {
   }
 
   componentWillUnmount() {
+    this.unmounted = true
+    this.cancelPendingLoad()
     if (this.state.songTimer) {
       this.state.songTimer.reset()
     }
@@ -384,6 +594,18 @@ export class PlayAlongPage extends React.Component {
       }
     }
 
+    if (this.props.midiSource) {
+      let prevParams = prevProps.params || {}
+      let curParams = this.props.params || {}
+      if (
+        prevProps.midiSource !== this.props.midiSource ||
+        prevParams.song_id !== curParams.song_id ||
+        prevParams.level !== curParams.level ||
+        prevParams.entry_id !== curParams.entry_id
+      ) {
+        this.loadExternalMidi()
+      }
+    }
 
     if (prevState.currentSongCode != this.state.currentSongCode) {
       this.refreshSong()
@@ -433,7 +655,9 @@ export class PlayAlongPage extends React.Component {
     }
 
     this.currentBeat = beat
-    this.refs.currentBeatField.setState({ value: beat })
+    if (this.refs.currentBeatField) {
+      this.refs.currentBeatField.setState({ value: beat })
+    }
   }
 
   getTrackRef(idx) {
@@ -501,6 +725,93 @@ export class PlayAlongPage extends React.Component {
     </Draggable>
   }
 
+  renderExternalHeader() {
+    const source = this.props.midiSource
+    if (!source) {
+      return this.state.songModel ? <h2>{this.state.songModel.title}</h2> : null
+    }
+
+    const meta = this.state.externalMeta
+    const backUrl = source === "reading"
+      ? "/play-along/reading"
+      : source === "local"
+        ? "/play-along/local"
+        : "/play-along/online"
+
+    return <div className={styles.external_header}>
+      <div className={styles.external_header_row}>
+        <Link to={backUrl} className={styles.back_link}>
+          ← {t("play.back_to_library")}
+        </Link>
+
+        {meta?.source === "reading" ? (
+          <button
+            type="button"
+            className={classNames("outline", styles.next_reading_button)}
+            onClick={() => this.handleNextReadingPiece()}
+          >
+            <IconShuffle width={14} />
+            {t("play.next_reading_piece")}
+          </button>
+        ) : null}
+      </div>
+
+      {meta ? (
+        <>
+          <div className={styles.external_title_row}>
+            <h2>{meta.title}</h2>
+            {meta.gradeBand != null ? (
+              <span className={styles.header_grade_badge}>
+                {formatGradeLabel(meta.gradeBand)}
+              </span>
+            ) : null}
+            {meta.key ? <span className={styles.header_meta_tag}>{meta.key}</span> : null}
+            {meta.timeSignature ? <span className={styles.header_meta_tag}>{meta.timeSignature}</span> : null}
+          </div>
+
+          {meta.composer ? (
+            <div className={styles.external_subtitle}>{meta.composer}</div>
+          ) : meta.subtitle ? (
+            <div className={styles.external_subtitle}>{meta.subtitle}</div>
+          ) : null}
+
+          {meta.source === "online" && meta.catalogSong?.levels?.length > 1 ? (
+            <div className={styles.level_switcher}>
+              <span className={styles.level_switcher_label}>{t("play.difficulty_level")}</span>
+              {meta.catalogSong.levels.map(lvl => {
+                let active = meta.activeLevel?.level === lvl.level
+                return <Link
+                  key={lvl.level}
+                  to={`/play-along/online/${encodeURIComponent(meta.catalogSong.id)}/${lvl.level}`}
+                  className={classNames(styles.level_switch_pill, {
+                    [styles.active]: active,
+                  })}
+                >
+                  {lvl.level}. {formatLevelShortLabel(lvl)}
+                </Link>
+              })}
+            </div>
+          ) : null}
+
+          {meta.license || meta.attribution ? (
+            <div className={styles.attribution_bar}>
+              {meta.license ? <span>{meta.license}</span> : null}
+              {meta.attribution ? <span> · {meta.attribution}</span> : null}
+              {meta.sourceUrl ? (
+                <>
+                  {" · "}
+                  <a href={meta.sourceUrl} target="_blank" rel="noreferrer">
+                    {t("play.source_link")}
+                  </a>
+                </>
+              ) : null}
+            </div>
+          ) : null}
+        </>
+      ) : null}
+    </div>
+  }
+
   render() {
     let keySignature = KeySignature.forCount(0)
 
@@ -515,6 +826,19 @@ export class PlayAlongPage extends React.Component {
         <div>
           <strong>{t("play.load_error")} </strong>
           {this.state.songError}
+          {this.state.localReconnectSources?.length ? (
+            <div className={styles.reconnect_actions}>
+              {this.state.localReconnectSources.map(src => (
+                <button
+                  key={src.id}
+                  type="button"
+                  onClick={() => this.handleReconnectLocalSource(src.id)}
+                >
+                  {t("songs.local_unlock")}: {src.name}
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
       </div>
     }
@@ -527,14 +851,17 @@ export class PlayAlongPage extends React.Component {
       </TransitionGroup>
 
       <div className={classNames(styles.play_along_workspace, { [styles.settings_open]: this.state.settingsPanelOpen })}>
-        {this.state.songModel ? <h2>{this.state.songModel.title}</h2> : null}
+        {this.renderExternalHeader()}
         {this.renderSongTrackTools()}
         <div className={classNames(staffStyles.staff_wrapper, styles.staff_wrapper)}>
+          {this.state.loading && !renderedTracks ? (
+            <div className={styles.loading_song}>{t("songs.loading")}</div>
+          ) : null}
           {songError}
           {renderedTracks}
           {this.renderTransportControls()}
         </div>
-        {this.state.enableEditor ? this.renderEditor() : this.renderKeyboard()}
+        {!this.props.midiSource && this.state.enableEditor ? this.renderEditor() : this.renderKeyboard()}
       </div>
       <Hotkeys keyMap={this.keyMap} />
     </div>
@@ -556,6 +883,10 @@ export class PlayAlongPage extends React.Component {
         let title = t("play.track", { number: idx + 1 })
         if (track.trackName) {
           title = track.trackName
+        } else if (track.hand === "right") {
+          title = t("play.right_hand")
+        } else if (track.hand === "left") {
+          title = t("play.left_hand")
         }
 
         let trackEnabled = this.state.enabledTracks[idx]
@@ -794,17 +1125,21 @@ export class PlayAlongPage extends React.Component {
         title={t("play.play_notes")}
         type="checkbox" />
 
-      <button onClick={e =>
-        this.setState({
-          enableEditor: !this.state.enableEditor
-        })
-      }>{t("play.editor")}</button>
+      {!this.props.midiSource ? (
+        <>
+          <button onClick={e =>
+            this.setState({
+              enableEditor: !this.state.enableEditor
+            })
+          }>{t("play.editor")}</button>
 
-      <button onClick={e =>
-        this.setState({
-          settingsPanelOpen: !this.state.settingsPanelOpen
-        })
-      }>{t("common.settings")}</button>
+          <button onClick={e =>
+            this.setState({
+              settingsPanelOpen: !this.state.settingsPanelOpen
+            })
+          }>{t("common.settings")}</button>
+        </>
+      ) : null}
 
       <span className={classNames(sliderStyles.slider_input, styles.transport_slider)}>
         <span className={sliderStyles.slider_label} title={t("play.bpm")}>BPM</span>
@@ -836,5 +1171,6 @@ export class PlayAlongPage extends React.Component {
 
 export const PlayAlongPageWithParams = React.forwardRef((props, ref) => {
   const params = useParams()
-  return <PlayAlongPage {...props} params={params} ref={ref} />
+  const navigate = useNavigate()
+  return <PlayAlongPage {...props} params={params} navigate={navigate} ref={ref} />
 })

@@ -31,6 +31,7 @@ Different from the original so far:
 * F# major, written with an E# instead of an F
 * A page for reading rhythms, with 16 rhythm-only levels from quarter notes to triplets and 14 levels combining rhythms with five-note melodies on treble and bass staves with finger numbers. It shows how to count, and plays the line with a metronome. When you play along, it shows which notes were too early, too late, missing or the wrong key. The delay of the speakers and the keyboard is measured for that. There's a page about it in the guide
 * A piano technique page (`/technique`) and an illustrated posture guide (`/guide/posture`) for self-taught learners: 5-point pre-practice posture checklist, 14 deterministic four-bar drills across four stages (single hands, both hands on a grand staff, thumb-under scales, and public-domain Hanon Nos. 1, 2, and 5), per-finger timing and dynamic MIDI velocity-balance evaluation, two-hand synchronization metrics, actionable practice hints, level progression, and persisted per-finger history
+* External MIDI library under Play Along (`/play-along`) that works without a backend: pure-JS Standard MIDI File parser (`.mid`/`.midi`), recursive local folder browsing including subdirectories (File System Access API with IndexedDB persistence, `<input webkitdirectory>` fallback, and drag-and-drop), plus the open difficulty-sorted online piano catalog [quest-piano-catalog](https://github.com/JeremyAley/quest-piano-catalog) (222 pieces with 4 difficulty levels each and 1,200 graded sight-reading pieces)
 * Practice levels that add one new thing at a time. The app suggests a harder or an easier level depending on how it's going, or switches by itself. A bar shows how close the next change is
 * The last used level or settings are remembered
 * The speed can be changed while notes are scrolling
@@ -63,8 +64,9 @@ npm run dev
 
 Then open <http://localhost:3000/>. The dev server bundles with esbuild,
 watches for changes, and reloads the page automatically. Backend-only features
-(accounts, stats, the play-along song library) are not available in this mode;
-everything else works, including MIDI input and output.
+(accounts, stats, saving LML songs on the server) are not available in this mode;
+everything else works, including MIDI input and output as well as the local and
+online MIDI library under Play Along.
 
 The full site build (backend + minified production assets) uses the
 [tup](https://gittup.org/tup/) build system, see the Tupfiles in the repo.
