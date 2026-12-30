@@ -173,6 +173,7 @@ export default class StaffSongNotes extends React.PureComponent {
       />
 
       <LedgerLines key="ledger_lines"
+        keySignature={this.props.keySignature}
         upperRow={this.props.upperRow}
         lowerRow={this.props.lowerRow}
         notes={notes}

@@ -175,7 +175,14 @@ class Layout extends React.Component {
         </Route>
 
         <Route path="/play-along">
-          <Route index element={<SongsPage {...pageProps} />} />
+          <Route index element={<SongsPage filter={FRONTEND_ONLY ? "online" : "server"} {...pageProps} />} />
+          <Route path="online" element={<SongsPage filter="online" {...pageProps} />} />
+          <Route path="online/:song_id" element={<PlayAlongPage midiSource="online" {...pageProps} />} />
+          <Route path="online/:song_id/:level" element={<PlayAlongPage midiSource="online" {...pageProps} />} />
+          <Route path="reading" element={<SongsPage filter="reading" {...pageProps} />} />
+          <Route path="reading/:song_id" element={<PlayAlongPage midiSource="reading" {...pageProps} />} />
+          <Route path="local" element={<SongsPage filter="local" {...pageProps} />} />
+          <Route path="local/:entry_id" element={<PlayAlongPage midiSource="local" {...pageProps} />} />
           <Route path="recent" element={<SongsPage filter="recent" {...pageProps} />} />
           <Route path="*" element={<SongsPage filter="invalid" {...pageProps} />} />
         </Route>

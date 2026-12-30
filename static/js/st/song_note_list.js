@@ -398,16 +398,46 @@ export class MultiTrackSong extends SongNoteList {
 // start: when note begings in beats
 // duration: how long note is in beats
 export class SongNote {
-  constructor(note, start, duration) {
+  constructor(note, start, duration, extra) {
     this.id = Symbol()
     this.note = note
     this.start = start
     this.duration = duration
+
+    if (extra) {
+      if (extra.finger != null) {
+        this.finger = extra.finger
+      }
+      if (extra.printedFinger) {
+        this.printedFinger = true
+      }
+      if (extra.velocity != null) {
+        this.velocity = extra.velocity
+      }
+      if (extra.trackIdx != null) {
+        this.trackIdx = extra.trackIdx
+      }
+    }
   }
 
   clone() {
+    let extra = null
+    if (
+      this.finger != null ||
+      this.printedFinger ||
+      this.velocity != null ||
+      this.trackIdx != null
+    ) {
+      extra = {
+        finger: this.finger,
+        printedFinger: this.printedFinger,
+        velocity: this.velocity,
+        trackIdx: this.trackIdx,
+      }
+    }
+
     return new SongNote(
-      this.note, this.start, this.duration
+      this.note, this.start, this.duration, extra
     )
   }
 
