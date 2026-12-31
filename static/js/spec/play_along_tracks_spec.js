@@ -151,27 +151,36 @@ describe("st.play_along_tracks", function() {
         notationMode: "bars",
         viewMode: "scroll",
         fullWidth: false,
+        playNotes: true,
+        loopEnabled: false,
         metronomeEnabled: true,
         metronomeVolume: 100,
         countInEnabled: true,
+        keyboardOpen: true,
       })
 
       savePlayAlongSettings({
         notationMode: "notes",
         viewMode: "page",
         fullWidth: true,
+        playNotes: false,
+        loopEnabled: true,
         metronomeEnabled: false,
         metronomeVolume: 65,
         countInEnabled: false,
+        keyboardOpen: false,
       })
 
       expect(loadPlayAlongSettings()).toEqual({
         notationMode: "notes",
         viewMode: "page",
         fullWidth: true,
+        playNotes: false,
+        loopEnabled: true,
         metronomeEnabled: false,
         metronomeVolume: 65,
         countInEnabled: false,
+        keyboardOpen: false,
       })
     } finally {
       if (mocked) {

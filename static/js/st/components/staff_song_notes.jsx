@@ -8,8 +8,17 @@ import LedgerLines from "st/components/staff/ledger_lines"
 import BarNotes from "st/components/staff/bar_notes"
 import NotationNotes from "st/components/staff/notation_notes"
 import {SongNoteList} from "st/song_note_list"
-import {computeMeasureAccidentals, computePageWindow} from "st/song_notation"
+import {
+  PAGE_RIGHT_PAD,
+  computeMeasureAccidentals,
+  computePageWindow,
+  getPlayheadOffset,
+} from "st/song_notation"
 import styles from "st/components/staff.module.css"
+
+// .time_bar is left: 220px, width: 2px (center at 221px inside .staff);
+// .staff_song_notes_viewport starts at left: 120px inside .staff -> center is 101px in viewport coords
+const TIME_BAR_CENTER_X = 101
 
 class MeasureLines extends React.PureComponent {
   static bucketSize = 16 // larger buckets mean far fewer React re-renders while scrolling
@@ -78,6 +87,7 @@ export default class StaffSongNotes extends React.PureComponent {
     metadata: types.object.isRequired, // from song parser
     notationMode: types.oneOf(["bars", "notes"]),
     viewMode: types.oneOf(["scroll", "page"]),
+    noteResults: types.object,
   }
 
   constructor(props) {
@@ -93,7 +103,7 @@ export default class StaffSongNotes extends React.PureComponent {
     this.cursorRef = React.createRef()
     this.currentBeat = 0
     this.countInTargetBeat = null
-    this.offset = 100
+    this.offset = this.getScrollOffset(0)
   }
 
   static filterNotes(notes, filter) {
@@ -169,6 +179,7 @@ export default class StaffSongNotes extends React.PureComponent {
   componentDidUpdate(prevProps, prevState) {
     if (
       prevProps.viewMode !== this.props.viewMode ||
+      prevProps.notationMode !== this.props.notationMode ||
       prevProps.pixelsPerBeat !== this.props.pixelsPerBeat ||
       prevProps.keySignature !== this.props.keySignature ||
       prevState.pageIndex !== this.state.pageIndex
@@ -187,6 +198,14 @@ export default class StaffSongNotes extends React.PureComponent {
     }
   }
 
+  getPlayheadOffset() {
+    return getPlayheadOffset(this.props.notationMode)
+  }
+
+  getScrollOffset(beat) {
+    return -beat * this.props.pixelsPerBeat + TIME_BAR_CENTER_X - this.getPlayheadOffset()
+  }
+
   getPageLeftPad() {
     let keySigCount = this.props.keySignature ? Math.abs(this.props.keySignature.count) : 0
     return Math.max(24, keySigCount * 22 + 12)
@@ -195,7 +214,7 @@ export default class StaffSongNotes extends React.PureComponent {
   getPageWindow(beatForPage, width = this.state.width) {
     let beatsPerMeasure = this.props.metadata?.beatsPerMeasure || 4
     let pageLeftPad = this.getPageLeftPad()
-    let pageRightPad = 24
+    let pageRightPad = PAGE_RIGHT_PAD
     let containerWidth = width || 600
     let usableWidth = Math.max(120, containerWidth - pageLeftPad - pageRightPad)
     let pw = computePageWindow({
@@ -230,14 +249,14 @@ export default class StaffSongNotes extends React.PureComponent {
 
       if (this.cursorRef.current) {
         let clampedBeat = Math.max(pw.startBeat, Math.min(pw.endBeat, targetBeat))
-        let cursorX = pw.pageLeftPad + (clampedBeat - pw.startBeat) * pw.pagePixelsPerBeat
+        let cursorX = pw.pageLeftPad + (clampedBeat - pw.startBeat) * pw.pagePixelsPerBeat + this.getPlayheadOffset()
         this.cursorRef.current.style.transform = `translate3d(${cursorX}px, 0, 0)`
       }
       return
     }
 
     // scroll mode
-    let amount = -beat * this.props.pixelsPerBeat + 100
+    let amount = this.getScrollOffset(beat)
     this.offset = amount
     if (this.notesRef.current) {
       this.notesRef.current.style.transform = `translate3d(${amount}px, 0, 0)`
@@ -315,7 +334,7 @@ export default class StaffSongNotes extends React.PureComponent {
       })
 
       let clampedBeat = Math.max(pw.startBeat, Math.min(pw.endBeat, targetBeat))
-      let cursorX = pw.pageLeftPad + (clampedBeat - pw.startBeat) * effectivePpb
+      let cursorX = pw.pageLeftPad + (clampedBeat - pw.startBeat) * effectivePpb + this.getPlayheadOffset()
       cursorStyle = { transform: `translate3d(${cursorX}px, 0, 0)` }
     } else {
       renderLeft = this.state.chunkLeft * MeasureLines.bucketSize
@@ -368,6 +387,7 @@ export default class StaffSongNotes extends React.PureComponent {
             <NotationNotes
               key="notation_notes"
               heldNotes={this.props.heldNotes}
+              noteResults={this.props.noteResults}
               keySignature={this.props.keySignature}
               upperRow={this.props.upperRow}
               lowerRow={this.props.lowerRow}
@@ -383,6 +403,7 @@ export default class StaffSongNotes extends React.PureComponent {
             <BarNotes
               key="bar_notes"
               heldNotes={this.props.heldNotes}
+              noteResults={this.props.noteResults}
               keySignature={this.props.keySignature}
               upperRow={this.props.upperRow}
               lowerRow={this.props.lowerRow}

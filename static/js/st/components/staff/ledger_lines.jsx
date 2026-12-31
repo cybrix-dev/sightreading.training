@@ -3,10 +3,11 @@ import classNames from "classnames"
 import {noteStaffOffset} from "st/music"
 
 import * as types from "prop-types"
+import {HEAD_CENTER_OFFSET} from "st/song_notation"
 import styles from "st/components/staff.module.css"
 
 const COMPACT_LEDGER_HALF_WIDTH = 20 // px around notehead center in musical notation mode
-const COMPACT_LEDGER_CENTER_OFFSET = 14 // matches NotationNotes HEAD_CENTER_OFFSET
+const COMPACT_LEDGER_CENTER_OFFSET = HEAD_CENTER_OFFSET
 
 export default class LedgerLines extends React.PureComponent {
   static propTypes = {

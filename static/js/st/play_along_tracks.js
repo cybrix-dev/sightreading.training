@@ -12,9 +12,12 @@ export const DEFAULT_PLAY_ALONG_SETTINGS = {
   notationMode: "bars",
   viewMode: "scroll",
   fullWidth: false,
+  playNotes: true,
+  loopEnabled: false,
   metronomeEnabled: true,
   metronomeVolume: DEFAULT_METRONOME_VOLUME,
   countInEnabled: true,
+  keyboardOpen: true,
 }
 
 export function clampMetronomeVolume(value) {
@@ -43,9 +46,12 @@ export function loadPlayAlongSettings() {
       ? saved.viewMode
       : DEFAULT_PLAY_ALONG_SETTINGS.viewMode,
     fullWidth: Boolean(saved.fullWidth),
+    playNotes: saved.playNotes !== false,
+    loopEnabled: Boolean(saved.loopEnabled),
     metronomeEnabled: saved.metronomeEnabled !== false,
     metronomeVolume: clampMetronomeVolume(saved.metronomeVolume),
     countInEnabled: saved.countInEnabled !== false,
+    keyboardOpen: saved.keyboardOpen !== false,
   }
 }
 
@@ -58,9 +64,12 @@ export function savePlayAlongSettings(settings) {
       ? settings.viewMode
       : DEFAULT_PLAY_ALONG_SETTINGS.viewMode,
     fullWidth: Boolean(settings.fullWidth),
+    playNotes: settings.playNotes !== false,
+    loopEnabled: Boolean(settings.loopEnabled),
     metronomeEnabled: settings.metronomeEnabled !== false,
     metronomeVolume: clampMetronomeVolume(settings.metronomeVolume),
     countInEnabled: settings.countInEnabled !== false,
+    keyboardOpen: settings.keyboardOpen !== false,
   })
 }
 

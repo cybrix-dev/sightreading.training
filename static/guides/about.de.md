@@ -60,13 +60,19 @@ greifen. Welche Knöpfe das sind, stellst du ebenfalls oben rechts ein: Klick au
 * **Rhythmus** – spielt dir die Zeile vor
 * **Gehörbildung** – startet das automatische Abspielen der Intervalle, oder wiederholt die Melodie
 * **Karteikarten** – geht nach dem **Auflösen** weiter zur nächsten Karte
-* **Mitspielen** – startet das Lied
+* **Mitspielen** – startet das Lied mit Wiedergabe der Übenoten
 
 Drückst du **Play** noch einmal oder **Stopp**, hört es wieder auf. Beim Mitspielen
 springt ein zweites **Stopp** an den Anfang.
 
-**Aufnahme** ist für den Rhythmus da, wie die Leertaste: Sie startet das Mitspielen,
+**Aufnahme** startet das Üben ohne Wiedergabe der Übenoten: Beim Mitspielen werden
+die Übenoten nur angezeigt (Begleitspuren klingen weiter); bei Rhythmus und Technik
+wirkt der Knopf wie die Leertaste – er startet das Mitspielen mit dem Metronom,
 wiederholt eine Zeile mit Fehlern und zeigt nach einer fehlerfreien die nächste.
+
+**Metronom** schaltet beim Mitspielen das Metronom direkt an oder aus.
+
+**Schleife** schaltet beim Mitspielen die automatische Schleife direkt an oder aus.
 
 **Weiter** überspringt, was gerade dran ist: Beim Rhythmus kommt eine neue Zeile, beim
 Notenlesen die nächste Note und bei der Gehörbildung eine andere Melodie. Bei den

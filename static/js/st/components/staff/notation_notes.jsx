@@ -3,11 +3,12 @@ import * as types from "prop-types"
 import classNames from "classnames"
 
 import {WHOLE_NOTE, HALF_NOTE, QUARTER_NOTE, FLAT, NATURAL} from "st/staff_assets"
-import {STAFF_UNIT, layoutSongNotation} from "st/song_notation"
+import {STAFF_UNIT, HEAD_CENTER_OFFSET, layoutSongNotation} from "st/song_notation"
+import {formatNoteResultTooltip} from "st/play_along_timing"
+import {t} from "st/i18n"
 import styles from "st/components/staff.module.css"
 
 const HEAD_HEIGHT = 23 // px (fits cleanly inside 30px staff spacing)
-const HEAD_CENTER_OFFSET = 14 // px so notehead left edge aligns cleanly after barline/cursor
 const STEM_WIDTH = 2.2
 const BEAM_HEIGHT = 7
 const BEAM_DISTANCE = 12
@@ -40,6 +41,7 @@ function headWidthForAsset(asset) {
 export default class NotationNotes extends React.PureComponent {
   static defaultProps = {
     heldNotes: {},
+    noteResults: null,
     offsetLeft: 0,
     beatsPerMeasure: 4,
   }
@@ -53,6 +55,7 @@ export default class NotationNotes extends React.PureComponent {
     offsetLeft: types.number.isRequired,
     beatsPerMeasure: types.number,
     heldNotes: types.object.isRequired,
+    noteResults: types.object,
     loopLeft: types.number,
     loopRight: types.number,
     accidentalMap: types.object,
@@ -113,8 +116,16 @@ export default class NotationNotes extends React.PureComponent {
     return flags
   }
 
+  getResultBucket(entry) {
+    if (!entry || !entry.result) return null
+    if (entry.result === "right") return "right"
+    if (entry.result === "early" || entry.result === "late") return "off"
+    if (entry.result === "wrong" || entry.result === "missed") return "wrong"
+    return null
+  }
+
   renderColumn(col) {
-    let { heldNotes } = this.props
+    let { heldNotes, noteResults } = this.props
     let headAsset = headAssetForValue(col.value)
     let headW = headWidthForAsset(headAsset)
     let halfHead = headW / 2
@@ -123,9 +134,17 @@ export default class NotationNotes extends React.PureComponent {
       : col.x - halfHead
 
     let colOutside = this.isOutsideLoop(col.start)
-    let anyHeld = col.notes.some(n => Boolean(heldNotes[n.note.id]))
+    let buckets = col.notes.map(n => this.getResultBucket(noteResults ? noteResults[n.uid] : null))
+    let sharedBucket = buckets.length > 0 && buckets[0] && buckets.every(b => b === buckets[0])
+      ? buckets[0]
+      : null
+    let anyJudged = buckets.some(Boolean)
+    let anyHeld = !anyJudged && col.notes.some(n => Boolean(heldNotes[n.note.id]))
     let colClass = classNames(styles.notation_column, {
       [styles.notation_held]: anyHeld,
+      [styles.notation_result_right]: sharedBucket === "right",
+      [styles.notation_result_off]: sharedBucket === "off",
+      [styles.notation_result_wrong]: sharedBucket === "wrong",
       [styles.notation_outside_loop]: colOutside,
     })
 
@@ -148,22 +167,28 @@ export default class NotationNotes extends React.PureComponent {
         {this.renderFlags(col, stemX, stemEndPx)}
 
         {col.notes.map(item => {
-          let noteHeld = Boolean(heldNotes[item.note.id])
+          let judged = noteResults ? noteResults[item.uid] : null
+          let bucket = this.getResultBucket(judged)
+          let noteHeld = !bucket && Boolean(heldNotes[item.note.id])
           let cx = col.x + (item.headOffset || 0) * (headW - 1.5)
           let cy = item.y * STAFF_UNIT
           // Dots sit in a space, never directly on a staff line
           let onLine = Math.abs(item.y - Math.round(item.y)) < 0.01
           let dotCy = onLine ? cy - STAFF_UNIT * 0.45 : cy
           let dotCx = cx + halfHead + 9
+          let tooltip = judged ? formatNoteResultTooltip(item.spelled, judged, t) : item.spelled
 
           return (
             <g
               key={item.uid}
-              className={classNames({
+              className={classNames(styles.notation_notehead, {
                 [styles.notation_held]: noteHeld,
+                [styles.notation_result_right]: bucket === "right",
+                [styles.notation_result_off]: bucket === "off",
+                [styles.notation_result_wrong]: bucket === "wrong",
               })}
             >
-              <title>{item.spelled}</title>
+              <title>{tooltip}</title>
               {this.renderAccidental(item.accidental, cx - halfHead + 2, cy)}
               {React.cloneElement(headAsset, {
                 x: cx - halfHead,

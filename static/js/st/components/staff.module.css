@@ -204,6 +204,41 @@
                 }
             }
 
+            &.result_right {
+                &::before {
+                    background: var(--rhythm-right, #3b9c4a);
+                    border-color: color-mix(in oklab, var(--rhythm-right, #3b9c4a), black 35%);
+                }
+            }
+
+            &.result_off {
+                &::before {
+                    background: var(--rhythm-off, #d9822b);
+                    border-color: color-mix(in oklab, var(--rhythm-off, #d9822b), black 35%);
+                }
+            }
+
+            &.result_wrong {
+                &::before {
+                    background: var(--rhythm-wrong, #d64545);
+                    border-color: color-mix(in oklab, var(--rhythm-wrong, #d64545), black 35%);
+                }
+            }
+
+            &.result_missed {
+                &::before {
+                    background: color-mix(in oklab, var(--rhythm-wrong, #d64545), white 28%);
+                    border-color: var(--rhythm-wrong, #d64545);
+                    border-style: dashed;
+                }
+            }
+
+            &.result_short {
+                &::before {
+                    border-right: 3px dashed var(--rhythm-hint, #4a6fa5);
+                }
+            }
+
             &.outside_loop {
                 &::before {
                     background: #bbb;
@@ -222,6 +257,10 @@
             pointer-events: none;
         }
 
+        .notation_notehead {
+            pointer-events: visiblePainted;
+        }
+
         .notation_column {
             color: #1d1d1d;
             fill: currentColor;
@@ -231,8 +270,27 @@
             }
         }
 
-        .notation_held {
+        .notation_held,
+        .notation_result_right {
             color: var(--rhythm-right, #3b9c4a);
+            fill: currentColor;
+
+            path {
+                fill: currentColor;
+            }
+        }
+
+        .notation_result_off {
+            color: var(--rhythm-off, #d9822b);
+            fill: currentColor;
+
+            path {
+                fill: currentColor;
+            }
+        }
+
+        .notation_result_wrong {
+            color: var(--rhythm-wrong, #d64545);
             fill: currentColor;
 
             path {
@@ -262,7 +320,7 @@
         position: absolute;
         top: -16px;
         bottom: -16px;
-        left: 0;
+        left: -1px;
         width: 2px;
         background: red;
         pointer-events: none;
@@ -408,11 +466,13 @@
 
     .time_bar {
         position: absolute;
-        top: 0;
-        bottom: 0;
+        top: -16px;
+        bottom: -16px;
         width: 2px;
         background: red;
         left: 220px;
+        pointer-events: none;
+        z-index: 3;
     }
 
 }
