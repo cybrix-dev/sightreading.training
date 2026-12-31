@@ -9,7 +9,20 @@ export const STEM_LENGTH = 3.25 // staff spaces
 export const BEAM_STEM_LENGTH = 2.9
 export const PARTIAL_BEAM_UNITS = 0.85
 export const PAGE_LEFT_PAD = 18 // px after key signature / staff_notes left edge
-export const PAGE_RIGHT_PAD = 24 // px breathing room on the right edge
+export const PAGE_RIGHT_PAD = 32 // px breathing room on the right edge
+
+// Horizontal offsets (px relative to a beat's x-origin, where barlines sit at -2px):
+// - In musical notation mode, notehead centers sit at +14px so their left edge clears the barline
+// - In bar mode, bars start at +2px (clearing the barline) and the playhead sits +8px inside the
+//   rounded head of the bar (+10px from beat-x) so the cursor lands directly on the note when played
+export const HEAD_CENTER_OFFSET = 14
+export const BAR_LEFT_OFFSET = 2
+export const BAR_HEAD_INSET = 8
+export const BAR_PLAYHEAD_OFFSET = BAR_LEFT_OFFSET + BAR_HEAD_INSET
+
+export function getPlayheadOffset(notationMode) {
+  return notationMode === "notes" ? HEAD_CENTER_OFFSET : BAR_PLAYHEAD_OFFSET
+}
 
 const CHORD_START_EPS = 0.03 // beats tolerance for grouping chord notes on one stem
 

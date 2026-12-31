@@ -68,13 +68,19 @@ and then press the button. This is what **Play** does:
 * **Rhythm** -- plays the line for you
 * **Ear Training** -- starts playing the intervals automatically, or repeats the melody
 * **Flash Cards** -- goes on to the next card after you've used **Show answer**
-* **Play Along** -- starts the song
+* **Play Along** -- starts the song with practice-note playback
 
 Press **Play** again or **Stop** to end it. In Play Along, a second **Stop** goes back
 to the beginning.
 
-**Record** is for rhythms, like the space key: it starts playing along, repeats a line
-with mistakes, and shows the next one after a line without any.
+**Record** starts practicing without playing the practice notes: in Play Along the
+practice notes are only displayed (accompany tracks keep playing); in Rhythm and
+Technique it works like the space key -- starting play-along with the metronome,
+repeating a line with mistakes, and moving on to the next one after a clean run.
+
+**Metronome** toggles the metronome on or off in Play Along.
+
+**Loop** toggles automatic looping on or off in Play Along.
 
 **Next** skips what's there now: you'll get a new line of rhythm, the next note on the
 staff, or another melody when you train your ears. Flash cards only go on after you've

@@ -4,17 +4,22 @@ import classNames from "classnames"
 import {noteStaffOffset} from "st/music"
 
 import * as types from "prop-types"
+import {BAR_LEFT_OFFSET} from "st/song_notation"
+import {formatNoteResultTooltip} from "st/play_along_timing"
+import {t} from "st/i18n"
 import styles from "st/components/staff.module.css"
 
 export default class BarNotes extends React.PureComponent {
   static defaultProps = {
     heldNotes: {},
+    noteResults: null,
     offsetLeft: 0,
   }
 
   static propTypes = {
     notes: types.array.isRequired,
     heldNotes: types.object.isRequired,
+    noteResults: types.object,
     offsetLeft: types.number.isRequired,
   }
 
@@ -36,8 +41,8 @@ export default class BarNotes extends React.PureComponent {
     let row = noteStaffOffset(noteName)
 
     let fromTop = this.props.upperRow - row
-    let fromLeft = note.getStart() * pixelsPerBeat + 2
-    let width = Math.max(4, note.getRenderStop() * pixelsPerBeat - fromLeft - 4)
+    let fromLeft = note.getStart() * pixelsPerBeat + BAR_LEFT_OFFSET
+    let width = Math.max(10, note.getRenderStop() * pixelsPerBeat - fromLeft - 2)
 
     let accidentals = key.accidentalsForNote(noteName)
 
@@ -54,7 +59,10 @@ export default class BarNotes extends React.PureComponent {
     }
 
     let held = this.props.heldNotes[note.id]
+    let judged = this.props.noteResults && note.uid != null ? this.props.noteResults[note.uid] : null
+    let res = judged ? judged.result : null
     let noteKey = note.uid != null ? `bar-${note.uid}` : `bar-note-${idx}`
+    let tooltip = judged ? formatNoteResultTooltip(noteName, judged, t) : noteName
 
     return <div
       className={classNames(styles.note_bar, {
@@ -62,9 +70,14 @@ export default class BarNotes extends React.PureComponent {
         [styles.is_sharp]: accidentals == 1,
         [styles.is_natural]: accidentals == 0,
         [styles.held]: held,
+        [styles.result_right]: res === "right",
+        [styles.result_off]: res === "early" || res === "late",
+        [styles.result_wrong]: res === "wrong",
+        [styles.result_missed]: res === "missed",
+        [styles.result_short]: Boolean(judged && judged.isShort),
         [styles.outside_loop]: outsideLoop,
       })}
-      title={noteName}
+      title={tooltip}
       style={style}
       key={noteKey}></div>
   }

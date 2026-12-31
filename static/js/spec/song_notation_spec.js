@@ -1,6 +1,10 @@
 import {KeySignature} from "st/music"
 import {SongNote} from "st/song_note_list"
 import {
+  HEAD_CENTER_OFFSET,
+  BAR_LEFT_OFFSET,
+  BAR_PLAYHEAD_OFFSET,
+  getPlayheadOffset,
   quantizeNoteDuration,
   computeMeasureAccidentals,
   computePageWindow,
@@ -136,5 +140,11 @@ describe("st.song_notation", function() {
       beatsPerMeasure: 4,
     })
     expect(narrow.measuresPerPage).toBe(1)
+  })
+
+  it("aligns the playhead onto the notehead center in notes mode and onto the bar head in bars mode", function() {
+    expect(getPlayheadOffset("notes")).toBe(HEAD_CENTER_OFFSET)
+    expect(getPlayheadOffset("bars")).toBe(BAR_PLAYHEAD_OFFSET)
+    expect(getPlayheadOffset("bars")).toBeGreaterThan(BAR_LEFT_OFFSET)
   })
 })

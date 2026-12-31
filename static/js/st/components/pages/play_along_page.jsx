@@ -12,6 +12,7 @@ import PositionField from "st/components/position_field"
 import Hotkeys from "st/components/hotkeys"
 import Draggable from "st/components/draggable"
 import SongEditor from "st/components/song_editor"
+import RhythmFeedback from "st/components/rhythm_feedback"
 import {IconRewind, IconShuffle} from "st/components/icons"
 
 import SongParser from "st/song_parser"
@@ -57,6 +58,17 @@ import {
   getCountInBeats,
   computeCountInDisplay,
 } from "st/play_along_tracks"
+import {
+  COUNT_IN_GRACE_BEATS,
+  PlayAlongRecorder,
+  collectPracticeNotes,
+  judgePlayAlong,
+  evaluateLiveHit,
+  collectNewlyMissedNotes,
+  getFinishGraceBeats,
+  resolveLatencyChannel,
+} from "st/play_along_timing"
+import {loadLatency} from "st/rhythm_latency"
 import {formatGradeLabel, formatLevelShortLabel} from "st/components/pages/songs"
 
 import staffStyles from "st/components/staff.module.css"
@@ -85,6 +97,8 @@ class PlayAlongSettingsPanel extends React.PureComponent {
     setPlayNotes: types.func.isRequired,
     enablePauseOnMiss: types.bool.isRequired,
     setEnablePauseOnMiss: types.func.isRequired,
+    loopEnabled: types.bool.isRequired,
+    setLoopEnabled: types.func.isRequired,
     loopLeft: types.number.isRequired,
     loopRight: types.number.isRequired,
     songStop: types.number.isRequired,
@@ -130,6 +144,8 @@ class PlayAlongSettingsPanel extends React.PureComponent {
       setPlayNotes,
       enablePauseOnMiss,
       setEnablePauseOnMiss,
+      loopEnabled,
+      setLoopEnabled,
       loopLeft,
       loopRight,
       songStop,
@@ -246,6 +262,9 @@ class PlayAlongSettingsPanel extends React.PureComponent {
             {" "}
             {t("play.play_practice_tracks")}
           </label>
+          <div className={styles.settings_hint}>
+            {t("play.play_practice_tracks_hint")}
+          </div>
 
           <label className={classNames(settingsPanelStyles.checkbox_row, styles.settings_checkbox)}>
             <input
@@ -255,6 +274,16 @@ class PlayAlongSettingsPanel extends React.PureComponent {
             />
             {" "}
             {t("play.pause_on_miss")}
+          </label>
+
+          <label className={classNames(settingsPanelStyles.checkbox_row, styles.settings_checkbox)}>
+            <input
+              type="checkbox"
+              checked={loopEnabled}
+              onChange={e => setLoopEnabled(e.target.checked)}
+            />
+            {" "}
+            {t("play.loop_enabled")}
           </label>
 
           <div className={styles.sidebar_loop_row}>
@@ -434,7 +463,8 @@ export class PlayAlongPage extends React.Component {
       pixelsPerBeat: StaffSongNotes.defaultPixelsPerBeat,
       loopLeft: 0,
       loopRight: 0,
-      playNotes: true,
+      loopEnabled: saved.loopEnabled,
+      playNotes: saved.playNotes,
       metronomeEnabled: saved.metronomeEnabled,
       metronomeVolume: saved.metronomeVolume,
       countInEnabled: saved.countInEnabled,
@@ -450,15 +480,19 @@ export class PlayAlongPage extends React.Component {
       externalMeta: null,
       localReconnectSources: [],
       settingsPanelOpen: typeof window !== "undefined" ? window.innerWidth >= MIN_WIDTH_FOR_SETTINGS : false,
-      keyboardOpen: true,
+      keyboardOpen: saved.keyboardOpen,
       showComputerKeys: loadShowComputerKeys(),
       metronome: props.midiOutput ? props.midiOutput.getMetronome() : null,
+      liveNoteResults: null,
+      feedback: null,
+      feedbackIsLoop: false,
     }
 
     const session = getSession()
     this.stats = new NoteStats(session.currentUser)
 
     this.resetHitNotes()
+    this.resetEvaluationState()
 
     this.midiInput = new MidiInput({
       sustainPedalEnabled: true,
@@ -473,12 +507,17 @@ export class PlayAlongPage extends React.Component {
     this.setShowComputerKeys = this.setShowComputerKeys.bind(this)
     this.toggleSettings = this.toggleSettings.bind(this)
     this.toggleKeyboard = this.toggleKeyboard.bind(this)
+    this.handleReplayRun = this.handleReplayRun.bind(this)
+    this.clearFeedback = this.clearFeedback.bind(this)
 
     this.seekBpm = pos => {
       if (!this.state.songTimer) return
       this.pausedOnMiss = false
       this.lastCountInNum = null
       this.state.songTimer.seek(pos)
+      if (this.state.songTimer.running) {
+        this.startEvaluationRun(this.state.songTimer.beat, { clearFeedback: false })
+      }
     }
 
     this.keyMap = {
@@ -491,24 +530,158 @@ export class PlayAlongPage extends React.Component {
         if (!this.state.songTimer) return
         this.pausedOnMiss = false
         this.state.songTimer.scrub(-1)
+        if (this.state.songTimer.running) {
+          this.startEvaluationRun(this.state.songTimer.beat, { clearFeedback: false })
+        }
       },
       "right": () => {
         if (!this.state.songTimer) return
         this.pausedOnMiss = false
         this.state.songTimer.scrub(1)
+        if (this.state.songTimer.running) {
+          this.startEvaluationRun(this.state.songTimer.beat, { clearFeedback: false })
+        }
       },
     }
 
     // see st/midi_buttons
     this.midiButtons = {
-      play: () => this.togglePlay(),
+      play: () => this.togglePlayWithAudio(true),
       stop: () => this.stopOrRewind(),
+      record: () => this.togglePlayWithAudio(false),
       next: () => this.handleNextReadingPiece(),
+      metronome: () => this.setState(s => ({ metronomeEnabled: !s.metronomeEnabled })),
+      loop: () => this.setState(s => ({ loopEnabled: !s.loopEnabled })),
     }
   }
 
   resetHitNotes() {
     this.hitNotes = new Set()
+  }
+
+  resetEvaluationState() {
+    this.recorder = null
+    this.runPracticeNotes = []
+    this.liveNoteResultsMap = {}
+    this.liveEvaluationActive = false
+  }
+
+  startEvaluationRun(startBeat, { clearFeedback = true } = {}) {
+    if (!this.state.song) {
+      this.resetEvaluationState()
+      return
+    }
+
+    let latencyMs = loadLatency(resolveLatencyChannel(this.props.midiOutput)) || 0
+    this.recorder = new PlayAlongRecorder({
+      startBeat,
+      bpm: this.state.bpm,
+      latencyMs,
+    })
+    this.runPracticeNotes = collectPracticeNotes(
+      this.state.song,
+      this.state.trackModes,
+      startBeat,
+      this.state.loopRight
+    )
+    this.liveNoteResultsMap = {}
+    // In display-only mode ("Nur anzeigen" / MIDI Record), evaluate from the start;
+    // in audio-on mode ("Ton an" / MIDI Play), activate on the first key pressed so
+    // pure listening leaves the score uncolored.
+    this.liveEvaluationActive = !this.state.playNotes
+
+    let nextState = { liveNoteResults: {} }
+    if (clearFeedback) {
+      nextState.feedback = null
+      nextState.feedbackIsLoop = false
+    }
+    this.setState(nextState)
+  }
+
+  finalizeEvaluation({ endBeat, isLoop = false, keepLive = false } = {}) {
+    let recorder = this.recorder
+    if (!this.state.song || !recorder) {
+      if (!keepLive) {
+        this.liveNoteResultsMap = {}
+        this.setState({ liveNoteResults: null })
+      }
+      return null
+    }
+
+    let hadActivity = this.liveEvaluationActive || recorder.hits.length > 0
+    if (!hadActivity) {
+      this.liveNoteResultsMap = {}
+      this.setState({ liveNoteResults: null })
+      return null
+    }
+
+    let rangeStart = recorder.startBeat
+    let rangeEnd = endBeat != null ? endBeat : this.state.loopRight
+    let practiceNotes = collectPracticeNotes(
+      this.state.song,
+      this.state.trackModes,
+      rangeStart,
+      rangeEnd
+    )
+
+    if (!practiceNotes.length) {
+      if (!keepLive) {
+        this.liveNoteResultsMap = {}
+        this.setState({ liveNoteResults: null })
+      }
+      return null
+    }
+
+    let result = judgePlayAlong(practiceNotes, recorder.hits, {
+      bpm: this.state.bpm,
+      beatsPerMeasure: this.getBeatsPerMeasure(),
+      startBeat: rangeStart,
+      endBeat: rangeEnd,
+    })
+
+    let nextState = {
+      feedback: result,
+      feedbackIsLoop: isLoop,
+    }
+    if (!keepLive) {
+      this.liveNoteResultsMap = {}
+      nextState.liveNoteResults = null
+    }
+    this.setState(nextState)
+    return result
+  }
+
+  clearFeedback() {
+    this.liveNoteResultsMap = {}
+    this.setState({
+      feedback: null,
+      feedbackIsLoop: false,
+      liveNoteResults: this.state.songTimer?.running ? {} : null,
+    })
+  }
+
+  handleReplayRun() {
+    let timer = this.state.songTimer
+    if (!timer) { return }
+
+    this.pausedOnMiss = false
+    this.lastCountInNum = null
+    if (timer.running) {
+      timer.pause()
+    }
+
+    let startBeat = this.state.loopLeft || 0
+    let countInBeats = this.state.countInEnabled ? this.getBeatsPerMeasure() : 0
+    this.resetHitNotes()
+    if (countInBeats === 0) {
+      timer.seek(startBeat)
+    }
+    this.startEvaluationRun(startBeat, { clearFeedback: true })
+    timer.start(this.state.bpm, {
+      countInBeats,
+      targetBeat: startBeat,
+    })
+    this.forceUpdate()
   }
 
   getSetter(name) {
@@ -536,14 +709,37 @@ export class PlayAlongPage extends React.Component {
     this.setState({ showComputerKeys })
   }
 
-  setPlayNotes(playNotes) {
+  setPlayNotes(playNotes, callback) {
     if (!playNotes && this.state.songTimer) {
       this.state.songTimer.clearPlayingNotes(note => {
         let idx = this.noteTrackMap.get(note)
         return getTrackMode(this.state.trackModes, idx) === "practice"
       })
+      if (this.state.songTimer.running && this.recorder) {
+        this.liveEvaluationActive = true
+      }
     }
-    this.setState({ playNotes })
+    this.setState({ playNotes }, callback)
+  }
+
+  togglePlayWithAudio(playNotes) {
+    let timer = this.state.songTimer
+    if (!timer) { return }
+
+    if (timer.running) {
+      if (this.state.playNotes === playNotes) {
+        this.togglePlay()
+      } else {
+        this.setPlayNotes(playNotes)
+      }
+      return
+    }
+
+    this.setPlayNotes(playNotes, () => {
+      if (!this.unmounted && this.state.songTimer === timer && !timer.running) {
+        this.togglePlay()
+      }
+    })
   }
 
   setTrackModes(nextModes) {
@@ -554,7 +750,21 @@ export class PlayAlongPage extends React.Component {
         return !shouldPlayTrackAudio(mode, this.state.playNotes)
       })
     }
-    this.setState({ trackModes: nextModes }, () => this.syncTrackPositions())
+    let nextState = { trackModes: nextModes }
+    if (this.state.songTimer?.running && this.recorder) {
+      this.runPracticeNotes = collectPracticeNotes(
+        this.state.song,
+        nextModes,
+        this.recorder.startBeat,
+        this.state.loopRight
+      )
+    } else if (this.state.feedback || this.state.liveNoteResults) {
+      this.liveNoteResultsMap = {}
+      nextState.feedback = null
+      nextState.feedbackIsLoop = false
+      nextState.liveNoteResults = null
+    }
+    this.setState(nextState, () => this.syncTrackPositions())
   }
 
   setSingleTrackMode(trackIdx, mode) {
@@ -646,11 +856,15 @@ export class PlayAlongPage extends React.Component {
       this.state.songTimer.reset()
     }
 
+    this.resetEvaluationState()
     this.setState({
       loading: true,
       songError: null,
       countIn: null,
       localReconnectSources: [],
+      feedback: null,
+      feedbackIsLoop: false,
+      liveNoteResults: null,
     })
 
     try {
@@ -833,10 +1047,14 @@ export class PlayAlongPage extends React.Component {
 
     if (resetPosition) {
       this.resetHitNotes()
+      this.resetEvaluationState()
       this.trackRefs = []
       nextState.trackModes = {}
       nextState.heldNotes = {}
       nextState.heldSongNotes = {}
+      nextState.feedback = null
+      nextState.feedbackIsLoop = false
+      nextState.liveNoteResults = null
     }
 
     this.setState(nextState, () => {
@@ -953,15 +1171,36 @@ export class PlayAlongPage extends React.Component {
       if (this.state.songTimer) {
         this.state.songTimer.setBpm(this.state.bpm)
       }
+      if (this.recorder) {
+        this.recorder.setBpm(this.state.bpm)
+      }
+    }
+
+    if (
+      (prevState.loopLeft !== this.state.loopLeft ||
+        prevState.loopRight !== this.state.loopRight) &&
+      this.state.song &&
+      this.state.songTimer?.running &&
+      this.recorder
+    ) {
+      this.runPracticeNotes = collectPracticeNotes(
+        this.state.song,
+        this.state.trackModes,
+        this.recorder.startBeat,
+        this.state.loopRight
+      )
     }
 
     if (
       prevState.notationMode !== this.state.notationMode ||
       prevState.viewMode !== this.state.viewMode ||
       prevState.fullWidth !== this.state.fullWidth ||
+      prevState.playNotes !== this.state.playNotes ||
+      prevState.loopEnabled !== this.state.loopEnabled ||
       prevState.metronomeEnabled !== this.state.metronomeEnabled ||
       prevState.metronomeVolume !== this.state.metronomeVolume ||
-      prevState.countInEnabled !== this.state.countInEnabled
+      prevState.countInEnabled !== this.state.countInEnabled ||
+      prevState.keyboardOpen !== this.state.keyboardOpen
     ) {
       savePlayAlongSettings(this.state)
     }
@@ -1015,10 +1254,59 @@ export class PlayAlongPage extends React.Component {
     let countInTargetBeat = countingIn ? timer.countInTargetBeat : null
     let beatsPerMeasure = this.getBeatsPerMeasure()
 
-    if (this.state.song && !countingIn) {
-      if (beat > this.state.loopRight) {
-        this.resetHitNotes()
-        timer.seek(this.state.loopLeft)
+    if (this.state.song && timer && timer.running && !countingIn) {
+      if (this.recorder) {
+        this.recorder.advanceBeat(beat)
+      }
+
+      if (this.liveEvaluationActive && this.runPracticeNotes?.length) {
+        let newlyMissed = collectNewlyMissedNotes(
+          this.runPracticeNotes,
+          this.liveNoteResultsMap,
+          beat,
+          this.state.bpm
+        )
+        if (newlyMissed.length) {
+          let nextLive = { ...this.liveNoteResultsMap }
+          for (let note of newlyMissed) {
+            nextLive[note.uid] = { result: "missed" }
+          }
+          this.liveNoteResultsMap = nextLive
+          this.setState({ liveNoteResults: nextLive })
+        }
+      }
+
+      let finishBeat = this.state.loopRight + getFinishGraceBeats(this.state.bpm)
+      if (beat >= finishBeat) {
+        if (this.state.loopEnabled) {
+          this.finalizeEvaluation({
+            endBeat: this.state.loopRight,
+            isLoop: true,
+            keepLive: true,
+          })
+          this.resetHitNotes()
+          this.startEvaluationRun(this.state.loopLeft, { clearFeedback: false })
+          timer.seek(this.state.loopLeft)
+          return
+        }
+
+        // Full song finished: auto-stop cleanly and show evaluation summary
+        this.lastCountInNum = null
+        timer.pause()
+        timer.beat = this.state.loopRight
+        this.currentBeat = this.state.loopRight
+        this.syncTrackPositions()
+        if (this.currentBeatFieldRef.current) {
+          this.currentBeatFieldRef.current.setDisplayValue(this.state.loopRight)
+        }
+        if (this.state.countIn !== null) {
+          this.setState({ countIn: null })
+        }
+        this.finalizeEvaluation({
+          endBeat: this.state.loopRight,
+          isLoop: false,
+        })
+        this.forceUpdate()
         return
       }
     }
@@ -1059,6 +1347,7 @@ export class PlayAlongPage extends React.Component {
       if (
         timer &&
         timer.running &&
+        beat < this.state.loopRight &&
         this.state.metronomeEnabled &&
         this.state.metronome &&
         volumeFraction > 0 &&
@@ -1117,7 +1406,18 @@ export class PlayAlongPage extends React.Component {
 
     if (timer.running) {
       this.lastCountInNum = null
+      let wasCountingIn = timer.isCountingIn()
       timer.pause()
+      if (!wasCountingIn && this.recorder && this.recorder.hits.length > 0) {
+        let partialEnd = Math.min(
+          this.state.loopRight,
+          Math.max(this.recorder.startBeat + 0.25, this.recorder.maxBeat + 0.1)
+        )
+        this.finalizeEvaluation({ endBeat: partialEnd, isLoop: false })
+      } else {
+        this.liveNoteResultsMap = {}
+        this.setState({ liveNoteResults: null })
+      }
       if (this.state.countIn !== null) {
         this.setState({ countIn: null })
       }
@@ -1125,10 +1425,14 @@ export class PlayAlongPage extends React.Component {
       this.resetHitNotes()
       let countInBeats = this.state.countInEnabled ? this.getBeatsPerMeasure() : 0
       let startBeat = timer.beat
-      if (startBeat < this.state.loopLeft || startBeat >= this.state.loopRight) {
+      if (startBeat < this.state.loopLeft || startBeat >= this.state.loopRight - 0.05) {
         startBeat = this.state.loopLeft || 0
       }
       this.lastCountInNum = null
+      if (countInBeats === 0 && timer.beat !== startBeat) {
+        timer.seek(startBeat)
+      }
+      this.startEvaluationRun(startBeat, { clearFeedback: true })
       timer.start(this.state.bpm, {
         countInBeats,
         targetBeat: startBeat,
@@ -1147,8 +1451,25 @@ export class PlayAlongPage extends React.Component {
     this.lastCountInNum = null
 
     if (timer.running) {
+      let wasCountingIn = timer.isCountingIn()
       timer.pause()
+      if (!wasCountingIn && this.recorder && this.recorder.hits.length > 0) {
+        let partialEnd = Math.min(
+          this.state.loopRight,
+          Math.max(this.recorder.startBeat + 0.25, this.recorder.maxBeat + 0.1)
+        )
+        this.finalizeEvaluation({ endBeat: partialEnd, isLoop: false })
+      } else {
+        this.liveNoteResultsMap = {}
+        this.setState({ liveNoteResults: null })
+      }
     } else {
+      this.resetEvaluationState()
+      this.setState({
+        feedback: null,
+        feedbackIsLoop: false,
+        liveNoteResults: null,
+      })
       timer.reset(this.state.loopLeft || 0)
     }
 
@@ -1167,71 +1488,120 @@ export class PlayAlongPage extends React.Component {
     }
 
     let timer = this.state.songTimer
+    let inCountInGrace =
+      Boolean(timer && timer.running && timer.isCountingIn()) &&
+      timer.countInTargetBeat - this.currentBeat <= COUNT_IN_GRACE_BEATS
 
-    // Playing keys while stopped (or counting in) highlights the keyboard without auto-starting,
-    // except resuming when paused by enablePauseOnMiss.
-    if (!timer || (!timer.running && !this.pausedOnMiss) || timer.isCountingIn()) {
+    // Playing keys while stopped (or early during count-in) highlights the keyboard without
+    // auto-starting, except resuming when paused by enablePauseOnMiss or catching a slightly
+    // early downbeat at the tail end of count-in.
+    if (
+      !timer ||
+      (!timer.running && !this.pausedOnMiss) ||
+      (timer.isCountingIn() && !inCountInGrace)
+    ) {
       let heldNotes = { ...this.state.heldNotes, [note]: {} }
       this.setState({ heldNotes })
       return
     }
 
-    let songNote = matchPracticeTrackNote(
-      this.state.song,
-      this.state.trackModes,
-      note,
-      this.currentBeat,
-      this.state.loopRight,
-      this.state.loopLeft
-    )
-
     if (this.pausedOnMiss) {
+      let songNote = matchPracticeTrackNote(
+        this.state.song,
+        this.state.trackModes,
+        note,
+        this.currentBeat,
+        this.state.loopRight,
+        this.state.loopLeft
+      )
       let heldNotes = { ...this.state.heldNotes, [note]: { songNote } }
       let heldSongNotes = this.state.heldSongNotes
+      let nextState = { heldNotes, heldSongNotes }
 
       if (songNote && Math.abs(songNote.start - this.currentBeat) < 0.75) {
         this.hitNotes.add(songNote)
         this.stats.hitNotes([songNote.note])
-        heldSongNotes = { ...heldSongNotes, [songNote.id]: songNote }
+        if (this.recorder) {
+          let hit = this.recorder.press(note, this.currentBeat)
+          if (hit) {
+            this.liveEvaluationActive = true
+            let liveMatch = evaluateLiveHit(
+              this.runPracticeNotes,
+              this.liveNoteResultsMap,
+              hit,
+              this.state.bpm
+            )
+            if (liveMatch) {
+              this.liveNoteResultsMap = {
+                ...this.liveNoteResultsMap,
+                [liveMatch.note.uid]: liveMatch.entry,
+              }
+              nextState.liveNoteResults = this.liveNoteResultsMap
+            }
+          }
+        }
+        nextState.heldSongNotes = { ...heldSongNotes, [songNote.id]: songNote }
         this.pausedOnMiss = false
         timer.start(this.state.bpm)
       }
 
-      this.setState({ heldNotes, heldSongNotes })
+      this.setState(nextState)
       return
     }
 
-    let recordHit = false
+    let matchedSongNote = null
+    let liveResultsUpdated = false
 
-    if (songNote) {
-      let accuracy = timer.beatsToSeconds(this.currentBeat - songNote.start)
-      if (Math.abs(accuracy) < 1 && !this.hitNotes.has(songNote)) {
-        this.hitNotes.add(songNote)
-        recordHit = true
+    if (this.recorder) {
+      let hit = this.recorder.press(note, this.currentBeat)
+      if (hit) {
+        this.liveEvaluationActive = true
+        let liveMatch = evaluateLiveHit(
+          this.runPracticeNotes,
+          this.liveNoteResultsMap,
+          hit,
+          this.state.bpm
+        )
+        if (liveMatch) {
+          this.liveNoteResultsMap = {
+            ...this.liveNoteResultsMap,
+            [liveMatch.note.uid]: liveMatch.entry,
+          }
+          liveResultsUpdated = true
+
+          if (liveMatch.entry.result !== "wrong") {
+            matchedSongNote = liveMatch.note
+            this.hitNotes.add(liveMatch.note)
+            this.stats.hitNotes([liveMatch.note.note])
+          } else {
+            this.stats.missNotes([liveMatch.note.note])
+          }
+        } else {
+          this.stats.missNotes([])
+        }
       }
     }
 
-    if (recordHit) {
-      this.stats.hitNotes([songNote.note])
-    } else {
-      if (songNote) {
-        this.stats.missNotes([songNote.note])
-      } else {
-        this.stats.missNotes([])
-      }
-    }
-
-    let heldNotes = { ...this.state.heldNotes, [note]: { songNote } }
+    let heldNotes = { ...this.state.heldNotes, [note]: { songNote: matchedSongNote } }
     let heldSongNotes = this.state.heldSongNotes
 
-    if (songNote) {
-      heldSongNotes = { ...heldSongNotes, [songNote.id]: songNote }
+    if (matchedSongNote) {
+      heldSongNotes = { ...heldSongNotes, [matchedSongNote.id]: matchedSongNote }
     }
 
-    this.setState({ heldNotes, heldSongNotes })
+    let nextState = { heldNotes, heldSongNotes }
+    if (liveResultsUpdated) {
+      nextState.liveNoteResults = this.liveNoteResultsMap
+    }
+
+    this.setState(nextState)
   }
 
   releaseNote(note) {
+    if (this.recorder && this.state.songTimer?.running) {
+      this.recorder.release(note, this.currentBeat)
+    }
+
     let held = this.state.heldNotes[note]
     if (!held) return
 
@@ -1290,6 +1660,9 @@ export class PlayAlongPage extends React.Component {
     }
 
     let showTrackLabels = visibleEntries.length > 1
+    let activeNoteResults = this.state.songTimer?.running
+      ? this.state.liveNoteResults
+      : this.state.feedback?.noteResults || null
 
     return (
       <Draggable
@@ -1298,6 +1671,9 @@ export class PlayAlongPage extends React.Component {
           if (!this.state.songTimer) return
           this.pausedOnMiss = false
           this.state.songTimer.scrub(-dx / this.state.pixelsPerBeat)
+          if (this.state.songTimer.running) {
+            this.startEvaluationRun(this.state.songTimer.beat, { clearFeedback: false })
+          }
         }}
       >
         {visibleEntries.map(({ track, idx, staffType }) => {
@@ -1307,6 +1683,7 @@ export class PlayAlongPage extends React.Component {
             metadata: this.state.song.metadata,
             notes: track,
             heldNotes: this.state.heldSongNotes,
+            noteResults: activeNoteResults,
             keySignature,
             pixelsPerBeat: this.state.pixelsPerBeat,
             notationMode: this.state.notationMode,
@@ -1528,6 +1905,8 @@ export class PlayAlongPage extends React.Component {
           setPlayNotes={this.setPlayNotes}
           enablePauseOnMiss={this.state.enablePauseOnMiss}
           setEnablePauseOnMiss={this.getSetter("enablePauseOnMiss")}
+          loopEnabled={this.state.loopEnabled}
+          setLoopEnabled={this.getSetter("loopEnabled")}
           loopLeft={this.state.loopLeft}
           loopRight={this.state.loopRight}
           songStop={songStop}
@@ -1617,14 +1996,43 @@ export class PlayAlongPage extends React.Component {
 
         <button
           type="button"
-          className={classNames(styles.metronome_quick_btn, {
+          className={classNames(styles.quick_toggle_btn, {
             [styles.active]: this.state.metronomeEnabled,
             outline: !this.state.metronomeEnabled,
           })}
+          aria-pressed={this.state.metronomeEnabled}
           title={t("play.metronome_enabled")}
           onClick={() => this.setState(s => ({ metronomeEnabled: !s.metronomeEnabled }))}
         >
           {t("play.metronome")}
+        </button>
+
+        <button
+          type="button"
+          className={classNames(styles.quick_toggle_btn, {
+            [styles.active]: this.state.loopEnabled,
+            outline: !this.state.loopEnabled,
+          })}
+          aria-pressed={this.state.loopEnabled}
+          title={t("play.loop_enabled")}
+          onClick={() => this.setState(s => ({ loopEnabled: !s.loopEnabled }))}
+        >
+          {t("play.loop")}
+        </button>
+
+        <button
+          type="button"
+          className={classNames(styles.quick_toggle_btn, {
+            [styles.active]: this.state.playNotes,
+            outline: !this.state.playNotes,
+          })}
+          aria-pressed={this.state.playNotes}
+          title={t("play.play_practice_tracks_hint")}
+          onClick={() => this.setPlayNotes(!this.state.playNotes)}
+        >
+          {this.state.playNotes
+            ? t("play.practice_audio_on")
+            : t("play.practice_audio_off")}
         </button>
 
         <div className={styles.spacer}></div>
@@ -1644,6 +2052,62 @@ export class PlayAlongPage extends React.Component {
           />
           <span className={sliderStyles.slider_value}>{this.state.bpm}</span>
         </span>
+      </div>
+    )
+  }
+
+  renderFeedbackBar() {
+    let feedback = this.state.feedback
+    if (!feedback) {
+      return null
+    }
+
+    return (
+      <div
+        className={classNames(styles.feedback_bar, {
+          [styles.feedback_perfect]: feedback.isPerfect,
+        })}
+        role="status"
+        aria-live="polite"
+      >
+        <span className={styles.feedback_accuracy}>
+          {t("play.feedback_accuracy", { percent: feedback.accuracy })}
+        </span>
+
+        {feedback.isPerfect ? (
+          <span className={styles.feedback_perfect_tag}>
+            {t("play.feedback_perfect")}
+          </span>
+        ) : null}
+
+        {this.state.feedbackIsLoop ? (
+          <span className={styles.feedback_loop_tag}>
+            {t("play.feedback_loop_pass")}
+          </span>
+        ) : null}
+
+        <div className={styles.feedback_summary}>
+          <RhythmFeedback feedback={feedback} />
+        </div>
+
+        <div className={styles.feedback_actions}>
+          <button
+            type="button"
+            className={classNames("outline", styles.feedback_again_btn)}
+            onClick={this.handleReplayRun}
+          >
+            {t("play.feedback_again")}
+          </button>
+          <button
+            type="button"
+            className={styles.feedback_clear_btn}
+            title={t("play.feedback_clear")}
+            aria-label={t("play.feedback_clear")}
+            onClick={this.clearFeedback}
+          >
+            ×
+          </button>
+        </div>
       </div>
     )
   }
@@ -1705,6 +2169,7 @@ export class PlayAlongPage extends React.Component {
 
               {songError}
               {renderedTracks}
+              {this.renderFeedbackBar()}
               {this.renderTransportControls()}
             </div>
 

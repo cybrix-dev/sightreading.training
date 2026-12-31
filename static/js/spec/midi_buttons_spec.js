@@ -3,7 +3,7 @@ import {
 } from "st/midi_buttons"
 
 describe("midi buttons", function() {
-  const CONTROLLERS = { play: 112, stop: 111, record: 113, next: 110 }
+  const CONTROLLERS = { play: 112, stop: 111, record: 113, next: 110, metronome: 117, loop: 108 }
 
   it("knows when a button is pressed", function() {
     let parse = (...data) => parseButton(CONTROLLERS, { data })
@@ -11,6 +11,9 @@ describe("midi buttons", function() {
     expect(parse(176, 112, 127)).toEqual({ button: "play", isPressed: true })
     expect(parse(176, 112, 0)).toEqual({ button: "play", isPressed: false })
     expect(parse(176, 111, 127)).toEqual({ button: "stop", isPressed: true })
+    expect(parse(176, 117, 127)).toEqual({ button: "metronome", isPressed: true })
+    expect(parse(176, 108, 127)).toEqual({ button: "loop", isPressed: true })
+    expect(parse(176, 108, 0)).toEqual({ button: "loop", isPressed: false })
     // on every channel
     expect(parse(191, 113, 1)).toEqual({ button: "record", isPressed: true })
   })
@@ -84,18 +87,38 @@ describe("midi buttons", function() {
     })
 
     it("are remembered", function() {
-      let controllers = { play: 0, stop: null, record: 45, next: 7 }
+      let controllers = { play: 0, stop: null, record: 45, next: 7, metronome: 46, loop: 47 }
       saveMidiButtons(controllers)
       expect(loadMidiButtons()).toEqual(controllers)
     })
 
     it("add numbers for buttons that weren't there before", function() {
       stored["defaults:midiButtons"] = JSON.stringify({ play: 20, stop: 21, record: null })
-      expect(loadMidiButtons()).toEqual({ play: 20, stop: 21, record: null, next: 110 })
+      expect(loadMidiButtons()).toEqual({
+        play: 20,
+        stop: 21,
+        record: null,
+        next: 110,
+        metronome: 117,
+        loop: 108,
+      })
 
       // it's used for another one already
-      stored["defaults:midiButtons"] = JSON.stringify({ play: 110, stop: 111, record: 113 })
-      expect(loadMidiButtons()).toEqual({ play: 110, stop: 111, record: 113, next: null })
+      stored["defaults:midiButtons"] = JSON.stringify({
+        play: 110,
+        stop: 111,
+        record: 113,
+        next: 117,
+        metronome: 108,
+      })
+      expect(loadMidiButtons()).toEqual({
+        play: 110,
+        stop: 111,
+        record: 113,
+        next: 117,
+        metronome: 108,
+        loop: null,
+      })
     })
 
     it("ignore what doesn't make sense", function() {

@@ -2,11 +2,12 @@
 // Every button is a controller with its own number, it sends 127 when it's pressed and 0
 // after that. The numbers depend on the keyboard, they are set up with the midi devices.
 //
-// Pages have a function for every button they use: midiButtons = { play, stop, record, next }
+// Pages have a function for every button they use:
+// midiButtons = { play, stop, record, next, metronome, loop }
 
 import {readConfig, writeConfig} from "st/config"
 
-export const MIDI_BUTTONS = ["play", "stop", "record", "next"]
+export const MIDI_BUTTONS = ["play", "stop", "record", "next", "metronome", "loop"]
 
 // The higher ones are commands for the device, like turning off all notes
 export const MAX_CONTROLLER = 119
@@ -14,7 +15,14 @@ export const MAX_CONTROLLER = 119
 const CONFIG_NAME = "defaults:midiButtons"
 
 // the numbers from 102 to 119 don't have another meaning in midi
-const DEFAULT_CONTROLLERS = { play: 112, stop: 111, record: 113, next: 110 }
+const DEFAULT_CONTROLLERS = {
+  play: 112,
+  stop: 111,
+  record: 113,
+  next: 110,
+  metronome: 117,
+  loop: 108,
+}
 
 const CONTROLLER_MESSAGE = 176
 
