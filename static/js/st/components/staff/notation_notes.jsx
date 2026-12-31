@@ -16,6 +16,10 @@ const BEAM_DISTANCE = 12
 // Standard single flag in unit space (scaled by HEAD_HEIGHT)
 const FLAG_PATH = "M0 0C.05 .65 .35 .95 .65 1.28C1.02 1.7 1.15 2.25 .86 3.08C.83 3.16 .75 3.13 .77 3.05C.97 2.35 .82 1.92 .48 1.6C.3 1.43 .12 1.25 0 1.18Z"
 
+// Standard rest paths in unit space (matching st/components/rhythm_staff)
+const QUARTER_REST_PATH = "M-.25 -1.48C-.23 -1.53 -.17 -1.53 -.13 -1.48L.38 -.77C.43 -.7 .42 -.63 .37 -.56C.13 -.28 .03 -.1 .16 .1C.25 .25 .4 .45 .5 .61C.55 .69 .5 .75 .41 .71C.17 .6 -.05 .6 -.11 .8C-.17 1.02 0 1.24 .17 1.4C.23 1.46 .17 1.52 .1 1.48C-.2 1.32 -.49 1.04 -.47 .72C-.45 .44 -.15 .34 .11 .42L-.49 -.34C-.54 -.42 -.53 -.48 -.47 -.54C-.15 -.8 -.06 -1.02 -.21 -1.28C-.27 -1.36 -.28 -1.42 -.25 -1.48Z"
+const EIGHTH_REST_PATH = "M-.3 -.7A.22 .22 0 1 0 -.12 -.3C.1 -.3 .22 -.38 .33 -.52L-.12 .98C-.1 1.03 .02 1.03 .05 .98L.52 -.66C.53 -.72 .45 -.75 .41 -.69C.27 -.51 .12 -.43 -.06 -.45A.22 .22 0 0 0 -.3 -.7Z"
+
 // Crisp vector sharp glyph centered at (0, 0) in unit space (height ~2.4 units)
 const SHARP_GLYPH = (x, y) => (
   <g key={`sharp-${x}-${y}`} transform={`translate(${x} ${y}) scale(${HEAD_HEIGHT * 0.9})`}>
@@ -42,12 +46,14 @@ export default class NotationNotes extends React.PureComponent {
   static defaultProps = {
     heldNotes: {},
     noteResults: null,
+    rests: null,
     offsetLeft: 0,
     beatsPerMeasure: 4,
   }
 
   static propTypes = {
     notes: types.array.isRequired,
+    rests: types.array,
     keySignature: types.object.isRequired,
     upperRow: types.number.isRequired,
     lowerRow: types.number.isRequired,
@@ -204,9 +210,75 @@ export default class NotationNotes extends React.PureComponent {
     )
   }
 
+  renderRests() {
+    let { rests, pixelsPerBeat, offsetLeft } = this.props
+    if (!rests || !rests.length) {
+      return null
+    }
+
+    let midY = 2 * STAFF_UNIT // middle staff line
+    let scale = STAFF_UNIT * 0.92
+
+    return rests.map((rest, idx) => {
+      let x = offsetLeft + HEAD_CENTER_OFFSET + rest.start * pixelsPerBeat
+      let outside = this.isOutsideLoop(rest.start)
+      let key = `rest-${rest.start}-${rest.value}-${idx}`
+      let cls = classNames(styles.notation_rest, {
+        [styles.notation_outside_loop]: outside,
+      })
+
+      if (rest.value === 1) {
+        // Whole rest hangs from 4th staff line (y = 1 * STAFF_UNIT)
+        return (
+          <rect
+            key={key}
+            className={cls}
+            x={x - 10}
+            y={STAFF_UNIT}
+            width={20}
+            height={11}
+          />
+        )
+      }
+
+      if (rest.value === 2) {
+        // Half rest sits on middle staff line (y = 2 * STAFF_UNIT)
+        return (
+          <rect
+            key={key}
+            className={cls}
+            x={x - 10}
+            y={midY - 11}
+            width={20}
+            height={11}
+          />
+        )
+      }
+
+      if (rest.value === 4) {
+        return (
+          <g key={key} className={cls} transform={`translate(${x} ${midY}) scale(${scale})`}>
+            <path d={QUARTER_REST_PATH} />
+          </g>
+        )
+      }
+
+      if (rest.value === 8) {
+        return (
+          <g key={key} className={cls} transform={`translate(${x} ${midY}) scale(${scale})`}>
+            <path d={EIGHTH_REST_PATH} />
+          </g>
+        )
+      }
+
+      return null
+    })
+  }
+
   render() {
     let {
       notes,
+      rests,
       keySignature,
       upperRow,
       lowerRow,
@@ -216,26 +288,29 @@ export default class NotationNotes extends React.PureComponent {
       accidentalMap,
     } = this.props
 
-    if (!notes || !notes.length) {
+    if ((!notes || !notes.length) && (!rests || !rests.length)) {
       return null
     }
 
-    let { columns, beams } = layoutSongNotation({
-      notes,
-      keySignature,
-      upperRow,
-      lowerRow,
-      beatsPerMeasure,
-      pixelsPerBeat,
-      offsetLeft: offsetLeft + HEAD_CENTER_OFFSET,
-      accidentalMap,
-    })
+    let { columns, beams } = notes && notes.length
+      ? layoutSongNotation({
+          notes,
+          keySignature,
+          upperRow,
+          lowerRow,
+          beatsPerMeasure,
+          pixelsPerBeat,
+          offsetLeft: offsetLeft + HEAD_CENTER_OFFSET,
+          accidentalMap,
+        })
+      : { columns: [], beams: [] }
 
     let headW = headWidthForAsset(QUARTER_NOTE)
     let halfHead = headW / 2
 
     return (
       <svg className={styles.notation_layer} aria-hidden="true">
+        {this.renderRests()}
         {columns.map(col => this.renderColumn(col))}
         {beams.map(beam => {
           let x = beam.stemDir < 0

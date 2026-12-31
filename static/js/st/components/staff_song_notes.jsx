@@ -33,7 +33,9 @@ class MeasureLines extends React.PureComponent {
     renderLeft: types.number.isRequired,
     renderRight: types.number.isRequired,
     offsetLeft: types.number.isRequired,
-    metadata: types.object
+    metadata: types.object,
+    measureMarkers: types.object,
+    showMeasureMarkers: types.bool,
   }
 
   render() {
@@ -54,15 +56,28 @@ class MeasureLines extends React.PureComponent {
     let measureRight = Math.min(measures, Math.ceil(this.props.renderRight / beatsPerMeasure))
 
     let offsetLeft = this.props.offsetLeft
+    let markers = props.showMeasureMarkers !== false ? props.measureMarkers : null
 
     for (let m = measureLeft; m <= measureRight; m++) {
       let fromLeft = m * beatsPerMeasure * pixelsPerBeat
+      let marker = markers && markers[m]
 
       lines.push(<div
         style={{ left: `${offsetLeft + fromLeft - 2}px` }}
         data-label={m + 1}
         key={`measure-${m}`}
-        className={styles.measure_line}></div>)
+        className={styles.measure_line}>
+        {marker ? (
+          <span
+            className={classNames(styles.measure_marker, {
+              [styles.marker_up]: marker.tone === "up",
+              [styles.marker_down]: marker.tone === "down",
+            })}
+          >
+            {marker.label}
+          </span>
+        ) : null}
+      </div>)
     }
 
     return lines
@@ -80,6 +95,9 @@ export default class StaffSongNotes extends React.PureComponent {
   static propTypes = {
     keySignature: types.object.isRequired,
     notes: types.array.isRequired,
+    rests: types.array,
+    measureMarkers: types.object,
+    showAnnotations: types.bool,
     loopLeft: types.number,
     loopRight: types.number,
     pixelsPerBeat: types.number.isRequired,
@@ -351,6 +369,18 @@ export default class StaffSongNotes extends React.PureComponent {
       }
     }
 
+    let staffKind = this.props.upperRow >= 40 ? "treble" : "bass"
+    let visibleRests = this.props.rests && this.props.rests.length
+      ? this.props.rests.filter(rest => {
+          if (rest.staff && rest.staff !== staffKind) {
+            return false
+          }
+          let left = rest.start
+          let right = rest.start + rest.duration
+          return right > renderLeft && left <= renderRight
+        })
+      : null
+
     return (
       <div
         ref={this.containerRef}
@@ -370,6 +400,8 @@ export default class StaffSongNotes extends React.PureComponent {
             pixelsPerBeat={effectivePpb}
             offsetLeft={offsetLeft}
             metadata={this.props.metadata}
+            measureMarkers={this.props.measureMarkers}
+            showMeasureMarkers={this.props.showAnnotations !== false}
           />
 
           <LedgerLines
@@ -388,6 +420,7 @@ export default class StaffSongNotes extends React.PureComponent {
               key="notation_notes"
               heldNotes={this.props.heldNotes}
               noteResults={this.props.noteResults}
+              rests={visibleRests}
               keySignature={this.props.keySignature}
               upperRow={this.props.upperRow}
               lowerRow={this.props.lowerRow}
