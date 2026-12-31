@@ -11,10 +11,13 @@ import {IconMenu, IconShuffle} from "st/components/icons"
 
 import {
   fetchOnlineCatalog,
+  getCachedOnlineCatalog,
   extractCatalogFacets,
   filterAndSortCatalog,
   paginateItems,
   pickRandomSong,
+  loadLibraryFilters,
+  saveLibraryFilters,
 } from "st/midi_catalog"
 
 import {
@@ -225,6 +228,7 @@ class SongsPageInner extends React.Component {
     this.filesInputRef = React.createRef()
 
     const localSnapshot = getLocalLibrarySnapshot()
+    const savedFilters = loadLibraryFilters()
 
     this.state = {
       sidebarOpen: false,
@@ -236,32 +240,32 @@ class SongsPageInner extends React.Component {
       error_message: null,
 
       // Online catalogs (quest-piano-catalog)
-      onlineCatalog: null,
+      onlineCatalog: getCachedOnlineCatalog("online"),
       onlineLoading: false,
       onlineError: null,
-      onlineQuery: "",
-      onlineGrade: "all",
-      onlineEra: "all",
-      onlineSort: "difficulty_asc",
-      onlinePage: 1,
+      onlineQuery: savedFilters.onlineQuery,
+      onlineGrade: savedFilters.onlineGrade,
+      onlineEra: savedFilters.onlineEra,
+      onlineSort: savedFilters.onlineSort,
+      onlinePage: savedFilters.onlinePage,
 
-      readingCatalog: null,
+      readingCatalog: getCachedOnlineCatalog("reading"),
       readingLoading: false,
       readingError: null,
-      readingQuery: "",
-      readingGrade: "0",
-      readingKey: "all",
-      readingTime: "all",
-      readingSort: "difficulty_asc",
-      readingPage: 1,
+      readingQuery: savedFilters.readingQuery,
+      readingGrade: savedFilters.readingGrade,
+      readingKey: savedFilters.readingKey,
+      readingTime: savedFilters.readingTime,
+      readingSort: savedFilters.readingSort,
+      readingPage: savedFilters.readingPage,
 
       // Local folders
       localSources: localSnapshot.sources,
       localEntries: localSnapshot.entries,
       localLoading: false,
       localError: null,
-      localQuery: "",
-      expandedPaths: {},
+      localQuery: savedFilters.localQuery,
+      expandedPaths: savedFilters.expandedPaths,
       dragOver: false,
 
       // Recent external MIDIs
@@ -277,10 +281,28 @@ class SongsPageInner extends React.Component {
     this.initSavedLocalFolders()
   }
 
-  componentDidUpdate(prevProps) {
+  componentDidUpdate(prevProps, prevState) {
     if (prevProps.filter !== this.props.filter) {
       this.setState({ sidebarOpen: false })
       this.loadActiveTab()
+    }
+
+    if (
+      prevState.onlineQuery !== this.state.onlineQuery ||
+      prevState.onlineGrade !== this.state.onlineGrade ||
+      prevState.onlineEra !== this.state.onlineEra ||
+      prevState.onlineSort !== this.state.onlineSort ||
+      prevState.onlinePage !== this.state.onlinePage ||
+      prevState.readingQuery !== this.state.readingQuery ||
+      prevState.readingGrade !== this.state.readingGrade ||
+      prevState.readingKey !== this.state.readingKey ||
+      prevState.readingTime !== this.state.readingTime ||
+      prevState.readingSort !== this.state.readingSort ||
+      prevState.readingPage !== this.state.readingPage ||
+      prevState.localQuery !== this.state.localQuery ||
+      prevState.expandedPaths !== this.state.expandedPaths
+    ) {
+      saveLibraryFilters(this.state)
     }
   }
 

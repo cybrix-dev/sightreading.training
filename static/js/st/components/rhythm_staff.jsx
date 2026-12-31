@@ -58,6 +58,7 @@ export default class RhythmStaff extends React.PureComponent {
     line: types.object.isRequired, // see st/rhythms
     showCounting: types.bool,
     showFingers: types.bool,
+    showDurationBars: types.bool,
     countIn: types.number, // the beat, while counting in
     feedback: types.object, // how the line was played, see judgeLine in st/rhythm_timing
   }
@@ -220,6 +221,7 @@ export default class RhythmStaff extends React.PureComponent {
         {isLast && <rect x={x} y={barTop} width={0.4} height={barHeight} />}
       </g>)}
 
+      {this.props.showDurationBars && rowSymbols.map(symbol => this.renderDurationBar(symbol))}
       {isPitched && rowSymbols.map(symbol => this.renderLedgerLines(symbol))}
       {rowSymbols.map(symbol => this.renderSymbol(symbol))}
 
@@ -243,6 +245,23 @@ export default class RhythmStaff extends React.PureComponent {
     let {asset, x, y, height} = CLEFS[this.props.line.clef]
     let width = height * asset.props.width / asset.props.height
     return React.cloneElement(asset, { x, y, width, height })
+  }
+
+  renderDurationBar(symbol) {
+    if (symbol.rest || !symbol.barWidth) { return null }
+
+    let {result} = this.props.feedback?.events[symbol.idx] || {}
+
+    return <rect
+      key={`duration-bar-${symbol.start}`}
+      className={classNames(styles.duration_bar, result && styles[result])}
+      x={symbol.x - 0.35}
+      y={symbol.y - 0.42}
+      width={symbol.barWidth}
+      height={0.84}
+      rx={0.32}
+      ry={0.32}
+    />
   }
 
   renderLedgerLines({start, x, y, rest}) {

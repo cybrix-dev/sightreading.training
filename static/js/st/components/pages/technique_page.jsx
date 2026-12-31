@@ -23,6 +23,7 @@ import {BEAT, MIN_BPM, MAX_BPM} from "st/rhythms"
 import LevelProgress from "st/level_progress"
 import {loadAutoLevel, saveAutoLevel} from "st/levels"
 import {
+  DEFAULT_TECHNIQUE_BPM,
   TECHNIQUE_EXERCISES,
   TECHNIQUE_LEVEL_UP_COUNT,
   techniqueExerciseName,
@@ -618,11 +619,16 @@ export default class TechniquePage extends React.PureComponent {
         )}
       </div>
 
-      <span className={classNames(sliderStyles.slider_input, styles.tempo)} title={t("rhythm.bpm")}>
+      <span
+        className={classNames(sliderStyles.slider_input, styles.tempo)}
+        title={t("rhythm.bpm")}
+        onDoubleClick={() => { if (!measuring) this.setBpm(DEFAULT_TECHNIQUE_BPM) }}
+      >
         <span className={sliderStyles.slider_label}>{t("practice.speed")}</span>
         <Slider
           min={MIN_BPM}
           max={MAX_BPM}
+          defaultValue={DEFAULT_TECHNIQUE_BPM}
           onChange={this.setBpm}
           disabled={!!measuring}
           value={measuring ? LATENCY_BPM : bpm} />

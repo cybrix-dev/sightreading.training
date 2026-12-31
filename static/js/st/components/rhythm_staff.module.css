@@ -43,6 +43,15 @@
         fill: black;
     }
 
+    .duration_bar {
+        color: #5b9952;
+        fill: currentColor;
+        fill-opacity: 0.24;
+        stroke: currentColor;
+        stroke-opacity: 0.48;
+        stroke-width: 0.07;
+    }
+
     .mark {
         fill: currentColor;
 

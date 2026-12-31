@@ -9,6 +9,7 @@ export default class Slider extends React.PureComponent {
     min: types.number,
     max: types.number,
     value: types.number,
+    defaultValue: types.number,
     onChange: types.func,
     disabled: types.bool,
   }
@@ -79,10 +80,18 @@ export default class Slider extends React.PureComponent {
     return (this.currentValue() - this.props.min) / (this.props.max - this.props.min)
   }
 
+  resetToDefault() {
+    if (this.props.disabled || this.props.defaultValue == null) {
+      return
+    }
+    let val = Math.min(this.props.max, Math.max(this.props.min, this.props.defaultValue))
+    this.onChange(val)
+  }
+
   render() {
     return <div
       onClick={e => {
-        if (e.target == this.refs.sliderNub) {
+        if (this.props.disabled || e.target == this.refs.sliderNub) {
           return
         }
         let rect = this.refs.track.getBoundingClientRect()
@@ -96,6 +105,13 @@ export default class Slider extends React.PureComponent {
           this.onChange(newValue)
         }
       }}
+      onDoubleClick={e => {
+        if (this.props.disabled || this.props.defaultValue == null) {
+          return
+        }
+        e.stopPropagation()
+        this.resetToDefault()
+      }}
       className={classNames(styles.slider_component, "slider_component", {
         [styles.disabled]: this.props.disabled,
         disabled: this.props.disabled
@@ -103,6 +119,7 @@ export default class Slider extends React.PureComponent {
     >
       <div ref="track" className={classNames(styles.slider_track, "slider_track")}>
         <button
+          type="button"
           ref="sliderNub"
           onMouseDown={(e) => this.startDrag(e.pageX, e.pageY)}
           onKeyDown={e => {

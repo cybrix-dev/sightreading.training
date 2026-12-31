@@ -1,38 +1,55 @@
 .play_along_page {
-    overflow: hidden;
-
-    .draggable {
-        user-select: none;
-        -webkit-user-drag: none;
-        display: flex;
-        flex-direction: column;
-    }
-
-    .keyboard {
-        position: static;
-    }
-
-    .staff_wrapper {
-        margin-bottom: 0;
-    }
+    background: var(--body-background);
 
     .play_along_workspace {
-        > h2 {
-            font-size: 20px;
-            background: white;
-            padding: 20px 20px 0 40px;
-            margin: 0;
-        }
+        position: absolute;
+        top: var(--header-height);
+        left: 0;
+        right: 0;
+        bottom: 0;
+        overflow: auto;
+        padding: 16px 20px 52px 20px;
+        box-sizing: border-box;
 
-        &.settings_open {
-            margin-left: 250px;
+        @media (max-width: 900px) {
+            padding: 10px 0 48px 0;
         }
     }
 
-    .external_header {
+    &:global(.settings_open) .play_along_workspace {
+        left: var(--settings-panel-width);
+    }
+
+    &:global(.keyboard_open) .play_along_workspace {
+        bottom: var(--keyboard-height);
+        @media (max-width: 1100px) {
+            bottom: var(--keyboard-height-short);
+        }
+        @media (max-width: 800px) {
+            bottom: var(--keyboard-height-very-short);
+        }
+    }
+
+    .workspace_inner {
+        max-width: 1100px;
+        width: 100%;
+        margin: 0 auto;
+    }
+
+    &.full_width .workspace_inner {
+        max-width: none;
+    }
+
+    .page_header {
         background: white;
-        padding: 14px 40px 10px 40px;
+        padding: 14px 24px 12px 24px;
         border-bottom: 1px solid #ececf2;
+        border-radius: 4px 4px 0 0;
+
+        @media (max-width: 900px) {
+            padding: 12px 16px;
+            border-radius: 0;
+        }
 
         h2 {
             font-size: 20px;
@@ -40,13 +57,23 @@
         }
     }
 
-    .external_header_row {
+    .header_top_row {
         display: flex;
         align-items: center;
         justify-content: space-between;
         flex-wrap: wrap;
         gap: 10px;
-        margin-bottom: 8px;
+    }
+
+    .header_actions_left {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .header_meta_block {
+        margin-top: 10px;
     }
 
     .back_link {
@@ -141,8 +168,172 @@
         margin-top: 8px;
     }
 
+    .song_tracks_bar {
+        background: #fafafe;
+        border-bottom: 1px solid #e6e6ee;
+        padding: 10px 24px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 16px;
+
+        @media (max-width: 900px) {
+            padding: 10px 16px;
+        }
+    }
+
+    .bulk_track_controls {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding-right: 12px;
+        border-right: 1px solid #dcdce6;
+    }
+
+    .bulk_label {
+        font-size: 12px;
+        font-weight: 700;
+        color: #555;
+        text-transform: uppercase;
+    }
+
+    .song_tracks {
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 12px;
+        list-style: none;
+    }
+
+    .track_chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: white;
+        border: 1px solid #dcdce6;
+        border-radius: 5px;
+        padding: 3px 6px 3px 9px;
+    }
+
+    .track_name {
+        font-size: 13px;
+        font-weight: 600;
+        color: #333;
+        max-width: 150px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .role_segmented {
+        display: inline-flex;
+        border-radius: 4px;
+        overflow: hidden;
+        border: 1px solid #cfd0dc;
+        background: white;
+    }
+
+    .role_btn {
+        background: transparent;
+        color: #555;
+        border: 0;
+        border-right: 1px solid #cfd0dc;
+        border-radius: 0;
+        box-shadow: none;
+        padding: 3px 8px;
+        height: 24px;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1;
+        white-space: nowrap;
+        cursor: pointer;
+
+        &:last-child {
+            border-right: 0;
+        }
+
+        &:hover {
+            background: #f0f0f8;
+            color: #222;
+        }
+
+        &.active {
+            color: white;
+        }
+
+        &.role_practice.active {
+            background: var(--button-color);
+        }
+
+        &.role_accompany.active {
+            background: #4e8a62;
+        }
+
+        &.role_off.active {
+            background: #777;
+        }
+    }
+
+    .draggable {
+        user-select: none;
+        -webkit-user-drag: none;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .track_staff_block {
+        position: relative;
+    }
+
+    .track_staff_label {
+        font-size: 11px;
+        font-weight: 700;
+        color: #777;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        margin-bottom: -10px;
+    }
+
+    .staff_wrapper {
+        margin-bottom: 0;
+        border-radius: 0 0 4px 4px;
+        padding: 18px 24px 16px 24px;
+
+        @media (max-width: 900px) {
+            border-radius: 0;
+            padding: 14px 16px;
+        }
+    }
+
+    .count_in_overlay {
+        position: absolute;
+        top: 12px;
+        left: 16px;
+        z-index: 5;
+        pointer-events: none;
+        background: rgba(255, 255, 255, 0.92);
+        border: 2px solid var(--button-color);
+        border-radius: 8px;
+        min-width: 48px;
+        height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+    }
+
+    .count_in_number {
+        font-size: 28px;
+        font-weight: 800;
+        font-variant-numeric: lining-nums;
+        color: var(--button-color);
+        line-height: 1;
+    }
+
     .loading_song {
-        padding: 30px 40px;
+        padding: 30px 24px;
         font-size: 14px;
         color: #666;
     }
@@ -157,84 +348,71 @@
     .transport_controls {
         display: flex;
         align-items: center;
-        padding-right: 40px;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 14px;
+        padding-top: 12px;
+        border-top: 1px solid #ececf2;
 
-        > * {
-            margin-left: 10px;
-
-            &:first-child {
-                margin-left: 0;
-            }
-        }
-
-        .play_pause {
-            min-width: 60px;
-        }
-
-        > button {
-            height: 28px;
+        .rewind_btn {
+            flex-shrink: 0;
+            height: 30px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
 
             :global(.svgicon) {
                 fill: white;
             }
         }
 
+        .play_pause {
+            flex-shrink: 0;
+            min-width: 92px;
+            height: 30px;
+            padding: 0 14px;
+            white-space: nowrap;
+        }
+
+        .metronome_quick_btn {
+            flex-shrink: 0;
+            height: 30px;
+            padding: 0 12px;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
         input[type=text] {
-            margin-left: 10px;
             box-sizing: border-box;
             border: 1px solid color-mix(in oklab, var(--border-color), white 10%);
             font-family: "Raleway", sans-serif;
             font-size: 13px;
-            padding: 4px 4px;
-            height: 28px;
-            width: 45px;
-            border-radius: 2px;
+            padding: 4px 6px;
+            height: 30px;
+            width: 56px;
+            border-radius: 3px;
             text-align: center;
-        }
-
-        .loop_controls {
-            margin-left: 20px;
-            display: flex;
-            align-items: center;
-
-            .label_text {
-                font-size: 13px;
-                font-weight: bold;
-                opacity: 0.8;
-            }
+            flex-shrink: 0;
         }
 
         .spacer {
             flex: 1;
+            min-width: 10px;
         }
 
         .transport_slider {
-            width: 200px;
-            height: 28px;
-        }
-    }
-
-    .song_tracks {
-        background: white;
-        margin: 0;
-        padding: 20px 40px;
-        display: flex;
-        align-items: center;
-        list-style: none;
-
-        > * {
-            margin-right: 10px;
-            display: flex;
-            align-items: center;
-
-            &:last-child {
-                margin-right: 0;
-            }
+            width: 220px;
+            height: 30px;
+            margin: 0;
+            flex-shrink: 0;
         }
     }
 
     .empty_tracks {
-        margin: 20px 0;
+        padding: 32px 16px;
+        text-align: center;
+        color: #666;
+        font-size: 14px;
     }
 
     &.has_song {
@@ -245,11 +423,12 @@
                 left: 0;
                 right: 0;
                 bottom: 0;
-                background: rgba(255, 255, 255, 0.8);
-                z-index: 2;
+                background: rgba(255, 255, 255, 0.85);
+                z-index: 4;
                 display: flex;
                 align-items: center;
                 justify-content: center;
+                padding: 20px;
             }
         }
     }
@@ -260,28 +439,120 @@
         }
     }
 
+    .keyboard_toggle {
+        position: absolute;
+        z-index: 2;
+        bottom: 10px;
+        right: 10px;
+    }
+
+    &:global(.keyboard_open) .keyboard_toggle {
+        bottom: calc(var(--keyboard-height) + 5px);
+        @media (max-width: 1100px) {
+            bottom: calc(var(--keyboard-height-short) + 5px);
+        }
+        @media (max-width: 800px) {
+            bottom: calc(var(--keyboard-height-very-short) + 5px);
+        }
+    }
+
+    /* Sidebar custom controls inside SettingsPanel */
+    .settings_subsection_label {
+        font-size: 12px;
+        font-weight: 600;
+        color: #666;
+        margin: 8px 10px 4px 10px;
+
+        &:first-of-type {
+            margin-top: 0;
+        }
+    }
+
+    .settings_checkbox {
+        margin-top: 8px;
+    }
+
     .settings_label {
         display: block;
-        margin: 0 10px 10px 10px;
+        margin: 10px 10px 4px 10px;
     }
 
     .input_label {
         font-size: 13px;
-        color: #666;
+        color: #555;
         font-weight: bold;
-        margin-bottom: 5px;
+        margin-bottom: 4px;
     }
 
     .slider_row {
         display: flex;
+        align-items: center;
+        gap: 6px;
 
         :global(.slider_component) {
             flex: 1;
+            width: auto;
         }
     }
 
     .current_value {
-        width: 20px;
-        text-align: center;
+        min-width: 36px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #444;
+        text-align: right;
+        font-variant-numeric: lining-nums;
+    }
+
+    .sidebar_loop_row {
+        margin: 10px 10px 4px 10px;
+    }
+
+    .sidebar_loop_fields {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+
+        input[type=text] {
+            box-sizing: border-box;
+            border: 1px solid color-mix(in oklab, var(--border-color), white 10%);
+            font-family: "Raleway", sans-serif;
+            font-size: 13px;
+            padding: 4px 6px;
+            height: 28px;
+            width: 68px;
+            border-radius: 3px;
+            text-align: center;
+            background: white;
+        }
+    }
+
+    .loop_dash {
+        color: #666;
+        font-weight: bold;
+    }
+
+    .sidebar_inline_row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin: 10px 10px 4px 10px;
+
+        .input_label {
+            margin-bottom: 0;
+        }
+
+        input[type=text] {
+            box-sizing: border-box;
+            border: 1px solid color-mix(in oklab, var(--border-color), white 10%);
+            font-family: "Raleway", sans-serif;
+            font-size: 13px;
+            padding: 4px 6px;
+            height: 28px;
+            width: 54px;
+            border-radius: 3px;
+            text-align: center;
+            background: white;
+        }
     }
 }

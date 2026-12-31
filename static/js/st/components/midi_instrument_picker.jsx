@@ -43,11 +43,12 @@ export default class MidiInstrumentPicker extends React.PureComponent {
   render() {
     return <div className={styles.midi_instrument_picker_component}>
       <div className={styles.midi_options}>
-        <label>
+        <label onDoubleClick={() => this.setState({ outChannel: 0 })}>
           <span>{t("midi.channel")}</span>
           <Slider
             min={1}
             max={16}
+            defaultValue={1}
             onChange={(value) => {
               this.setState({outChannel: value - 1})
             }}

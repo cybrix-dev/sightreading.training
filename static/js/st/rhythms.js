@@ -15,7 +15,7 @@ export const MEASURE_COUNT = 4 // in a line
 // beats per minute
 export const MIN_BPM = 40
 export const MAX_BPM = 120
-const DEFAULT_BPM = 60
+export const DEFAULT_BPM = 60
 
 const CONFIG_NAME = "rhythm:settings"
 
@@ -344,7 +344,7 @@ export function randomLine(level, previous, random=() => generator.random()) {
 }
 
 export function loadRhythmSettings() {
-  let {exercise, level, notesLevel, bpm, showCounting, showCursor, showFingers} = readConfig(CONFIG_NAME) || {}
+  let {exercise, level, notesLevel, bpm, showCounting, showCursor, showFingers, showDurationBars} = readConfig(CONFIG_NAME) || {}
 
   return {
     exercise: RHYTHM_EXERCISES.includes(exercise) ? exercise : RHYTHM_EXERCISES[0],
@@ -354,10 +354,11 @@ export function loadRhythmSettings() {
     showCounting: showCounting !== false,
     showCursor: showCursor !== false, // the mark that moves along, only for playing
     showFingers: showFingers !== false,
+    showDurationBars: showDurationBars === true,
   }
 }
 
-export function saveRhythmSettings({exercise, level, notesLevel, bpm, showCounting, showCursor, showFingers}) {
+export function saveRhythmSettings({exercise, level, notesLevel, bpm, showCounting, showCursor, showFingers, showDurationBars}) {
   writeConfig(CONFIG_NAME, {
     exercise,
     level: level.id,
@@ -366,5 +367,6 @@ export function saveRhythmSettings({exercise, level, notesLevel, bpm, showCounti
     showCounting,
     showCursor,
     showFingers,
+    showDurationBars: Boolean(showDurationBars),
   })
 }

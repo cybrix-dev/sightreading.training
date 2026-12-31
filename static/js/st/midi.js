@@ -237,16 +237,19 @@ export class Metronome extends MidiChannel {
   }
 
   hit(n, v=100) {
+    if (v <= 0) { return }
     this.noteOn(n, v)
     setTimeout(() => this.noteOff(n), 10)
   }
 
-  tick() {
-    this.hit(75)
+  tick(volume=1) {
+    let v = Math.max(0, Math.min(127, Math.round(100 * Math.max(0, Math.min(1, volume)))))
+    this.hit(75, v)
   }
 
-  tock() {
-    this.hit(76)
+  tock(volume=1) {
+    let v = Math.max(0, Math.min(127, Math.round(70 * Math.max(0, Math.min(1, volume)))))
+    this.hit(76, v)
   }
 
   start(bpm=60) {

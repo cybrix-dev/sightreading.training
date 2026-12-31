@@ -1,5 +1,100 @@
+import {readConfig, writeConfig} from "st/config"
+
 export const QUEST_CATALOG_ROOT =
   "https://raw.githubusercontent.com/JeremyAley/quest-piano-catalog/main/"
+
+export const LIBRARY_FILTERS_CONFIG_NAME = "play_along:library_filters"
+
+export const CATALOG_SORT_MODES = [
+  "difficulty_asc",
+  "difficulty_desc",
+  "known",
+  "title",
+  "composer",
+]
+
+export const DEFAULT_LIBRARY_FILTERS = {
+  onlineQuery: "",
+  onlineGrade: "all",
+  onlineEra: "all",
+  onlineSort: "difficulty_asc",
+  onlinePage: 1,
+  readingQuery: "",
+  readingGrade: "0",
+  readingKey: "all",
+  readingTime: "all",
+  readingSort: "difficulty_asc",
+  readingPage: 1,
+  localQuery: "",
+  expandedPaths: {},
+}
+
+function sanitizeString(value, fallback) {
+  return typeof value === "string" ? value : fallback
+}
+
+function sanitizePage(value) {
+  let num = Number(value)
+  if (!Number.isFinite(num) || num < 1) {
+    return 1
+  }
+  return Math.floor(num)
+}
+
+function sanitizeSort(value) {
+  return CATALOG_SORT_MODES.includes(value) ? value : DEFAULT_LIBRARY_FILTERS.onlineSort
+}
+
+function sanitizeExpandedPaths(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return {}
+  }
+  let out = {}
+  for (let [k, v] of Object.entries(value)) {
+    if (typeof v === "boolean") {
+      out[k] = v
+    }
+  }
+  return out
+}
+
+export function loadLibraryFilters() {
+  let saved = readConfig(LIBRARY_FILTERS_CONFIG_NAME) || {}
+
+  return {
+    onlineQuery: sanitizeString(saved.onlineQuery, DEFAULT_LIBRARY_FILTERS.onlineQuery),
+    onlineGrade: sanitizeString(saved.onlineGrade, DEFAULT_LIBRARY_FILTERS.onlineGrade),
+    onlineEra: sanitizeString(saved.onlineEra, DEFAULT_LIBRARY_FILTERS.onlineEra),
+    onlineSort: sanitizeSort(saved.onlineSort),
+    onlinePage: sanitizePage(saved.onlinePage),
+    readingQuery: sanitizeString(saved.readingQuery, DEFAULT_LIBRARY_FILTERS.readingQuery),
+    readingGrade: sanitizeString(saved.readingGrade, DEFAULT_LIBRARY_FILTERS.readingGrade),
+    readingKey: sanitizeString(saved.readingKey, DEFAULT_LIBRARY_FILTERS.readingKey),
+    readingTime: sanitizeString(saved.readingTime, DEFAULT_LIBRARY_FILTERS.readingTime),
+    readingSort: sanitizeSort(saved.readingSort),
+    readingPage: sanitizePage(saved.readingPage),
+    localQuery: sanitizeString(saved.localQuery, DEFAULT_LIBRARY_FILTERS.localQuery),
+    expandedPaths: sanitizeExpandedPaths(saved.expandedPaths),
+  }
+}
+
+export function saveLibraryFilters(filters = {}) {
+  writeConfig(LIBRARY_FILTERS_CONFIG_NAME, {
+    onlineQuery: sanitizeString(filters.onlineQuery, DEFAULT_LIBRARY_FILTERS.onlineQuery),
+    onlineGrade: sanitizeString(filters.onlineGrade, DEFAULT_LIBRARY_FILTERS.onlineGrade),
+    onlineEra: sanitizeString(filters.onlineEra, DEFAULT_LIBRARY_FILTERS.onlineEra),
+    onlineSort: sanitizeSort(filters.onlineSort),
+    onlinePage: sanitizePage(filters.onlinePage),
+    readingQuery: sanitizeString(filters.readingQuery, DEFAULT_LIBRARY_FILTERS.readingQuery),
+    readingGrade: sanitizeString(filters.readingGrade, DEFAULT_LIBRARY_FILTERS.readingGrade),
+    readingKey: sanitizeString(filters.readingKey, DEFAULT_LIBRARY_FILTERS.readingKey),
+    readingTime: sanitizeString(filters.readingTime, DEFAULT_LIBRARY_FILTERS.readingTime),
+    readingSort: sanitizeSort(filters.readingSort),
+    readingPage: sanitizePage(filters.readingPage),
+    localQuery: sanitizeString(filters.localQuery, DEFAULT_LIBRARY_FILTERS.localQuery),
+    expandedPaths: sanitizeExpandedPaths(filters.expandedPaths),
+  })
+}
 
 export const CATALOG_SOURCES = {
   online: {
@@ -420,6 +515,14 @@ export async function fetchOnlineMidiBuffer(midiUrl, opts = {}) {
   }
   midiBufferCache.set(midiUrl, buffer)
   return buffer
+}
+
+export function getCachedOnlineCatalog(sourceId = "online") {
+  let mem = memoryCatalogCache.get(sourceId)
+  if (mem && Date.now() - mem.fetchedAt < CACHE_TTL_MS) {
+    return mem.catalog
+  }
+  return null
 }
 
 export function clearOnlineCatalogMemoryCache() {

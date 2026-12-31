@@ -574,11 +574,15 @@ export default class MelodyRecognitionExercise extends React.Component {
           disabled={disabled}
           onClick={(e) => { this.nextMelody() }}>{t("intervals.next_melody")}</button>
 
-        <label className={parentStyles.slider_group}>
+        <label
+          className={parentStyles.slider_group}
+          onDoubleClick={() => this.setState({ playbackBpm: 90 })}
+        >
           <span>BPM</span>
           <Slider
             min={40}
             max={160}
+            defaultValue={90}
             onChange={(value) => {
               this.setState({ playbackBpm: value })
             }}
@@ -586,11 +590,18 @@ export default class MelodyRecognitionExercise extends React.Component {
           <code>{this.state.playbackBpm}</code>
         </label>
 
-        <label className={parentStyles.slider_group}>
+        <label
+          className={parentStyles.slider_group}
+          onDoubleClick={e => {
+            if (e.target.closest("button")) return
+            this.setState({ playbackTranspose: 0 })
+          }}
+        >
           <span>{t("intervals.transpose")}</span>
           <Slider
             min={-24}
             max={24}
+            defaultValue={0}
             onChange={(value) => {
               this.setState({ playbackTranspose: value })
             }}
