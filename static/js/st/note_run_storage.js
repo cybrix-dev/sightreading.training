@@ -140,6 +140,13 @@ export function updateNoteRunRecord(track, mode, stats) {
   }
 }
 
+export function hasAnyNoteRunRecords() {
+  let all = loadAllNoteRunRecords()
+  return Object.values(all).some(
+    entry => entry && typeof entry === "object" && ((Number(entry.bestStage) || 0) > 0 || (Number(entry.bestScore) || 0) > 0)
+  )
+}
+
 export function resetNoteRunRecords(track = null, mode = null) {
   if (track && mode) {
     let all = loadAllNoteRunRecords()

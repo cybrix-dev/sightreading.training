@@ -122,6 +122,48 @@
         left: 120px;
         right: 0;
         bottom: 0;
+
+        .pressed_notes_layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 1px;
+            height: 1px;
+            overflow: visible;
+            pointer-events: none;
+            z-index: 2;
+
+            .notation_live_pressed {
+                pointer-events: none;
+
+                .notation_live_ghost {
+                    color: var(--button-color, #5c6bc0);
+                    fill: currentColor;
+                    opacity: 0.38;
+
+                    line {
+                        stroke: currentColor;
+                    }
+
+                    path, rect, polygon {
+                        fill: currentColor;
+                        stroke: none;
+                    }
+                }
+
+                .notation_live_label {
+                    font-size: 13px;
+                    font-weight: bold;
+                    fill: var(--button-color, #5c6bc0);
+                    text-anchor: middle;
+                    paint-order: stroke;
+                    stroke: white;
+                    stroke-width: 3px;
+                    stroke-linejoin: round;
+                    user-select: none;
+                }
+            }
+        }
     }
 
     .staff_song_notes {
@@ -265,12 +307,51 @@
                 &::before {
                     border-right: 3px dashed var(--rhythm-hint, #4a6fa5);
                 }
+
+                .played_short_label {
+                    position: absolute;
+                    left: 50%;
+                    bottom: 100%;
+                    transform: translateX(-50%);
+                    margin-bottom: 2px;
+                    font-size: 11px;
+                    font-weight: bold;
+                    line-height: 1;
+                    color: var(--rhythm-off, #d9822b);
+                    white-space: nowrap;
+                    text-shadow: 0 0 3px white, 0 0 3px white, 0 0 4px white;
+                    pointer-events: none;
+                }
             }
 
             &.outside_loop {
                 &::before {
                     background: #bbb;
                     border-color: transparent;
+                }
+            }
+
+            &.played_wrong_bar {
+                pointer-events: none;
+                z-index: 2;
+
+                &::before {
+                    background: color-mix(in oklab, var(--rhythm-wrong, #d64545), white 55%);
+                    border: 2px dashed var(--rhythm-wrong, #d64545);
+                }
+
+                .played_wrong_label {
+                    position: absolute;
+                    left: 50%;
+                    bottom: 100%;
+                    transform: translateX(-50%);
+                    margin-bottom: 2px;
+                    font-size: 12px;
+                    font-weight: bold;
+                    line-height: 1;
+                    color: var(--rhythm-wrong, #d64545);
+                    white-space: nowrap;
+                    text-shadow: 0 0 3px white, 0 0 3px white, 0 0 4px white;
                 }
             }
         }
@@ -349,6 +430,68 @@
 
             path {
                 fill: currentColor;
+            }
+
+            &.notation_rest_ringing {
+                color: var(--rhythm-off, #d9822b);
+            }
+        }
+
+        .notation_short_label,
+        .notation_rest_ringing_label {
+            font-size: 12px;
+            font-weight: bold;
+            fill: var(--rhythm-off, #d9822b);
+            text-anchor: middle;
+            paint-order: stroke;
+            stroke: white;
+            stroke-width: 3.5px;
+            stroke-linejoin: round;
+            user-select: none;
+            pointer-events: none;
+        }
+
+        .ringing_rest_badge {
+            position: absolute;
+            top: -16px;
+            transform: translateX(-50%);
+            font-size: 11px;
+            font-weight: bold;
+            line-height: 1;
+            color: var(--rhythm-off, #d9822b);
+            white-space: nowrap;
+            text-shadow: 0 0 3px white, 0 0 3px white, 0 0 4px white;
+            pointer-events: none;
+        }
+
+        .notation_wrong_played {
+            pointer-events: none;
+
+            .notation_wrong_ghost {
+                color: var(--rhythm-wrong, #d64545);
+                fill: currentColor;
+                opacity: 0.45;
+
+                line {
+                    stroke: currentColor;
+                }
+
+                path, rect, polygon {
+                    fill: currentColor;
+                    stroke: none;
+                }
+            }
+
+            .notation_wrong_label {
+                font-size: 14px;
+                font-weight: bold;
+                fill: var(--rhythm-wrong, #d64545);
+                text-anchor: middle;
+                paint-order: stroke;
+                stroke: white;
+                stroke-width: 3.5px;
+                stroke-linejoin: round;
+                user-select: none;
             }
         }
     }

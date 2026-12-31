@@ -10,14 +10,49 @@ import {t} from "st/i18n"
 
 export const BEATS_PER_MEASURE = 4
 export const NOTE_RUN_TRACKS = ["right", "left", "both"]
-export const MAX_BASE_STAGE = 12
 export const MAX_OVERDRIVE_BPM = 240
 export const OVERDRIVE_BPM_STEP = 6
+export const DURATION_EVAL_START_STAGE = 7
+export const DURATION_EVAL_FULL_STAGE = 15
+
+export function getDurationRuleForStage(stageNumber) {
+  let stage = Math.max(1, Math.floor(Number(stageNumber) || 1))
+  if (stage < DURATION_EVAL_START_STAGE) {
+    return {
+      enabled: false,
+      mode: "off",
+      minHeldBeats: Infinity,
+      releaseMarginBeats: 0,
+      checkRests: false,
+      minRestBeats: Infinity,
+      maxRingingBeats: 0,
+    }
+  }
+  if (stage < DURATION_EVAL_FULL_STAGE) {
+    return {
+      enabled: true,
+      mode: "long",
+      minHeldBeats: 2,
+      releaseMarginBeats: 0.5,
+      checkRests: false,
+      minRestBeats: Infinity,
+      maxRingingBeats: 0,
+    }
+  }
+  return {
+    enabled: true,
+    mode: "full",
+    minHeldBeats: 1.5,
+    releaseMarginBeats: 0.35,
+    checkRests: true,
+    minRestBeats: 1,
+    maxRingingBeats: 0.35,
+  }
+}
 
 const defaultRng = new MersenneTwister()
 
 const EVENT_RE = /^(1|2|4|8|16)(\.?)(r?)$/
-
 function parsePatternEvent(token) {
   let match = EVENT_RE.exec(token)
   if (!match) {
@@ -50,9 +85,10 @@ function parsePattern(text, weight = 1) {
 const PATTERN_CATALOG = {
   "4": parsePattern("4", 3.0),
   "2": parsePattern("2", 2.0),
-  "1": parsePattern("1", 0.5),
+  "2.": parsePattern("2.", 1.1),
+  "1": parsePattern("1", 0.65),
   "4r": parsePattern("4r", 1.1),
-  "2r": parsePattern("2r", 0.55),
+  "2r": parsePattern("2r", 0.6),
   "8 8": parsePattern("8 8", 2.6),
   "4. 8": parsePattern("4. 8", 1.5),
   "8 8r": parsePattern("8 8r", 0.85),
@@ -64,204 +100,493 @@ const PATTERN_CATALOG = {
   "8. 16": parsePattern("8. 16", 0.9),
 }
 
-// White-key C-major note lists for clean diatonic reading
+// White-key C-major note lists for clean diatonic reading.
+// Middle C is C5 (MIDI 60) in st/music.
 const WHITE_KEYS_DESC = {
-  // Middle C is C5 (MIDI 60) in st/music
+  rightThree: ["C5", "D5", "E5"],
   rightFive: ["C5", "D5", "E5", "F5", "G5"],
+  rightSix: ["C5", "D5", "E5", "F5", "G5", "A5"],
   rightOctave: ["C5", "D5", "E5", "F5", "G5", "A5", "B5", "C6"],
   rightWideSolo: ["A4", "B4", "C5", "D5", "E5", "F5", "G5", "A5", "B5", "C6", "D6"],
   rightWideGrand: ["C5", "D5", "E5", "F5", "G5", "A5", "B5", "C6", "D6", "E6"],
   rightFullSolo: ["A4", "B4", "C5", "D5", "E5", "F5", "G5", "A5", "B5", "C6", "D6", "E6"],
   rightFullGrand: ["C5", "D5", "E5", "F5", "G5", "A5", "B5", "C6", "D6", "E6"],
 
+  leftThree: ["C4", "D4", "E4"],
   leftFive: ["C4", "D4", "E4", "F4", "G4"],
+  leftSix: ["C4", "D4", "E4", "F4", "G4", "A4"],
   leftOctave: ["G3", "A3", "B3", "C4", "D4", "E4", "F4", "G4", "A4"],
   leftWide: ["F3", "G3", "A3", "B3", "C4", "D4", "E4", "F4", "G4", "A4", "B4"],
   leftFull: ["E3", "F3", "G3", "A3", "B3", "C4", "D4", "E4", "F4", "G4", "A4", "B4"],
 }
 
-// Musical accidentals (semitone offsets from C) allowed at accidental-enabled stages
+// Musical accidentals allowed at accidental-enabled stages
 const MUSICAL_ACCIDENTALS = [
-  { letter: "F", accidental: "#", semitone: 6 },
-  { letter: "B", accidental: "b", semitone: 10 },
-  { letter: "C", accidental: "#", semitone: 1 },
-  { letter: "E", accidental: "b", semitone: 3 },
-  { letter: "G", accidental: "#", semitone: 8 },
+  { id: "F#", letter: "F", accidental: "#", semitone: 6 },
+  { id: "Bb", letter: "B", accidental: "b", semitone: 10 },
+  { id: "C#", letter: "C", accidental: "#", semitone: 1 },
+  { id: "Eb", letter: "E", accidental: "b", semitone: 3 },
+  { id: "G#", letter: "G", accidental: "#", semitone: 8 },
 ]
 
-// 12 curated musical complexity stages. Notice the sawtooth tempo curve:
-// when a new rhythmic or harmonic concept enters (e.g. stage 3 eighths, stage 5 dotted,
-// stage 8 intervals, stage 10 sixteenths), baseBpm eases slightly so the new skill is fair.
+// 28 granular musical complexity stages with a sawtooth tempo curve and gradual
+// introduction of note values, pitch ranges (coreRange + extendedRate), accidentals,
+// intervals/chords, and two-hand coordination.
 export const NOTE_RUN_STAGES = [
+  // Phase 1: Gentle start — half notes, then half + quarter notes, then basic rests
   {
     stage: 1,
-    id: "quarters-half",
-    patterns: ["4", "2"],
-    featured: ["4", "2"],
-    range: "five",
+    id: "half-three",
+    patterns: ["2"],
+    featured: ["2"],
+    range: "three",
+    maxStep: 1,
     accidentalRate: 0,
     chordRate: 0,
     maxChordSize: 1,
     bothMode: "alternate",
-    baseBpm: 60,
-    maxBpm: 76,
-    bpmStep: 8,
+    baseBpm: 54,
+    maxBpm: 60,
+    bpmStep: 6,
   },
   {
     stage: 2,
-    id: "rests-whole",
-    patterns: ["4", "2", "1", "4r", "2r"],
-    featured: ["4r", "2r", "1"],
+    id: "half-five",
+    patterns: ["2", "1"],
+    featured: ["2"],
+    patternWeights: { "2": 3.4, "1": 0.6 },
     range: "five",
+    coreRange: "three",
+    extendedRate: 0.55,
+    maxStep: 2,
     accidentalRate: 0,
     chordRate: 0,
     maxChordSize: 1,
     bothMode: "alternate",
-    baseBpm: 64,
-    maxBpm: 80,
-    bpmStep: 8,
+    baseBpm: 58,
+    maxBpm: 64,
+    bpmStep: 6,
   },
   {
     stage: 3,
-    id: "eighth-notes",
-    patterns: ["4", "2", "4r", "8 8"],
-    featured: ["8 8"],
+    id: "half-quarter-intro",
+    patterns: ["2", "4"],
+    featured: ["4"],
+    patternWeights: { "2": 3.2, "4": 1.1 },
     range: "five",
+    maxStep: 2,
     accidentalRate: 0,
     chordRate: 0,
     maxChordSize: 1,
-    bothMode: "accompany_simple",
-    baseBpm: 60,
-    maxBpm: 76,
-    bpmStep: 8,
+    bothMode: "alternate",
+    baseBpm: 56,
+    maxBpm: 62,
+    bpmStep: 6,
   },
   {
     stage: 4,
-    id: "octave-range",
-    patterns: ["4", "2", "4r", "2r", "8 8"],
-    featured: ["8 8", "4"],
+    id: "half-and-quarters",
+    patterns: ["2", "4"],
+    featured: ["4", "2"],
+    patternWeights: { "2": 1.8, "4": 2.8 },
+    range: "five",
+    maxStep: 3,
+    accidentalRate: 0,
+    chordRate: 0,
+    maxChordSize: 1,
+    bothMode: "alternate",
+    baseBpm: 60,
+    maxBpm: 66,
+    bpmStep: 6,
+  },
+  {
+    stage: 5,
+    id: "quarters-five",
+    patterns: ["4", "2"],
+    featured: ["4"],
+    patternWeights: { "4": 4.2, "2": 0.9 },
+    range: "five",
+    maxStep: 4,
+    accidentalRate: 0,
+    chordRate: 0,
+    maxChordSize: 1,
+    bothMode: "alternate",
+    baseBpm: 62,
+    maxBpm: 68,
+    bpmStep: 6,
+  },
+  {
+    stage: 6,
+    id: "rests-basic",
+    patterns: ["4", "2", "4r", "2r"],
+    featured: ["4r", "2r"],
+    patternWeights: { "4r": 0.95, "2r": 0.55 },
+    range: "five",
+    maxStep: 3,
+    accidentalRate: 0,
+    chordRate: 0,
+    maxChordSize: 1,
+    bothMode: "accompany_whole",
+    baseBpm: 60,
+    maxBpm: 66,
+    bpmStep: 6,
+  },
+  {
+    stage: 7,
+    id: "dotted-half-whole",
+    patterns: ["4", "2", "2.", "1", "4r"],
+    featured: ["2.", "1"],
+    patternWeights: { "2.": 1.25, "1": 0.65, "4r": 0.85 },
+    range: "five",
+    maxStep: 4,
+    accidentalRate: 0,
+    chordRate: 0,
+    maxChordSize: 1,
+    bothMode: "accompany_whole",
+    baseBpm: 64,
+    maxBpm: 70,
+    bpmStep: 6,
+  },
+
+  // Phase 2: Gradually expand pitch range (sporadic peeks before full octave)
+  {
+    stage: 8,
+    id: "sixth-peek",
+    patterns: ["4", "2", "4r"],
+    featured: ["4", "2"],
+    range: "six",
+    coreRange: "five",
+    extendedRate: 0.42,
+    maxStep: 3,
+    accidentalRate: 0,
+    chordRate: 0,
+    maxChordSize: 1,
+    bothMode: "accompany_whole",
+    baseBpm: 64,
+    maxBpm: 70,
+    bpmStep: 6,
+  },
+  {
+    stage: 9,
+    id: "octave-peek",
+    patterns: ["4", "2", "4r", "2r"],
+    featured: ["4", "2"],
     range: "octave",
+    coreRange: "five",
+    extendedRate: 0.34,
+    maxStep: 3,
+    accidentalRate: 0,
+    chordRate: 0,
+    maxChordSize: 1,
+    bothMode: "accompany_whole",
+    baseBpm: 62,
+    maxBpm: 68,
+    bpmStep: 6,
+  },
+  {
+    stage: 10,
+    id: "octave-expand",
+    patterns: ["4", "2", "2.", "4r"],
+    featured: ["4", "2."],
+    range: "octave",
+    coreRange: "five",
+    extendedRate: 0.65,
+    maxStep: 4,
     accidentalRate: 0,
     chordRate: 0,
     maxChordSize: 1,
     bothMode: "accompany_simple",
-    baseBpm: 66,
-    maxBpm: 82,
-    bpmStep: 8,
+    baseBpm: 64,
+    maxBpm: 70,
+    bpmStep: 6,
   },
   {
-    stage: 5,
+    stage: 11,
+    id: "octave-full",
+    patterns: ["4", "2", "4r", "2r"],
+    featured: ["4"],
+    range: "octave",
+    extendedRate: 1,
+    maxStep: 5,
+    accidentalRate: 0,
+    chordRate: 0,
+    maxChordSize: 1,
+    bothMode: "accompany_simple",
+    baseBpm: 68,
+    maxBpm: 74,
+    bpmStep: 6,
+  },
+
+  // Phase 3: Introduce eighth notes, dotted quarters, and eighth rests gradually
+  {
+    stage: 12,
+    id: "eighths-peek",
+    patterns: ["4", "2", "8 8"],
+    featured: ["8 8"],
+    patternWeights: { "4": 3.4, "2": 1.6, "8 8": 0.7 },
+    range: "five",
+    maxStep: 3,
+    accidentalRate: 0,
+    chordRate: 0,
+    maxChordSize: 1,
+    bothMode: "accompany_simple",
+    baseBpm: 58,
+    maxBpm: 64,
+    bpmStep: 6,
+  },
+  {
+    stage: 13,
+    id: "eighths-flowing",
+    patterns: ["4", "2", "4r", "8 8"],
+    featured: ["8 8"],
+    patternWeights: { "8 8": 2.4 },
+    range: "five",
+    maxStep: 4,
+    accidentalRate: 0,
+    chordRate: 0,
+    maxChordSize: 1,
+    bothMode: "accompany_simple",
+    baseBpm: 62,
+    maxBpm: 68,
+    bpmStep: 6,
+  },
+  {
+    stage: 14,
+    id: "eighths-octave",
+    patterns: ["4", "2", "4r", "8 8"],
+    featured: ["8 8", "4"],
+    patternWeights: { "8 8": 2.1 },
+    range: "octave",
+    coreRange: "five",
+    extendedRate: 0.75,
+    maxStep: 4,
+    accidentalRate: 0,
+    chordRate: 0,
+    maxChordSize: 1,
+    bothMode: "accompany_simple",
+    baseBpm: 64,
+    maxBpm: 72,
+    bpmStep: 4,
+  },
+  {
+    stage: 15,
     id: "dotted-quarters",
     patterns: ["4", "2", "4r", "8 8", "4. 8"],
     featured: ["4. 8"],
+    patternWeights: { "4. 8": 1.15, "8 8": 1.5 },
     range: "octave",
     accidentalRate: 0,
     chordRate: 0,
     maxChordSize: 1,
     bothMode: "accompany_moving",
-    baseBpm: 64,
-    maxBpm: 80,
-    bpmStep: 8,
+    baseBpm: 62,
+    maxBpm: 68,
+    bpmStep: 6,
   },
   {
-    stage: 6,
+    stage: 16,
     id: "eighth-rests",
     patterns: ["4", "2", "4r", "8 8", "4. 8", "8 8r", "8r 8"],
     featured: ["8 8r", "8r 8"],
-    range: "wide",
+    range: "octave",
     accidentalRate: 0,
+    chordRate: 0,
+    maxChordSize: 1,
+    bothMode: "accompany_moving",
+    baseBpm: 66,
+    maxBpm: 74,
+    bpmStep: 4,
+  },
+
+  // Phase 4: Ledger lines & accidentals step by step
+  {
+    stage: 17,
+    id: "wide-peek",
+    patterns: ["4", "2", "4r", "8 8", "4. 8"],
+    featured: ["4", "8 8"],
+    range: "wide",
+    coreRange: "octave",
+    extendedRate: 0.35,
+    accidentalRate: 0,
+    chordRate: 0,
+    maxChordSize: 1,
+    bothMode: "accompany_moving",
+    baseBpm: 66,
+    maxBpm: 72,
+    bpmStep: 6,
+  },
+  {
+    stage: 18,
+    id: "accidental-fsharp",
+    patterns: ["4", "2", "4r", "8 8", "4. 8"],
+    featured: ["4", "8 8"],
+    range: "wide",
+    coreRange: "octave",
+    extendedRate: 0.65,
+    accidentalRate: 0.45,
+    allowedAccidentals: ["F#"],
+    chordRate: 0,
+    maxChordSize: 1,
+    bothMode: "accompany_moving",
+    baseBpm: 64,
+    maxBpm: 70,
+    bpmStep: 6,
+  },
+  {
+    stage: 19,
+    id: "accidentals-basic",
+    patterns: ["4", "2", "4r", "8 8", "4. 8", "8 8r", "8r 8"],
+    featured: ["4", "8 8"],
+    range: "wide",
+    extendedRate: 1,
+    accidentalRate: 0.32,
+    allowedAccidentals: ["F#", "Bb"],
     chordRate: 0,
     maxChordSize: 1,
     bothMode: "accompany_moving",
     baseBpm: 68,
-    maxBpm: 84,
-    bpmStep: 8,
+    maxBpm: 74,
+    bpmStep: 6,
   },
   {
-    stage: 7,
-    id: "accidentals",
+    stage: 20,
+    id: "accidentals-all",
     patterns: ["4", "2", "4r", "8 8", "4. 8", "8 8r", "8r 8"],
     featured: ["4", "8 8"],
     range: "wide",
     accidentalRate: 0.24,
+    allowedAccidentals: null,
     chordRate: 0,
     maxChordSize: 1,
     bothMode: "accompany_moving",
-    baseBpm: 68,
-    maxBpm: 84,
-    bpmStep: 8,
+    baseBpm: 70,
+    maxBpm: 78,
+    bpmStep: 4,
+  },
+
+  // Phase 5: Intervals, chords, syncopation & full range
+  {
+    stage: 21,
+    id: "dyads-peek",
+    patterns: ["4", "2", "4r", "8 8"],
+    featured: ["4", "2"],
+    range: "octave",
+    accidentalRate: 0.1,
+    allowedAccidentals: ["F#", "Bb"],
+    chordRate: 0.22,
+    maxChordSize: 2,
+    bothMode: "independent_light",
+    baseBpm: 64,
+    maxBpm: 70,
+    bpmStep: 6,
   },
   {
-    stage: 8,
-    id: "intervals-chords",
+    stage: 22,
+    id: "dyads-steady",
     patterns: ["4", "2", "4r", "8 8", "4. 8"],
     featured: ["4", "2"],
     range: "wide",
-    accidentalRate: 0.16,
-    chordRate: 0.35,
+    accidentalRate: 0.18,
+    chordRate: 0.36,
     maxChordSize: 2,
-    bothMode: "independent",
-    baseBpm: 66,
-    maxBpm: 82,
-    bpmStep: 8,
+    bothMode: "independent_light",
+    baseBpm: 68,
+    maxBpm: 76,
+    bpmStep: 4,
   },
   {
-    stage: 9,
+    stage: 23,
     id: "syncopation",
     patterns: ["4", "2", "4r", "8 8", "4. 8", "8 8r", "8r 8", "8 4 8"],
     featured: ["8 4 8"],
     range: "full",
-    accidentalRate: 0.22,
-    chordRate: 0.22,
+    coreRange: "wide",
+    extendedRate: 0.5,
+    accidentalRate: 0.2,
+    chordRate: 0.2,
     maxChordSize: 2,
+    bothMode: "independent_light",
+    baseBpm: 70,
+    maxBpm: 78,
+    bpmStep: 4,
+  },
+  {
+    stage: 24,
+    id: "triads-full",
+    patterns: ["4", "2", "4r", "8 8", "4. 8", "8 4 8"],
+    featured: ["4", "2"],
+    range: "full",
+    extendedRate: 1,
+    accidentalRate: 0.22,
+    chordRate: 0.36,
+    maxChordSize: 3,
     bothMode: "independent",
     baseBpm: 72,
-    maxBpm: 88,
-    bpmStep: 8,
+    maxBpm: 80,
+    bpmStep: 4,
   },
+
+  // Phase 6: Sixteenths & virtuoso fluency
   {
-    stage: 10,
-    id: "sixteenth-notes",
-    patterns: ["4", "2", "4r", "8 8", "16 16 16 16", "8 16 16", "16 16 8"],
-    featured: ["16 16 16 16", "8 16 16", "16 16 8"],
-    range: "full",
-    accidentalRate: 0.18,
-    chordRate: 0.15,
+    stage: 25,
+    id: "sixteenths-peek",
+    patterns: ["4", "2", "4r", "8 8", "8 16 16", "16 16 8"],
+    featured: ["8 16 16", "16 16 8"],
+    patternWeights: { "4": 2.8, "8 8": 2.0, "8 16 16": 0.7, "16 16 8": 0.7 },
+    range: "octave",
+    accidentalRate: 0.12,
+    chordRate: 0.1,
     maxChordSize: 2,
     bothMode: "accompany_moving",
-    baseBpm: 64,
-    maxBpm: 80,
-    bpmStep: 8,
+    baseBpm: 60,
+    maxBpm: 66,
+    bpmStep: 6,
   },
   {
-    stage: 11,
-    id: "triads-and-motion",
-    patterns: ["4", "2", "4r", "8 8", "4. 8", "8 4 8", "8 16 16", "16 16 8"],
-    featured: ["4", "2", "8 16 16"],
+    stage: 26,
+    id: "sixteenths-flowing",
+    patterns: ["4", "2", "4r", "8 8", "16 16 16 16", "8 16 16", "16 16 8"],
+    featured: ["16 16 16 16", "8 16 16", "16 16 8"],
+    range: "wide",
+    accidentalRate: 0.18,
+    chordRate: 0.16,
+    maxChordSize: 2,
+    bothMode: "independent_light",
+    baseBpm: 66,
+    maxBpm: 74,
+    bpmStep: 4,
+  },
+  {
+    stage: 27,
+    id: "dotted-eighths",
+    patterns: ["4", "2", "4r", "8 8", "4. 8", "8 4 8", "8 16 16", "16 16 8", "8. 16"],
+    featured: ["8. 16"],
     range: "full",
     accidentalRate: 0.24,
-    chordRate: 0.38,
+    chordRate: 0.34,
     maxChordSize: 3,
     bothMode: "independent",
     baseBpm: 74,
-    maxBpm: 90,
-    bpmStep: 8,
+    maxBpm: 84,
+    bpmStep: 5,
   },
   {
-    stage: 12,
+    stage: 28,
     id: "virtuoso",
     patterns: ["4", "2", "4r", "8 8", "4. 8", "8 8r", "8r 8", "8 4 8", "16 16 16 16", "8 16 16", "16 16 8", "8. 16"],
     featured: ["8. 16", "8 4 8", "16 16 16 16"],
     range: "full",
     accidentalRate: 0.28,
-    chordRate: 0.32,
+    chordRate: 0.34,
     maxChordSize: 3,
     bothMode: "independent",
     baseBpm: 84,
-    maxBpm: 104,
-    bpmStep: 10,
+    maxBpm: 100,
+    bpmStep: 8,
   },
 ]
+
+export const MAX_BASE_STAGE = NOTE_RUN_STAGES.length
 
 export function getStageSpec(stageNumber) {
   let stage = Math.max(1, Math.floor(Number(stageNumber) || 1))
@@ -293,12 +618,16 @@ export function stageLabel(stageNumber) {
 
 export function getHandScaleNotes(hand, rangeKey, isGrand = false) {
   if (hand === "left") {
+    if (rangeKey === "three") return WHITE_KEYS_DESC.leftThree
     if (rangeKey === "five") return WHITE_KEYS_DESC.leftFive
+    if (rangeKey === "six") return WHITE_KEYS_DESC.leftSix
     if (rangeKey === "octave") return WHITE_KEYS_DESC.leftOctave
     if (rangeKey === "wide") return WHITE_KEYS_DESC.leftWide
     return WHITE_KEYS_DESC.leftFull
   }
+  if (rangeKey === "three") return WHITE_KEYS_DESC.rightThree
   if (rangeKey === "five") return WHITE_KEYS_DESC.rightFive
+  if (rangeKey === "six") return WHITE_KEYS_DESC.rightSix
   if (rangeKey === "octave") return WHITE_KEYS_DESC.rightOctave
   if (rangeKey === "wide") {
     return isGrand ? WHITE_KEYS_DESC.rightWideGrand : WHITE_KEYS_DESC.rightWideSolo
@@ -324,6 +653,10 @@ function patternFits(pattern, beat, beatsPerMeasure) {
   if (beatsPerMeasure === 4 && Math.abs(pattern.beats - 2) < 1e-6 && Math.abs(beat - 1) < 1e-6) {
     return false
   }
+  // Keep dotted half notes (3 beats) cleanly anchored on beat 0
+  if (beatsPerMeasure === 4 && Math.abs(pattern.beats - 3) < 1e-6 && beat > 1e-6) {
+    return false
+  }
   return true
 }
 
@@ -343,7 +676,12 @@ function pickWeighted(items, weightFn, random) {
 }
 
 // Build one 4-beat rhythmic sequence of events ({ offset, value, dotted, rest, duration })
-function buildRhythmSequence(patternNames, featuredNames, random, { allowAllRest = false } = {}) {
+function buildRhythmSequence(
+  patternNames,
+  featuredNames,
+  random,
+  { allowAllRest = false, patternWeights = null } = {}
+) {
   let pool = patternNames.map(name => PATTERN_CATALOG[name]).filter(Boolean)
   let featuredSet = new Set(featuredNames || [])
 
@@ -362,7 +700,14 @@ function buildRhythmSequence(patternNames, featuredNames, random, { allowAllRest
 
       let pick = pickWeighted(
         candidates,
-        p => (featuredSet.has(p.text) ? p.weight * 1.45 : p.weight),
+        p => {
+          let baseWeight = patternWeights && patternWeights[p.text] != null
+            ? patternWeights[p.text]
+            : p.weight
+          return featuredSet.has(p.text) && !(patternWeights && patternWeights[p.text] != null)
+            ? baseWeight * 1.45
+            : baseWeight
+        },
         random
       )
       chosen.push(pick)
@@ -401,7 +746,14 @@ function buildRhythmSequence(patternNames, featuredNames, random, { allowAllRest
   }))
 }
 
-function maybeApplyAccidental(diatonicNote, accidentalRate, minPitch, maxPitch, random) {
+function maybeApplyAccidental(
+  diatonicNote,
+  accidentalRate,
+  allowedAccidentals,
+  minPitch,
+  maxPitch,
+  random
+) {
   if (!accidentalRate || random() >= accidentalRate) {
     return diatonicNote
   }
@@ -414,7 +766,9 @@ function maybeApplyAccidental(diatonicNote, accidentalRate, minPitch, maxPitch, 
   let [, letter, octaveStr] = match
   let octave = Number(octaveStr)
 
-  let options = MUSICAL_ACCIDENTALS.filter(a => a.letter === letter)
+  let options = MUSICAL_ACCIDENTALS.filter(
+    a => a.letter === letter && (!allowedAccidentals || allowedAccidentals.includes(a.id))
+  )
   if (!options.length) {
     return diatonicNote
   }
@@ -427,38 +781,63 @@ function maybeApplyAccidental(diatonicNote, accidentalRate, minPitch, maxPitch, 
   return candidate
 }
 
-function pickNextScaleIndex(scaleNotes, prevIdx, prevPrevIdx, isFast, random) {
+function pickNextScaleIndex(
+  scaleNotes,
+  prevIdx,
+  prevPrevIdx,
+  isFast,
+  random,
+  { coreIndices = null, extendedRate = 1, maxStep = 5 } = {}
+) {
   let n = scaleNotes.length
   if (prevIdx == null || prevIdx < 0 || prevIdx >= n) {
-    // Prefer tonic / triad tones (0, 2, 4) to start phrases
-    let starts = [0, 2, 4].filter(i => i < n)
+    // Prefer tonic / triad tones inside the core range to start phrases naturally
+    let preferredPool = coreIndices && coreIndices.size
+      ? Array.from(coreIndices)
+      : Array.from({ length: n }, (_, i) => i)
+    let starts = preferredPool.filter((_, idx) => idx === 0 || idx === 2 || idx === 4)
+    if (!starts.length) {
+      starts = preferredPool
+    }
     return starts[Math.floor(random() * starts.length)] ?? 0
   }
 
   let lastStep = prevPrevIdx == null ? 0 : prevIdx - prevPrevIdx
   let indices = Array.from({ length: n }, (_, i) => i)
+  let effectiveMaxStep = isFast ? Math.min(2, maxStep) : maxStep
 
   return pickWeighted(
     indices,
     candidate => {
       let step = candidate - prevIdx
       let dist = Math.abs(step)
-      if (dist === 0) {
-        return prevIdx === prevPrevIdx ? 0 : isFast ? 0.5 : 1.1
-      }
-      if (dist === 1) {
-        if (candidate === prevPrevIdx) return 2.4
-        return Math.sign(step) === Math.sign(lastStep) ? 6.5 : 5.0
-      }
-      if (dist === 2) {
-        return isFast ? 1.4 : 2.6
-      }
-      if (isFast) {
+      if (dist > effectiveMaxStep) {
         return 0
       }
-      if (dist === 3) return 1.1
-      if (dist === 4) return 0.65
-      return dist <= 5 ? 0.25 : 0
+
+      let w = 0
+      if (dist === 0) {
+        w = prevIdx === prevPrevIdx ? 0 : isFast ? 0.5 : 1.0
+      } else if (dist === 1) {
+        if (candidate === prevPrevIdx) {
+          w = 2.4
+        } else {
+          w = Math.sign(step) === Math.sign(lastStep) ? 6.5 : 5.0
+        }
+      } else if (dist === 2) {
+        w = isFast ? 1.4 : 2.6
+      } else if (dist === 3) {
+        w = 1.1
+      } else if (dist === 4) {
+        w = 0.65
+      } else if (dist <= 5) {
+        w = 0.25
+      }
+
+      if (w > 0 && coreIndices && !coreIndices.has(candidate)) {
+        w *= Math.max(0.05, extendedRate)
+      }
+      return w
     },
     random
   )
@@ -484,9 +863,24 @@ function buildChordNotes(scaleNotes, rootIdx, chordSize, minPitch, maxPitch) {
   return result
 }
 
+function resolveCoreIndices(scaleNotes, hand, spec, isGrand) {
+  if (!spec.coreRange || spec.coreRange === spec.range || (spec.extendedRate ?? 1) >= 1) {
+    return null
+  }
+  let coreNoteSet = new Set(getHandScaleNotes(hand, spec.coreRange, isGrand))
+  let indices = new Set()
+  scaleNotes.forEach((n, idx) => {
+    if (coreNoteSet.has(n)) {
+      indices.add(idx)
+    }
+  })
+  return indices.size ? indices : null
+}
+
 function realizeVoice({
   events,
   scaleNotes,
+  coreIndices,
   startBeat,
   staff,
   spec,
@@ -502,11 +896,14 @@ function realizeVoice({
   let curPrev = prevIdx
   let curPrevPrev = prevPrevIdx
   let prevValue = 4
+  let maxStep = spec.maxStep ?? 5
+  let extendedRate = spec.extendedRate ?? 1
 
   for (let ev of events) {
     let beat = startBeat + ev.offset
     if (ev.rest) {
       rests.push({
+        uid: `${staff}:${beat}:${ev.value}`,
         start: beat,
         duration: ev.duration,
         value: ev.value,
@@ -517,7 +914,11 @@ function realizeVoice({
     }
 
     let isFast = ev.value >= 8 || prevValue >= 8
-    let nextIdx = pickNextScaleIndex(scaleNotes, curPrev, curPrevPrev, isFast, random)
+    let nextIdx = pickNextScaleIndex(scaleNotes, curPrev, curPrevPrev, isFast, random, {
+      coreIndices,
+      extendedRate,
+      maxStep,
+    })
     curPrevPrev = curPrev
     curPrev = nextIdx
     prevValue = ev.value
@@ -540,6 +941,7 @@ function realizeVoice({
       let spelled = maybeApplyAccidental(
         scaleNotes[nextIdx],
         isFast ? spec.accidentalRate * 0.4 : spec.accidentalRate,
+        spec.allowedAccidentals || null,
         minPitch,
         maxPitch,
         random
@@ -576,13 +978,17 @@ export function generateRunMeasure({
   if (track === "right" || track === "left") {
     let staff = track === "right" ? "treble" : "bass"
     let scaleNotes = getHandScaleNotes(track, spec.range, false)
+    let coreIndices = resolveCoreIndices(scaleNotes, track, spec, false)
     let minPitch = parseNote(scaleNotes[0])
     let maxPitch = parseNote(scaleNotes[scaleNotes.length - 1])
-    let events = buildRhythmSequence(spec.patterns, spec.featured, random)
+    let events = buildRhythmSequence(spec.patterns, spec.featured, random, {
+      patternWeights: spec.patternWeights || null,
+    })
 
     let voice = realizeVoice({
       events,
       scaleNotes,
+      coreIndices,
       startBeat,
       staff,
       spec,
@@ -607,6 +1013,8 @@ export function generateRunMeasure({
     // track === "both" (GrandStaff): enforce RH >= C5 (60) and LH <= B4 (59)
     let rhScale = getHandScaleNotes("right", spec.range, true)
     let lhScale = getHandScaleNotes("left", spec.range, true)
+    let rhCore = resolveCoreIndices(rhScale, "right", spec, true)
+    let lhCore = resolveCoreIndices(lhScale, "left", spec, true)
     let rhMin = MIDDLE_C_PITCH
     let rhMax = parseNote(rhScale[rhScale.length - 1])
     let lhMin = parseNote(lhScale[0])
@@ -621,35 +1029,64 @@ export function generateRunMeasure({
       // Alternate hands cleanly across measures (even = RH plays / LH rests, odd = LH plays / RH rests)
       let rhActive = measureIndex % 2 === 0
       if (rhActive) {
-        rhEvents = buildRhythmSequence(spec.patterns, spec.featured, random)
+        rhEvents = buildRhythmSequence(spec.patterns, spec.featured, random, {
+          patternWeights: spec.patternWeights || null,
+        })
         lhEvents = [{ offset: 0, value: 1, dotted: false, rest: true, duration: 4 }]
       } else {
         rhEvents = [{ offset: 0, value: 1, dotted: false, rest: true, duration: 4 }]
-        lhEvents = buildRhythmSequence(spec.patterns, spec.featured, random)
+        lhEvents = buildRhythmSequence(spec.patterns, spec.featured, random, {
+          patternWeights: spec.patternWeights || null,
+        })
       }
+    } else if (spec.bothMode === "accompany_whole") {
+      // Active right-hand melody over sustained whole-note bass anchor
+      rhEvents = buildRhythmSequence(spec.patterns, spec.featured, random, {
+        patternWeights: spec.patternWeights || null,
+      })
+      lhEvents = [{ offset: 0, value: 1, dotted: false, rest: false, duration: 4 }]
     } else if (spec.bothMode === "accompany_simple") {
-      // Active right-hand melody over steady left-hand whole/half accompaniment
-      rhEvents = buildRhythmSequence(spec.patterns, spec.featured, random)
+      // Active right-hand melody over steady left-hand half/whole accompaniment
+      rhEvents = buildRhythmSequence(spec.patterns, spec.featured, random, {
+        patternWeights: spec.patternWeights || null,
+      })
       lhEvents = buildRhythmSequence(["2", "1"], ["2"], random)
     } else if (spec.bothMode === "accompany_moving") {
       // Melodic right hand + quarter/half left hand
-      rhEvents = buildRhythmSequence(spec.patterns, spec.featured, random)
+      rhEvents = buildRhythmSequence(spec.patterns, spec.featured, random, {
+        patternWeights: spec.patternWeights || null,
+      })
       lhEvents = buildRhythmSequence(["4", "2", "4r"], ["4", "2"], random)
-    } else {
-      // Independent two-hand play with harmonies on strong beats
-      rhEvents = buildRhythmSequence(spec.patterns, spec.featured, random)
+    } else if (spec.bothMode === "independent_light") {
+      // Independent two-hand play with light harmonies in RH
+      rhEvents = buildRhythmSequence(spec.patterns, spec.featured, random, {
+        patternWeights: spec.patternWeights || null,
+      })
       lhEvents = buildRhythmSequence(
         spec.patterns.filter(p => !p.includes("16")),
         ["4", "2", "8 8"],
         random
       )
       rhChords = true
-      lhChords = spec.stage >= 11
+      lhChords = false
+    } else {
+      // Full independent two-hand play with harmonies on strong beats
+      rhEvents = buildRhythmSequence(spec.patterns, spec.featured, random, {
+        patternWeights: spec.patternWeights || null,
+      })
+      lhEvents = buildRhythmSequence(
+        spec.patterns.filter(p => !p.includes("16")),
+        ["4", "2", "8 8"],
+        random
+      )
+      rhChords = true
+      lhChords = spec.stage >= 24
     }
 
     let rhVoice = realizeVoice({
       events: rhEvents,
       scaleNotes: rhScale,
+      coreIndices: rhCore,
       startBeat,
       staff: "treble",
       spec,
@@ -664,6 +1101,7 @@ export function generateRunMeasure({
     let lhVoice = realizeVoice({
       events: lhEvents,
       scaleNotes: lhScale,
+      coreIndices: lhCore,
       startBeat,
       staff: "bass",
       spec,

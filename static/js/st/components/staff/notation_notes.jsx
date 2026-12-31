@@ -3,6 +3,8 @@ import * as types from "prop-types"
 import classNames from "classnames"
 
 import {WHOLE_NOTE, HALF_NOTE, QUARTER_NOTE, FLAT, NATURAL} from "st/staff_assets"
+import {noteStaffOffset} from "st/music"
+import {noteLabel} from "st/note_labels"
 import {STAFF_UNIT, HEAD_CENTER_OFFSET, layoutSongNotation} from "st/song_notation"
 import {formatNoteResultTooltip} from "st/play_along_timing"
 import {t} from "st/i18n"
@@ -46,7 +48,9 @@ export default class NotationNotes extends React.PureComponent {
   static defaultProps = {
     heldNotes: {},
     noteResults: null,
+    restResults: null,
     rests: null,
+    extraHits: null,
     offsetLeft: 0,
     beatsPerMeasure: 4,
   }
@@ -54,6 +58,7 @@ export default class NotationNotes extends React.PureComponent {
   static propTypes = {
     notes: types.array.isRequired,
     rests: types.array,
+    extraHits: types.array,
     keySignature: types.object.isRequired,
     upperRow: types.number.isRequired,
     lowerRow: types.number.isRequired,
@@ -62,6 +67,7 @@ export default class NotationNotes extends React.PureComponent {
     beatsPerMeasure: types.number,
     heldNotes: types.object.isRequired,
     noteResults: types.object,
+    restResults: types.object,
     loopLeft: types.number,
     loopRight: types.number,
     accidentalMap: types.object,
@@ -124,10 +130,103 @@ export default class NotationNotes extends React.PureComponent {
 
   getResultBucket(entry) {
     if (!entry || !entry.result) return null
-    if (entry.result === "right") return "right"
+    if (entry.result === "right") return entry.shortPenalized ? "off" : "right"
     if (entry.result === "early" || entry.result === "late") return "off"
     if (entry.result === "wrong" || entry.result === "missed") return "wrong"
     return null
+  }
+
+  renderLedgerLinesForRow(row, cx, halfHead, keyPrefix) {
+    let { upperRow, lowerRow } = this.props
+    let lines = []
+    let x1 = cx - halfHead - 5
+    let x2 = cx + halfHead + 5
+
+    if (row >= upperRow + 2) {
+      for (let r = upperRow + 2; r <= row; r += 2) {
+        let y = (upperRow - r) * 0.5 * STAFF_UNIT
+        lines.push(<line key={`${keyPrefix}-u-${r}`} x1={x1} x2={x2} y1={y} y2={y} strokeWidth={2} />)
+      }
+    } else if (row <= lowerRow - 2) {
+      for (let r = lowerRow - 2; r >= row; r -= 2) {
+        let y = (upperRow - r) * 0.5 * STAFF_UNIT
+        lines.push(<line key={`${keyPrefix}-l-${r}`} x1={x1} x2={x2} y1={y} y2={y} strokeWidth={2} />)
+      }
+    }
+
+    return lines
+  }
+
+  renderPlayedWrongNote(playedNote, anchorX, expectedRow, key) {
+    let { keySignature, upperRow, lowerRow } = this.props
+    if (!playedNote) {
+      return null
+    }
+
+    let spelled = keySignature ? keySignature.enharmonic(playedNote) : playedNote
+    let playedRow = noteStaffOffset(spelled)
+    let label = noteLabel(spelled)
+    let headAsset = QUARTER_NOTE
+    let headW = headWidthForAsset(headAsset)
+    let halfHead = headW / 2
+
+    // If the played pitch is within a reasonable range of this staff, draw its
+    // ghost notehead (with ledger lines & accidental) at the played pitch plus its label.
+    let inPlotRange = playedRow >= lowerRow - 10 && playedRow <= upperRow + 10
+    if (!inPlotRange) {
+      let fallbackY = expectedRow != null
+        ? (upperRow - expectedRow) * 0.5 * STAFF_UNIT + HEAD_HEIGHT * 1.15
+        : 2 * STAFF_UNIT
+      return (
+        <text
+          key={`wrong-played-${key}`}
+          className={styles.notation_wrong_label}
+          x={anchorX}
+          y={fallbackY}
+        >
+          {label}
+        </text>
+      )
+    }
+
+    let acc = keySignature ? keySignature.accidentalsForNote(spelled) : null
+    let closeToExpected = expectedRow != null && Math.abs(playedRow - expectedRow) <= 1
+    let cx = closeToExpected
+      ? anchorX + headW * (acc != null ? 1.45 : 0.9)
+      : anchorX
+    let cy = (upperRow - playedRow) * 0.5 * STAFF_UNIT
+    let placeAbove = expectedRow != null ? playedRow >= expectedRow : playedRow >= (upperRow + lowerRow) / 2
+    let labelY = placeAbove ? cy - HEAD_HEIGHT * 0.8 : cy + HEAD_HEIGHT * 1.15
+
+    return (
+      <g key={`wrong-played-${key}`} className={styles.notation_wrong_played}>
+        <g className={styles.notation_wrong_ghost}>
+          {this.renderLedgerLinesForRow(playedRow, cx, halfHead, `wl-${key}`)}
+          {this.renderAccidental(acc, cx - halfHead + 2, cy)}
+          {React.cloneElement(headAsset, {
+            x: cx - halfHead,
+            y: cy - HEAD_HEIGHT / 2,
+            width: headW,
+            height: HEAD_HEIGHT,
+          })}
+        </g>
+        <text className={styles.notation_wrong_label} x={cx} y={labelY}>
+          {label}
+        </text>
+      </g>
+    )
+  }
+
+  renderExtraHits() {
+    let { extraHits, pixelsPerBeat, offsetLeft } = this.props
+    if (!extraHits || !extraHits.length) {
+      return null
+    }
+
+    return extraHits.map((hit, idx) => {
+      let x = offsetLeft + HEAD_CENTER_OFFSET + hit.beat * pixelsPerBeat
+      return this.renderPlayedWrongNote(hit.note, x, null, `extra-${hit.id || idx}`)
+    })
   }
 
   renderColumn(col) {
@@ -184,26 +283,41 @@ export default class NotationNotes extends React.PureComponent {
           let dotCx = cx + halfHead + 9
           let tooltip = judged ? formatNoteResultTooltip(item.spelled, judged, t) : item.spelled
 
+          let expectedRow = noteStaffOffset(item.spelled)
+          let wrongPlayed = judged && judged.result === "wrong" && judged.played
+            ? this.renderPlayedWrongNote(judged.played, col.x, expectedRow, item.uid)
+            : null
+          let shortLabelY = col.stemDir < 0
+            ? cy + HEAD_HEIGHT * 1.15
+            : cy - HEAD_HEIGHT * 0.85
+
           return (
-            <g
-              key={item.uid}
-              className={classNames(styles.notation_notehead, {
-                [styles.notation_held]: noteHeld,
-                [styles.notation_result_right]: bucket === "right",
-                [styles.notation_result_off]: bucket === "off",
-                [styles.notation_result_wrong]: bucket === "wrong",
-              })}
-            >
-              <title>{tooltip}</title>
-              {this.renderAccidental(item.accidental, cx - halfHead + 2, cy)}
-              {React.cloneElement(headAsset, {
-                x: cx - halfHead,
-                y: cy - HEAD_HEIGHT / 2,
-                width: headW,
-                height: HEAD_HEIGHT,
-              })}
-              {item.dotted ? <circle cx={dotCx} cy={dotCy} r={3.6} /> : null}
-            </g>
+            <React.Fragment key={item.uid}>
+              <g
+                className={classNames(styles.notation_notehead, {
+                  [styles.notation_held]: noteHeld,
+                  [styles.notation_result_right]: bucket === "right",
+                  [styles.notation_result_off]: bucket === "off",
+                  [styles.notation_result_wrong]: bucket === "wrong",
+                })}
+              >
+                <title>{tooltip}</title>
+                {this.renderAccidental(item.accidental, cx - halfHead + 2, cy)}
+                {React.cloneElement(headAsset, {
+                  x: cx - halfHead,
+                  y: cy - HEAD_HEIGHT / 2,
+                  width: headW,
+                  height: HEAD_HEIGHT,
+                })}
+                {item.dotted ? <circle cx={dotCx} cy={dotCy} r={3.6} /> : null}
+              </g>
+              {judged && judged.shortPenalized ? (
+                <text className={styles.notation_short_label} x={cx} y={shortLabelY}>
+                  {t("note_run.short_label")}
+                </text>
+              ) : null}
+              {wrongPlayed}
+            </React.Fragment>
           )
         })}
       </g>
@@ -211,7 +325,7 @@ export default class NotationNotes extends React.PureComponent {
   }
 
   renderRests() {
-    let { rests, pixelsPerBeat, offsetLeft } = this.props
+    let { rests, restResults, pixelsPerBeat, offsetLeft } = this.props
     if (!rests || !rests.length) {
       return null
     }
@@ -222,16 +336,18 @@ export default class NotationNotes extends React.PureComponent {
     return rests.map((rest, idx) => {
       let x = offsetLeft + HEAD_CENTER_OFFSET + rest.start * pixelsPerBeat
       let outside = this.isOutsideLoop(rest.start)
-      let key = `rest-${rest.start}-${rest.value}-${idx}`
+      let isRinging = Boolean(restResults && rest.uid && restResults[rest.uid]?.isRinging)
+      let key = rest.uid || `rest-${rest.start}-${rest.value}-${idx}`
       let cls = classNames(styles.notation_rest, {
         [styles.notation_outside_loop]: outside,
+        [styles.notation_rest_ringing]: isRinging,
       })
 
+      let glyph = null
       if (rest.value === 1) {
         // Whole rest hangs from 4th staff line (y = 1 * STAFF_UNIT)
-        return (
+        glyph = (
           <rect
-            key={key}
             className={cls}
             x={x - 10}
             y={STAFF_UNIT}
@@ -239,13 +355,10 @@ export default class NotationNotes extends React.PureComponent {
             height={11}
           />
         )
-      }
-
-      if (rest.value === 2) {
+      } else if (rest.value === 2) {
         // Half rest sits on middle staff line (y = 2 * STAFF_UNIT)
-        return (
+        glyph = (
           <rect
-            key={key}
             className={cls}
             x={x - 10}
             y={midY - 11}
@@ -253,25 +366,37 @@ export default class NotationNotes extends React.PureComponent {
             height={11}
           />
         )
-      }
-
-      if (rest.value === 4) {
-        return (
-          <g key={key} className={cls} transform={`translate(${x} ${midY}) scale(${scale})`}>
+      } else if (rest.value === 4) {
+        glyph = (
+          <g className={cls} transform={`translate(${x} ${midY}) scale(${scale})`}>
             <path d={QUARTER_REST_PATH} />
           </g>
         )
-      }
-
-      if (rest.value === 8) {
-        return (
-          <g key={key} className={cls} transform={`translate(${x} ${midY}) scale(${scale})`}>
+      } else if (rest.value === 8) {
+        glyph = (
+          <g className={cls} transform={`translate(${x} ${midY}) scale(${scale})`}>
             <path d={EIGHTH_REST_PATH} />
           </g>
         )
       }
 
-      return null
+      if (!glyph) {
+        return null
+      }
+
+      if (!isRinging) {
+        return React.cloneElement(glyph, { key })
+      }
+
+      return (
+        <g key={key} className={styles.notation_rest_group}>
+          <title>{t("note_run.ringing_tooltip")}</title>
+          {glyph}
+          <text className={styles.notation_rest_ringing_label} x={x} y={-6}>
+            {t("note_run.ringing_label")}
+          </text>
+        </g>
+      )
     })
   }
 
@@ -279,6 +404,7 @@ export default class NotationNotes extends React.PureComponent {
     let {
       notes,
       rests,
+      extraHits,
       keySignature,
       upperRow,
       lowerRow,
@@ -288,7 +414,11 @@ export default class NotationNotes extends React.PureComponent {
       accidentalMap,
     } = this.props
 
-    if ((!notes || !notes.length) && (!rests || !rests.length)) {
+    if (
+      (!notes || !notes.length) &&
+      (!rests || !rests.length) &&
+      (!extraHits || !extraHits.length)
+    ) {
       return null
     }
 
@@ -311,6 +441,7 @@ export default class NotationNotes extends React.PureComponent {
     return (
       <svg className={styles.notation_layer} aria-hidden="true">
         {this.renderRests()}
+        {this.renderExtraHits()}
         {columns.map(col => this.renderColumn(col))}
         {beams.map(beam => {
           let x = beam.stemDir < 0
