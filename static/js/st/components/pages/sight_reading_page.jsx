@@ -808,11 +808,15 @@ export default class SightReadingPage extends React.Component {
         </div>
       </div>
 
-      <span className={classNames("speed_picker", sliderStyles.slider_input, "slider_input")}>
+      <span
+        className={classNames("speed_picker", sliderStyles.slider_input, "slider_input")}
+        onDoubleClick={() => this.setScrollSpeed(100)}
+      >
         <span className={classNames(sliderStyles.slider_label, "slider_label")}>{t("practice.speed")}</span>
         <Slider
           min={MIN_SPEED}
           max={MAX_SPEED}
+          defaultValue={100}
           onChange={this._setScrollSpeed ||= this.setScrollSpeed.bind(this)}
           value={+this.state.scrollSpeed} />
         <span className={classNames(sliderStyles.slider_value, "slider_value")}>{ this.state.scrollSpeed }</span>

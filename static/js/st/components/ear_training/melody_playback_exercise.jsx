@@ -252,10 +252,14 @@ export default class MelodyPlaybackExercise extends React.Component {
 
       <fieldset>
         <legend>{t("melody.notes_per_melody")}</legend>
-        <div className={parentStyles.slider_group}>
+        <div
+          className={parentStyles.slider_group}
+          onDoubleClick={() => this.setNotesPerMelody(3)}
+        >
           <Slider
             min={2}
             max={8}
+            defaultValue={3}
             onChange={this.setNotesPerMelody}
             value={this.state.notesPerMelody} />
           <code>{this.state.notesPerMelody}</code>
@@ -277,10 +281,14 @@ export default class MelodyPlaybackExercise extends React.Component {
 
       <fieldset>
         <legend>{t("melody.notes_per_column")}</legend>
-        <div className={parentStyles.slider_group}>
+        <div
+          className={parentStyles.slider_group}
+          onDoubleClick={() => this.setState({ notesPerColumn: 1 })}
+        >
           <Slider
             min={1}
             max={4}
+            defaultValue={1}
             onChange={(value) => {
               this.setState({ notesPerColumn: value })
             }}

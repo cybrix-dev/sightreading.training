@@ -26,6 +26,7 @@
     height: calc(var(--line-spacing) * 4);
     border-left: 6px solid black;
     margin: calc(var(--line-spacing) * 2) 0 calc(var(--line-spacing) * 2) 0;
+    contain: layout style;
 
     .cleff {
         z-index: 1;
@@ -115,7 +116,27 @@
         }
     }
 
+    .staff_song_notes_viewport {
+        position: absolute;
+        top: 0;
+        left: 120px;
+        right: 0;
+        bottom: 0;
+    }
+
     .staff_song_notes {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        will-change: transform;
+        backface-visibility: hidden;
+
+        &.page_mode {
+            will-change: auto;
+        }
+
         .measure_line {
             width: 2px;
             position: absolute;
@@ -135,7 +156,6 @@
             }
         }
 
-
         .note_bar {
             position: absolute;
             top: 0;
@@ -146,15 +166,14 @@
             &::before {
                 content: "";
                 position: absolute;
-                top: 4px;
+                top: 3px;
                 right: 0;
-                bottom: 4px;
+                bottom: 3px;
                 left: 0;
-
+                box-sizing: border-box;
                 background: #69a25d;
-                box-shadow: 0 0 0 2px #2f3a35;
+                border: 2px solid #2f3a35;
                 border-radius: 12px;
-
             }
 
             &.is_sharp {
@@ -181,18 +200,74 @@
             &.held {
                 &::before {
                     background: #94e085;
-                    box-shadow: 0 0 0 2px color-mix(in oklab, #2f3a35, white 10%);
+                    border-color: color-mix(in oklab, #2f3a35, white 10%);
                 }
             }
 
             &.outside_loop {
                 &::before {
                     background: #bbb;
-                    box-shadow: none;
+                    border-color: transparent;
                 }
             }
         }
 
+        .notation_layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 1px;
+            height: 1px;
+            overflow: visible;
+            pointer-events: none;
+        }
+
+        .notation_column {
+            color: #1d1d1d;
+            fill: currentColor;
+
+            path {
+                fill: currentColor;
+            }
+        }
+
+        .notation_held {
+            color: var(--rhythm-right, #3b9c4a);
+            fill: currentColor;
+
+            path {
+                fill: currentColor;
+            }
+        }
+
+        .notation_outside_loop {
+            color: #b5b5b5;
+            fill: currentColor;
+
+            path {
+                fill: currentColor;
+            }
+        }
+
+        .notation_beam {
+            fill: #1d1d1d;
+
+            &.notation_outside_loop {
+                fill: #b5b5b5;
+            }
+        }
+    }
+
+    .page_cursor {
+        position: absolute;
+        top: -16px;
+        bottom: -16px;
+        left: 0;
+        width: 2px;
+        background: red;
+        pointer-events: none;
+        will-change: transform;
+        z-index: 3;
     }
 
     .staff_notes {

@@ -394,12 +394,18 @@ export class MultiTrackSong extends SongNoteList {
   }
 }
 
+let nextSongNoteUid = 1
+
 // note: C4, D#5, etc...
 // start: when note begings in beats
 // duration: how long note is in beats
 export class SongNote {
   constructor(note, start, duration, extra) {
     this.id = Symbol()
+    Object.defineProperty(this, "uid", {
+      value: nextSongNoteUid++,
+      enumerable: false,
+    })
     this.note = note
     this.start = start
     this.duration = duration

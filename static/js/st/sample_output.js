@@ -76,11 +76,15 @@ export class SampleOutputMetronome extends SampleOutput {
     super("woodblock")
   }
 
-  tick() {
-    this.noteOn(parseNote("G5"), 100)
+  tick(volume=1) {
+    let v = Math.max(0, Math.min(127, Math.round(100 * Math.max(0, Math.min(1, volume)))))
+    if (v <= 0) { return }
+    this.noteOn(parseNote("G5"), v)
   }
 
-  tock() {
-    this.noteOn(parseNote("C5"), 70)
+  tock(volume=1) {
+    let v = Math.max(0, Math.min(127, Math.round(70 * Math.max(0, Math.min(1, volume)))))
+    if (v <= 0) { return }
+    this.noteOn(parseNote("C5"), v)
   }
 }

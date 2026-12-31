@@ -199,6 +199,7 @@ describe("rhythms", function() {
         showCounting: true,
         showCursor: true,
         showFingers: true,
+        showDurationBars: false,
       })
     })
 
@@ -211,6 +212,7 @@ describe("rhythms", function() {
         showCounting: false,
         showCursor: false,
         showFingers: false,
+        showDurationBars: true,
       }
       saveRhythmSettings({ ...settings, line: "something else" })
 
@@ -223,13 +225,14 @@ describe("rhythms", function() {
         showCounting: false,
         showCursor: false,
         showFingers: false,
+        showDurationBars: true,
       })
     })
 
     it("ignore what doesn't make sense", function() {
       stored["rhythm:settings"] = JSON.stringify({
         exercise: "drums", level: "polyrhythms", notesLevel: "chords", bpm: 5000,
-        showCounting: "maybe", showCursor: null, showFingers: 0
+        showCounting: "maybe", showCursor: null, showFingers: 0, showDurationBars: "yes"
       })
       expect(loadRhythmSettings()).toEqual({
         exercise: "rhythm",
@@ -239,6 +242,7 @@ describe("rhythms", function() {
         showCounting: true,
         showCursor: true,
         showFingers: true,
+        showDurationBars: false,
       })
 
       stored["rhythm:settings"] = "nonsense"
@@ -250,6 +254,7 @@ describe("rhythms", function() {
         showCounting: true,
         showCursor: true,
         showFingers: true,
+        showDurationBars: false,
       })
     })
   })

@@ -487,11 +487,16 @@ export class GeneratorSettings extends React.PureComponent {
 
   renderRange(input, idx) {
     let currentValue = this.cachedSettings[input.name]
+    let defaultValue = input.default != null ? input.default : input.min
 
-    return <div className={styles.slider_row}>
+    return <div
+      className={styles.slider_row}
+      onDoubleClick={() => this.updateInputValue(input, defaultValue)}
+    >
       <Slider
         min={input.min}
         max={input.max}
+        defaultValue={defaultValue}
         onChange={(value) => this.updateInputValue(input, value)}
         value={currentValue} />
       <span className={styles.current_value}>{currentValue}</span>

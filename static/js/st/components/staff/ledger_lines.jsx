@@ -5,6 +5,9 @@ import {noteStaffOffset} from "st/music"
 import * as types from "prop-types"
 import styles from "st/components/staff.module.css"
 
+const COMPACT_LEDGER_HALF_WIDTH = 20 // px around notehead center in musical notation mode
+const COMPACT_LEDGER_CENTER_OFFSET = 14 // matches NotationNotes HEAD_CENTER_OFFSET
+
 export default class LedgerLines extends React.PureComponent {
   static propTypes = {
     notes: types.array.isRequired,
@@ -13,6 +16,7 @@ export default class LedgerLines extends React.PureComponent {
     lowerRow: types.number,
     pixelsPerBeat: types.number,
     offsetLeft: types.number,
+    compact: types.bool,
   }
 
   render() {
@@ -50,45 +54,56 @@ export default class LedgerLines extends React.PureComponent {
 
     // above
     if (offset > props.upperRow) {
-      letterDelta = offset - props.upperRow;
+      letterDelta = offset - props.upperRow
     }
 
     // below
     if (offset < props.lowerRow) {
-      letterDelta = props.lowerRow - offset;
-      below = true;
+      letterDelta = props.lowerRow - offset
+      below = true
     }
 
-    let numLines = Math.floor(letterDelta / 2);
+    let numLines = Math.floor(letterDelta / 2)
 
-    let lines = [];
+    let lines = []
 
     let offsetLeft = props.offsetLeft || 0
+    let left
+    let width
 
-    let left = offsetLeft + note.getStart() * props.pixelsPerBeat - 10
-    let right = offsetLeft + note.getStop() * props.pixelsPerBeat + 10
+    if (props.compact) {
+      let center = offsetLeft + COMPACT_LEDGER_CENTER_OFFSET + note.getStart() * props.pixelsPerBeat
+      left = center - COMPACT_LEDGER_HALF_WIDTH
+      width = COMPACT_LEDGER_HALF_WIDTH * 2
+    } else {
+      left = offsetLeft + note.getStart() * props.pixelsPerBeat - 10
+      let right = offsetLeft + note.getStop() * props.pixelsPerBeat + 10
+      width = Math.max(24, right - left)
+    }
+
+    let baseKey = note.uid != null ? note.uid : idx
 
     for (let i = 0; i < numLines; i++) {
       let style = {
         left: `${left}px`,
-        width: `${right - left}px`,
+        width: `${width}px`,
       }
 
       if (below) {
-        style.top = `${100 + 25*(i + 1)}%`;
+        style.top = `${100 + 25 * (i + 1)}%`
       } else {
-        style.bottom = `${100 + 25*(i + 1)}%`;
+        style.bottom = `${100 + 25 * (i + 1)}%`
       }
 
       lines.push(<div
-        key={`leger-${idx}-${i}`}
+        key={`leger-${baseKey}-${i}`}
         className={classNames(styles.ledger_line, {
           [styles.above]: !below,
           [styles.below]: below
         })}
-        style={style} />);
+        style={style} />)
     }
 
-    return lines;
+    return lines
   }
 }

@@ -104,6 +104,15 @@ describe("rhythm layout", function() {
       expect(round(symbols[1].x)).toBe(round((barlines[0].x + barlines[1].x) / 2))
     })
 
+    it("compute proportional duration bar widths for notes and 0 for rests", function() {
+      let {symbols} = layoutLine(parseLine(4, "2 4 4r | 1"), WIDTH)
+      let [half, quarter, rest, whole] = symbols
+      expect(rest.barWidth).toBe(0)
+      expect(quarter.barWidth).toBeGreaterThan(0.6)
+      expect(half.barWidth).toBeGreaterThan(quarter.barWidth)
+      expect(whole.barWidth).toBeGreaterThan(half.barWidth)
+    })
+
     it("fit into the width, with enough space between the notes", function() {
       eachLine((line, layout, context) => {
         let positions = [...layout.symbols, ...layout.barlines, ...layout.counts].map(({x}) => x)

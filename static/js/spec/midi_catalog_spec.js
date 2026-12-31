@@ -1,5 +1,7 @@
 import {
   QUEST_CATALOG_ROOT,
+  LIBRARY_FILTERS_CONFIG_NAME,
+  DEFAULT_LIBRARY_FILTERS,
   resolveCatalogUrl,
   normalizeCatalog,
   extractCatalogFacets,
@@ -7,6 +9,8 @@ import {
   paginateItems,
   pickRandomSong,
   findSongAndLevel,
+  loadLibraryFilters,
+  saveLibraryFilters,
 } from "st/midi_catalog"
 
 const SAMPLE_SONGS_RAW = {
@@ -174,5 +178,65 @@ describe("online midi catalog", function() {
     let found = findSongAndLevel(normalizeCatalog(SAMPLE_SONGS_RAW, "online").songs, "away-in-a-manger", 2)
     expect(found.level.level).toBe(2)
     expect(found.level.label).toBe("Melody + bass")
+  })
+
+  it("persists and restores library filter settings across navigation", function() {
+    let stored = {}
+    let originalWindow = globalThis.window
+    let mocked = false
+
+    if (typeof window === "undefined" || !window.localStorage) {
+      mocked = true
+      globalThis.window = {
+        localStorage: {
+          getItem: name => (name in stored ? stored[name] : null),
+          setItem: (name, value) => { stored[name] = String(value) },
+          removeItem: name => { delete stored[name] },
+        },
+      }
+    } else {
+      window.localStorage.removeItem(LIBRARY_FILTERS_CONFIG_NAME)
+    }
+
+    try {
+      expect(loadLibraryFilters()).toEqual(DEFAULT_LIBRARY_FILTERS)
+
+      let custom = {
+        onlineQuery: "chopin",
+        onlineGrade: "2",
+        onlineEra: "Romantic",
+        onlineSort: "known",
+        onlinePage: 3,
+        readingQuery: "minuet",
+        readingGrade: "4",
+        readingKey: "G",
+        readingTime: "3/4",
+        readingSort: "title",
+        readingPage: 2,
+        localQuery: "bach",
+        expandedPaths: { "src1:Classical": true, "src1:Jazz": false },
+      }
+      saveLibraryFilters(custom)
+      expect(loadLibraryFilters()).toEqual(custom)
+
+      // Sanitizes invalid values
+      window.localStorage.setItem(LIBRARY_FILTERS_CONFIG_NAME, JSON.stringify({
+        onlineSort: "invalid_sort",
+        onlinePage: -5,
+        readingPage: "nope",
+        expandedPaths: { ok: true, bad: "yes" },
+      }))
+      let sanitized = loadLibraryFilters()
+      expect(sanitized.onlineSort).toBe("difficulty_asc")
+      expect(sanitized.onlinePage).toBe(1)
+      expect(sanitized.readingPage).toBe(1)
+      expect(sanitized.expandedPaths).toEqual({ ok: true })
+    } finally {
+      if (mocked) {
+        globalThis.window = originalWindow
+      } else {
+        window.localStorage.removeItem(LIBRARY_FILTERS_CONFIG_NAME)
+      }
+    }
   })
 })

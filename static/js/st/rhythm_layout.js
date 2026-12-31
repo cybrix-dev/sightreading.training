@@ -210,8 +210,9 @@ export function layoutLine(line, width) {
     // on a 5-line staff, notes below the middle line have stems up (-1), on or above go down (+1)
     let stemDir = !isPitched || y > 0 ? -1 : 1
     let stemEnd = y + stemDir * STEM_LENGTH
+    let barWidth = event.rest ? 0 : Math.max(0.6, (event.duration / BEAT) * beatWidth - 0.35)
 
-    return { ...event, row, x, y, idx, isBeamed: false, stemDir, stemEnd }
+    return { ...event, row, x, y, idx, isBeamed: false, stemDir, stemEnd, barWidth }
   })
 
   let beamStem = isPitched ? PITCHED_BEAM_STEM : STEM_LENGTH

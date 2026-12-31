@@ -45,11 +45,23 @@ export class Staff extends React.PureComponent {
     showFingers: types.bool,
   }
 
+  constructor(props) {
+    super(props)
+    this.notesRef = React.createRef()
+  }
+
   // skips react for performance
   setOffset(amount) {
+    if (!this.notesRef.current) return
     let scale = this.props.scale || 1
     let noteWidth = this.props.noteWidth || 1
-    this.refs.notes.setOffset(amount * noteWidth * scale)
+    this.notesRef.current.setOffset(amount * noteWidth * scale)
+  }
+
+  setBeat(beat, opts) {
+    if (this.notesRef.current && this.notesRef.current.setBeat) {
+      this.notesRef.current.setBeat(beat, opts)
+    }
   }
 
   // find the min/max note range in rows
@@ -150,11 +162,11 @@ export class Staff extends React.PureComponent {
     if (this.props.notes instanceof NoteList) {
       let scale = this.props.scale || 1
       let noteWidth = Math.floor(this.props.noteWidth * scale)
-      staffNotes = <StaffNotes ref="notes" {...this.props} noteWidth={noteWidth}></StaffNotes>
+      staffNotes = <StaffNotes ref={this.notesRef} {...this.props} noteWidth={noteWidth}></StaffNotes>
     }
 
     if (this.props.notes instanceof SongNoteList) {
-      staffNotes = <StaffSongNotes ref="notes" {...this.props}></StaffSongNotes>
+      staffNotes = <StaffSongNotes ref={this.notesRef} {...this.props}></StaffSongNotes>
     }
 
     let height = DEFAULT_HEIGHT * (this.props.scale || 1)
@@ -287,6 +299,16 @@ export class GrandStaff extends React.PureComponent {
 
     if (this.fstaff.current) {
       this.fstaff.current.setOffset(amount)
+    }
+  }
+
+  setBeat(beat, opts) {
+    if (this.gstaff.current) {
+      this.gstaff.current.setBeat(beat, opts)
+    }
+
+    if (this.fstaff.current) {
+      this.fstaff.current.setBeat(beat, opts)
     }
   }
 

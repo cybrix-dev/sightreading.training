@@ -21,7 +21,7 @@ import RhythmResults, {LineTries} from "st/rhythm_results"
 import LevelProgress from "st/level_progress"
 import {loadAutoLevel, saveAutoLevel} from "st/levels"
 import {
-  RHYTHM_EXERCISES, RHYTHM_LEVELS, RHYTHM_NOTE_LEVELS, LEVEL_UP_COUNT, MIN_BPM, MAX_BPM, BEAT,
+  RHYTHM_EXERCISES, RHYTHM_LEVELS, RHYTHM_NOTE_LEVELS, LEVEL_UP_COUNT, MIN_BPM, MAX_BPM, DEFAULT_BPM, BEAT,
   randomLine, rhythmLevelName, loadRhythmSettings, saveRhythmSettings
 } from "st/rhythms"
 import {loadShowComputerKeys, saveShowComputerKeys} from "st/keyboard_input"
@@ -58,6 +58,8 @@ class SettingsPanel extends React.PureComponent {
     setShowCounting: types.func.isRequired,
     showCursor: types.bool.isRequired,
     setShowCursor: types.func.isRequired,
+    showDurationBars: types.bool.isRequired,
+    setShowDurationBars: types.func.isRequired,
     showFingers: types.bool.isRequired,
     setShowFingers: types.func.isRequired,
     latency: types.number, // in milliseconds, if it has been measured
@@ -114,6 +116,7 @@ class SettingsPanel extends React.PureComponent {
         <h4>{t("rhythm.hints")}</h4>
         {checkbox(t("rhythm.show_counting"), this.props.showCounting, this.props.setShowCounting)}
         {checkbox(t("rhythm.show_cursor"), this.props.showCursor, this.props.setShowCursor)}
+        {checkbox(t("rhythm.show_duration_bars"), this.props.showDurationBars, this.props.setShowDurationBars)}
         {exercise == "notes" && checkbox(t("settings.show_fingers"), this.props.showFingers, this.props.setShowFingers)}
       </section>
 
@@ -135,7 +138,7 @@ export default class RhythmPage extends React.PureComponent {
   constructor(props) {
     super(props)
 
-    let {exercise, level, notesLevel, bpm, showCounting, showCursor, showFingers} = loadRhythmSettings()
+    let {exercise, level, notesLevel, bpm, showCounting, showCursor, showFingers, showDurationBars} = loadRhythmSettings()
     let currentLevel = exercise == "notes" ? notesLevel : level
 
     this.state = {
@@ -146,6 +149,7 @@ export default class RhythmPage extends React.PureComponent {
       showCounting,
       showCursor,
       showFingers,
+      showDurationBars,
       line: randomLine(currentLevel),
       feedback: null, // how the line was played, see judgeLine
       notCounted: null, // why the feedback made no difference for the level, "known" or "wrong"
@@ -199,6 +203,7 @@ export default class RhythmPage extends React.PureComponent {
     this.setBpm = this.setBpm.bind(this)
     this.setShowCounting = this.setShowCounting.bind(this)
     this.setShowCursor = this.setShowCursor.bind(this)
+    this.setShowDurationBars = this.setShowDurationBars.bind(this)
     this.setShowFingers = this.setShowFingers.bind(this)
     this.setShowComputerKeys = this.setShowComputerKeys.bind(this)
     this.startMeasuring = this.startMeasuring.bind(this)
@@ -233,7 +238,7 @@ export default class RhythmPage extends React.PureComponent {
   }
 
   componentDidUpdate(prevProps, prevState) {
-    if (["exercise", "level", "notesLevel", "bpm", "showCounting", "showCursor", "showFingers"]
+    if (["exercise", "level", "notesLevel", "bpm", "showCounting", "showCursor", "showFingers", "showDurationBars"]
       .some(name => prevState[name] != this.state[name])
     ) {
       saveRhythmSettings(this.state)
@@ -422,6 +427,10 @@ export default class RhythmPage extends React.PureComponent {
     this.setState({ showCursor })
   }
 
+  setShowDurationBars(showDurationBars) {
+    this.setState({ showDurationBars })
+  }
+
   setShowFingers(showFingers) {
     this.setState({ showFingers })
   }
@@ -586,6 +595,7 @@ export default class RhythmPage extends React.PureComponent {
         line={this.line}
         showCounting={this.state.showCounting}
         showFingers={this.state.showFingers}
+        showDurationBars={this.state.showDurationBars}
         countIn={this.state.countIn}
         feedback={this.state.feedback} />
       <div className={styles.message} role="status">{this.renderMessage()}</div>
@@ -699,11 +709,16 @@ export default class RhythmPage extends React.PureComponent {
         )}
       </div>
 
-      <span className={classNames(sliderStyles.slider_input, styles.tempo)} title={t("rhythm.bpm")}>
+      <span
+        className={classNames(sliderStyles.slider_input, styles.tempo)}
+        title={t("rhythm.bpm")}
+        onDoubleClick={() => { if (!measuring) this.setBpm(DEFAULT_BPM) }}
+      >
         <span className={sliderStyles.slider_label}>{t("practice.speed")}</span>
         <Slider
           min={MIN_BPM}
           max={MAX_BPM}
+          defaultValue={DEFAULT_BPM}
           onChange={this.setBpm}
           disabled={!!measuring}
           value={measuring ? LATENCY_BPM : bpm} />
@@ -738,6 +753,8 @@ export default class RhythmPage extends React.PureComponent {
       setShowCounting={this.setShowCounting}
       showCursor={this.state.showCursor}
       setShowCursor={this.setShowCursor}
+      showDurationBars={this.state.showDurationBars}
+      setShowDurationBars={this.setShowDurationBars}
       showFingers={this.state.showFingers}
       setShowFingers={this.setShowFingers}
       latency={this.state.latency}

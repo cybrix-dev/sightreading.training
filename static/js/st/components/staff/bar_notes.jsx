@@ -1,7 +1,7 @@
 
 import * as React from "react"
 import classNames from "classnames"
-import {parseNote, noteStaffOffset} from "st/music"
+import {noteStaffOffset} from "st/music"
 
 import * as types from "prop-types"
 import styles from "st/components/staff.module.css"
@@ -19,7 +19,7 @@ export default class BarNotes extends React.PureComponent {
   }
 
   render() {
-    let out = this.props.notes.map(this.renderNote.bind(this))
+    let out = this.props.notes.map((note, idx) => this.renderNote(note, idx))
 
     if (out.length) {
       return out
@@ -30,10 +30,9 @@ export default class BarNotes extends React.PureComponent {
 
   renderNote(note, idx) {
     const key = this.props.keySignature
-    let noteName = note.note
-    let pitch = parseNote(noteName)
+    let noteName = key ? key.enharmonic(note.note) : note.note
 
-    let pixelsPerBeat = this.props.pixelsPerBeat 
+    let pixelsPerBeat = this.props.pixelsPerBeat
     let row = noteStaffOffset(noteName)
 
     let fromTop = this.props.upperRow - row
@@ -43,18 +42,19 @@ export default class BarNotes extends React.PureComponent {
     let accidentals = key.accidentalsForNote(noteName)
 
     let style = {
-      top: `${Math.floor(fromTop * 25/2)}%`,
+      top: `${Math.floor(fromTop * 25 / 2)}%`,
       left: `${this.props.offsetLeft + fromLeft}px`,
       width: `${width}px`
     }
 
     let outsideLoop = false
 
-    if (this.props.loopLeft != null && this.props.loopRight != null) {
+    if (this.props.loopLeft != null && this.props.loopRight != null && this.props.loopRight > this.props.loopLeft) {
       outsideLoop = note.getStart() < this.props.loopLeft || note.getStart() >= this.props.loopRight
     }
 
     let held = this.props.heldNotes[note.id]
+    let noteKey = note.uid != null ? `bar-${note.uid}` : `bar-note-${idx}`
 
     return <div
       className={classNames(styles.note_bar, {
@@ -66,6 +66,6 @@ export default class BarNotes extends React.PureComponent {
       })}
       title={noteName}
       style={style}
-      key={`bar-note-${idx}`}></div>
+      key={noteKey}></div>
   }
 }
