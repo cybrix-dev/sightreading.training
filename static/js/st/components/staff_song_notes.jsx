@@ -1,7 +1,9 @@
 import * as React from "react"
 import classNames from "classnames"
 
-import {parseNote} from "st/music"
+import {parseNote, noteStaffOffset} from "st/music"
+import {noteLabel} from "st/note_labels"
+import {QUARTER_NOTE, FLAT, NATURAL} from "st/staff_assets"
 import * as types from "prop-types"
 
 import LedgerLines from "st/components/staff/ledger_lines"
@@ -10,6 +12,7 @@ import NotationNotes from "st/components/staff/notation_notes"
 import {SongNoteList} from "st/song_note_list"
 import {
   PAGE_RIGHT_PAD,
+  STAFF_UNIT,
   computeMeasureAccidentals,
   computePageWindow,
   getPlayheadOffset,
@@ -96,6 +99,8 @@ export default class StaffSongNotes extends React.PureComponent {
     keySignature: types.object.isRequired,
     notes: types.array.isRequired,
     rests: types.array,
+    extraHits: types.array,
+    pressedNotes: types.object,
     measureMarkers: types.object,
     showAnnotations: types.bool,
     loopLeft: types.number,
@@ -106,6 +111,7 @@ export default class StaffSongNotes extends React.PureComponent {
     notationMode: types.oneOf(["bars", "notes"]),
     viewMode: types.oneOf(["scroll", "page"]),
     noteResults: types.object,
+    restResults: types.object,
   }
 
   constructor(props) {
@@ -381,6 +387,18 @@ export default class StaffSongNotes extends React.PureComponent {
         })
       : null
 
+    let visibleExtraHits = this.props.extraHits && this.props.extraHits.length
+      ? this.props.extraHits.filter(hit => {
+          if (hit.beat < renderLeft - 1 || hit.beat > renderRight + 1) {
+            return false
+          }
+          if (this.props.filterPitch) {
+            return this.props.filterPitch(parseNote(hit.note))
+          }
+          return true
+        })
+      : null
+
     return (
       <div
         ref={this.containerRef}
@@ -420,7 +438,9 @@ export default class StaffSongNotes extends React.PureComponent {
               key="notation_notes"
               heldNotes={this.props.heldNotes}
               noteResults={this.props.noteResults}
+              restResults={this.props.restResults}
               rests={visibleRests}
+              extraHits={visibleExtraHits}
               keySignature={this.props.keySignature}
               upperRow={this.props.upperRow}
               lowerRow={this.props.lowerRow}
@@ -437,6 +457,9 @@ export default class StaffSongNotes extends React.PureComponent {
               key="bar_notes"
               heldNotes={this.props.heldNotes}
               noteResults={this.props.noteResults}
+              restResults={this.props.restResults}
+              rests={visibleRests}
+              extraHits={visibleExtraHits}
               keySignature={this.props.keySignature}
               upperRow={this.props.upperRow}
               lowerRow={this.props.lowerRow}
@@ -449,6 +472,8 @@ export default class StaffSongNotes extends React.PureComponent {
           )}
         </div>
 
+        {!isPage ? this.renderPressedNotesOverlay() : null}
+
         {isPage ? (
           <div
             ref={this.cursorRef}
@@ -457,6 +482,92 @@ export default class StaffSongNotes extends React.PureComponent {
           />
         ) : null}
       </div>
+    )
+  }
+
+  renderPressedNotesOverlay() {
+    let { pressedNotes, keySignature, upperRow, lowerRow, filterPitch } = this.props
+    if (!pressedNotes) {
+      return null
+    }
+    let names = Object.keys(pressedNotes).filter(name => {
+      if (!pressedNotes[name]) return false
+      if (filterPitch) {
+        return filterPitch(parseNote(name))
+      }
+      return true
+    })
+    if (!names.length) {
+      return null
+    }
+
+    const headH = 23
+    const headW = headH * ((Number(QUARTER_NOTE.props.width) || 73) / (Number(QUARTER_NOTE.props.height) || 62))
+    const halfHead = headW / 2
+    const cx = TIME_BAR_CENTER_X
+
+    return (
+      <svg className={styles.pressed_notes_layer} aria-hidden="true">
+        {names.map(name => {
+          let spelled = keySignature ? keySignature.enharmonic(name) : name
+          let row = noteStaffOffset(spelled)
+          if (row < lowerRow - 10 || row > upperRow + 10) {
+            return null
+          }
+          let cy = (upperRow - row) * 0.5 * STAFF_UNIT
+          let acc = keySignature ? keySignature.accidentalsForNote(spelled) : null
+          let ledgers = []
+          if (row >= upperRow + 2) {
+            for (let r = upperRow + 2; r <= row; r += 2) {
+              let ly = (upperRow - r) * 0.5 * STAFF_UNIT
+              ledgers.push(<line key={`pu-${r}`} x1={cx - halfHead - 5} x2={cx + halfHead + 5} y1={ly} y2={ly} strokeWidth={2} />)
+            }
+          } else if (row <= lowerRow - 2) {
+            for (let r = lowerRow - 2; r >= row; r -= 2) {
+              let ly = (upperRow - r) * 0.5 * STAFF_UNIT
+              ledgers.push(<line key={`pl-${r}`} x1={cx - halfHead - 5} x2={cx + halfHead + 5} y1={ly} y2={ly} strokeWidth={2} />)
+            }
+          }
+
+          let accEl = null
+          if (acc === 1) {
+            accEl = (
+              <g transform={`translate(${cx - halfHead - 14} ${cy}) scale(${headH * 0.9})`}>
+                <rect x={-0.32} y={-1.15} width={0.14} height={2.35} />
+                <rect x={0.18} y={-1.25} width={0.14} height={2.35} />
+                <polygon points="-0.56,-0.25 0.56,-0.55 0.56,-0.22 -0.56,0.08" />
+                <polygon points="-0.56,0.45 0.56,0.15 0.56,0.48 -0.56,0.78" />
+              </g>
+            )
+          } else if (acc === -1) {
+            let h = headH * 1.9
+            let w = h * (39 / 120)
+            accEl = React.cloneElement(FLAT, { x: cx - halfHead - 14 - w / 2, y: cy - h * 0.72, width: w, height: h })
+          } else if (acc === 0) {
+            let h = headH * 2.1
+            let w = h * (33 / 127)
+            accEl = React.cloneElement(NATURAL, { x: cx - halfHead - 14 - w / 2, y: cy - h * 0.5, width: w, height: h })
+          }
+
+          return (
+            <g key={`pressed-${name}`} className={styles.notation_live_pressed}>
+              <g className={styles.notation_live_ghost}>
+                {ledgers}
+                {accEl}
+                {React.cloneElement(QUARTER_NOTE, {
+                  x: cx - halfHead,
+                  y: cy - headH / 2,
+                  width: headW,
+                  height: headH,
+                })}
+              </g>
+              <text className={styles.notation_live_label} x={cx} y={cy - headH * 0.8}>
+                {noteLabel(spelled)}
+              </text>
+            </g>
+          )
+        })}
+      </svg>
     )
   }
 }

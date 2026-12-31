@@ -59,6 +59,29 @@
         white-space: nowrap;
     }
 
+    .hold_tag {
+        font-size: 11px;
+        font-weight: bold;
+        font-variant-numeric: tabular-nums;
+        padding: 1px 7px;
+        border-radius: 999px;
+        background: #eef1f7;
+        color: #55607a;
+        border: 1px solid #d5dce9;
+        white-space: nowrap;
+    }
+
+    .duration_tag {
+        font-size: 11px;
+        font-weight: bold;
+        padding: 1px 7px;
+        border-radius: 999px;
+        background: #fff6ea;
+        color: #9e540d;
+        border: 1px solid #f0d0a5;
+        white-space: nowrap;
+    }
+
     .trend_tag {
         font-size: 11px;
         font-weight: bold;
@@ -187,6 +210,36 @@
         align-items: center;
         justify-content: space-between;
         gap: 6px;
+    }
+
+    .best_actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .best_reset_btn {
+        font-size: 12px;
+        line-height: 1;
+        padding: 2px 6px;
+        min-height: 0;
+        border-radius: 4px;
+        border: 1px solid color-mix(in oklab, var(--border-color), white 10%);
+        background: transparent;
+        color: #666;
+        cursor: pointer;
+
+        &:hover {
+            background: #f2f4f7;
+            color: #222;
+        }
+    }
+
+    .reset_confirm_btn {
+        background: #fde8e8 !important;
+        border-color: #d64545 !important;
+        color: #a61e1e !important;
+        font-weight: bold;
     }
 
     .new_record_tag {
@@ -318,6 +371,11 @@
     }
 
     .summary_stat_label {
+        font-size: 12px;
+        color: #666;
+    }
+
+    .summary_hint {
         font-size: 12px;
         color: #666;
     }

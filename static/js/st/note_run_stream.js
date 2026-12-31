@@ -2,6 +2,7 @@
 // controller for Note Run (/run).
 
 import {SongNoteList} from "st/song_note_list"
+import {MIDDLE_C_PITCH} from "st/music"
 import {SampleOutput} from "st/sample_output"
 import {
   COUNT_IN_GRACE_BEATS,
@@ -17,6 +18,7 @@ import {
   BEATS_PER_MEASURE,
   generateRunMeasure,
   getStageSpec,
+  getDurationRuleForStage,
 } from "st/note_run_levels"
 import {NoteRunEngine} from "st/note_run_engine"
 import {t} from "st/i18n"
@@ -30,6 +32,8 @@ export default class NoteRunStream {
     this.onBeat = callbacks.onBeat || (() => {})
     this.onStreamChange = callbacks.onStreamChange || (() => {})
     this.onLiveResults = callbacks.onLiveResults || (() => {})
+    this.onLiveRestResults = callbacks.onLiveRestResults || (() => {})
+    this.onExtraHits = callbacks.onExtraHits || (() => {})
     this.onEngineUpdate = callbacks.onEngineUpdate || (() => {})
     this.onCountIn = callbacks.onCountIn || (() => {})
     this.onGameOver = callbacks.onGameOver || (() => {})
@@ -52,10 +56,15 @@ export default class NoteRunStream {
     this.scheduledBpmByMeasure = new Map()
     this.measureMarkers = {}
     this.extraByMeasure = new Map()
+    this.extraHits = []
+    this.nextExtraHitId = 1
 
     this.song = new SongNoteList()
     this.rests = []
     this.liveNoteResults = {}
+    this.liveRestResults = {}
+    this.checkedRestKeys = new Set()
+    this.activeTrackedNotes = new Map()
     this.recorder = null
 
     this.metronomeEnabled = true
@@ -109,13 +118,19 @@ export default class NoteRunStream {
     this.scheduledBpmByMeasure = new Map()
     this.measureMarkers = {}
     this.extraByMeasure = new Map()
+    this.extraHits = []
     this.liveNoteResults = {}
+    this.liveRestResults = {}
+    this.checkedRestKeys = new Set()
+    this.activeTrackedNotes = new Map()
     this.recorder = null
 
     this.ensureLookahead(0)
     this.rebuildStreamSnapshot()
     this.onCountIn(null)
     this.onLiveResults({})
+    this.onLiveRestResults({})
+    this.onExtraHits([])
     this.emitEngineUpdate()
     this.onBeat(0, { countInTargetBeat: null })
   }
@@ -158,6 +173,7 @@ export default class NoteRunStream {
 
     this.engine.start()
     this.currentBpm = this.engine.bpm
+    this.stampMeasurePlayedBpm(0)
 
     let latencyMs = loadLatency(resolveLatencyChannel(this.midiOutput)) || 0
     this.recorder = new PlayAlongRecorder({
@@ -167,7 +183,11 @@ export default class NoteRunStream {
     })
 
     this.liveNoteResults = {}
+    this.liveRestResults = {}
+    this.checkedRestKeys = new Set()
+    this.activeTrackedNotes = new Map()
     this.extraByMeasure = new Map()
+    this.extraHits = []
     this.lastCountInNum = null
     this.lastMetronomeBeat = null
 
@@ -185,6 +205,8 @@ export default class NoteRunStream {
     this.running = true
     this.lastFrameTime = performance.now()
     this.onLiveResults({})
+    this.onLiveRestResults({})
+    this.onExtraHits([])
     this.emitEngineUpdate()
     this.onBeat(this.currentBeat, { countInTargetBeat: this.countInTargetBeat })
     this.scheduleNextFrame()
@@ -270,6 +292,7 @@ export default class NoteRunStream {
           this.setActiveBpm(nextBpm)
           bpmChangedAtBarline = true
         }
+        this.stampMeasurePlayedBpm(m)
       }
       this.currentMeasureIndex = newMeasureIndex
     }
@@ -323,6 +346,12 @@ export default class NoteRunStream {
     // Finalize completed measures once their late-hit window has passed
     let graceBeats = getMatchWindowBeats(this.currentBpm)
     let engineChanged = bpmChangedAtBarline
+
+    this.cleanupCompletedTrackedNotes()
+    if (this.checkRingingRests()) {
+      engineChanged = true
+    }
+
     for (let measure of this.measures) {
       if (measure.finalized) {
         continue
@@ -399,9 +428,18 @@ export default class NoteRunStream {
     }
   }
 
+  stampMeasurePlayedBpm(measureIndex) {
+    let measure = this.measures.find(m => m.measureIndex === measureIndex)
+    if (measure && measure.playedBpm == null) {
+      measure.playedBpm = this.currentBpm
+    }
+  }
+
   summarizeMeasure(measure) {
     let counts = {
       measureIndex: measure.measureIndex,
+      stage: measure.stage,
+      bpm: measure.playedBpm || this.currentBpm,
       totalNotes: measure.notes.length,
       right: 0,
       early: 0,
@@ -409,6 +447,9 @@ export default class NoteRunStream {
       wrong: 0,
       missed: 0,
       extra: this.extraByMeasure.get(measure.measureIndex) || 0,
+      short: 0,
+      shortRight: 0,
+      ringing: 0,
     }
 
     for (let note of measure.notes) {
@@ -416,6 +457,18 @@ export default class NoteRunStream {
       let res = entry ? entry.result : "missed"
       if (res in counts) {
         counts[res] += 1
+      }
+      if (entry && entry.isShort) {
+        counts.short += 1
+        if (res === "right") {
+          counts.shortRight += 1
+        }
+      }
+    }
+
+    for (let rest of measure.rests || []) {
+      if (rest.uid && this.liveRestResults[rest.uid]?.isRinging) {
+        counts.ringing += 1
       }
     }
 
@@ -513,6 +566,32 @@ export default class NoteRunStream {
       delete this.measureMarkers[old.measureIndex]
       for (let note of old.notes) {
         delete this.liveNoteResults[note.uid]
+        this.activeTrackedNotes.delete(note.uid)
+      }
+      let restPruned = false
+      for (let rest of old.rests || []) {
+        if (rest.uid) {
+          this.checkedRestKeys.delete(rest.uid)
+          if (rest.uid in this.liveRestResults) {
+            delete this.liveRestResults[rest.uid]
+            restPruned = true
+          }
+        }
+      }
+      if (restPruned) {
+        this.onLiveRestResults({ ...this.liveRestResults })
+      }
+      if (this.recorder && this.recorder.hits.length > 64) {
+        this.recorder.hits = this.recorder.hits.filter(
+          h => h.endBeat === Infinity || h.endBeat >= cutoffBeat
+        )
+      }
+      if (this.extraHits.length) {
+        let filtered = this.extraHits.filter(h => h.measureIndex > old.measureIndex)
+        if (filtered.length !== this.extraHits.length) {
+          this.extraHits = filtered
+          this.onExtraHits(this.extraHits)
+        }
       }
     }
 
@@ -563,6 +642,9 @@ export default class NoteRunStream {
       return { matchedNote: null }
     }
 
+    // In case the same pitch was re-pressed without an explicit release event
+    this.checkReleasedNoteDurations()
+
     let liveMatch = evaluateLiveHit(this.song, this.liveNoteResults, hit, this.currentBpm)
     let matchedNote = null
     let outcome
@@ -579,10 +661,28 @@ export default class NoteRunStream {
       outcome = this.engine.recordNoteOutcome(liveMatch.entry.result, { nowMs, measureIndex: mIdx })
       if (liveMatch.entry.result !== "wrong") {
         matchedNote = liveMatch.note
+        let measure = this.measures.find(m => m.measureIndex === mIdx)
+        let rule = getDurationRuleForStage(measure ? measure.stage : this.engine.stage)
+        if (rule.enabled && liveMatch.note.duration >= rule.minHeldBeats) {
+          this.activeTrackedNotes.set(liveMatch.note.uid, {
+            note: liveMatch.note,
+            hit,
+            measureIndex: mIdx,
+            rule,
+            originalResult: liveMatch.entry.result,
+          })
+        }
       }
     } else {
       let mIdx = Math.max(0, Math.floor(Math.max(0, hit.startBeat) / BEATS_PER_MEASURE))
       this.extraByMeasure.set(mIdx, (this.extraByMeasure.get(mIdx) || 0) + 1)
+      this.extraHits = this.extraHits.concat({
+        id: this.nextExtraHitId++,
+        beat: Math.max(0, hit.startBeat),
+        note: hit.note,
+        measureIndex: mIdx,
+      })
+      this.onExtraHits(this.extraHits)
       outcome = this.engine.recordNoteOutcome("extra", { nowMs, measureIndex: mIdx })
     }
 
@@ -600,9 +700,133 @@ export default class NoteRunStream {
   }
 
   releaseNote(note) {
-    if (this.running && this.recorder) {
-      this.recorder.release(note, this.currentBeat)
+    if (!this.running || !this.recorder) {
+      return
     }
+    this.recorder.release(note, this.currentBeat)
+    if (this.checkReleasedNoteDurations()) {
+      this.emitEngineUpdate()
+    }
+  }
+
+  checkReleasedNoteDurations() {
+    if (!this.activeTrackedNotes.size) {
+      return false
+    }
+    let changed = false
+    let nextLive = null
+
+    for (let [uid, tracked] of this.activeTrackedNotes.entries()) {
+      if (tracked.hit.endBeat === Infinity) {
+        continue
+      }
+      this.activeTrackedNotes.delete(uid)
+
+      let requiredStop =
+        Math.min(tracked.note.getStop(), tracked.hit.startBeat + tracked.note.duration) -
+        tracked.rule.releaseMarginBeats
+
+      if (tracked.hit.endBeat < requiredStop - 1e-6) {
+        let existing = this.liveNoteResults[uid]
+        if (existing && !existing.isShort) {
+          if (!nextLive) {
+            nextLive = { ...this.liveNoteResults }
+          }
+          nextLive[uid] = {
+            ...existing,
+            isShort: true,
+            shortPenalized: true,
+          }
+          this.engine.recordDurationIssue("short", {
+            originalResult: tracked.originalResult,
+          })
+          changed = true
+        }
+      }
+    }
+
+    if (nextLive) {
+      this.liveNoteResults = nextLive
+      this.onLiveResults(nextLive)
+    }
+    return changed
+  }
+
+  cleanupCompletedTrackedNotes() {
+    if (!this.activeTrackedNotes.size) {
+      return
+    }
+    for (let [uid, tracked] of this.activeTrackedNotes.entries()) {
+      if (tracked.hit.endBeat === Infinity && this.currentBeat >= tracked.note.getStop()) {
+        this.activeTrackedNotes.delete(uid)
+      }
+    }
+  }
+
+  checkRingingRests() {
+    if (!this.recorder || !this.recorder.hits.length) {
+      return false
+    }
+    let changed = false
+    let nextRestResults = null
+    let isBoth = this.engine.track === "both"
+
+    for (let measure of this.measures) {
+      if (measure.finalized || !measure.rests || !measure.rests.length) {
+        continue
+      }
+      let rule = getDurationRuleForStage(measure.stage)
+      if (!rule.checkRests) {
+        continue
+      }
+
+      for (let rest of measure.rests) {
+        if (!rest.uid || rest.duration < rule.minRestBeats) {
+          continue
+        }
+        if (this.checkedRestKeys.has(rest.uid)) {
+          continue
+        }
+        let checkBeat = rest.start + rule.maxRingingBeats
+        if (this.currentBeat < checkBeat) {
+          continue
+        }
+
+        this.checkedRestKeys.add(rest.uid)
+        let isRinging = this.recorder.hits.some(hit => {
+          if (hit.startBeat >= rest.start - 0.05) {
+            return false
+          }
+          if (hit.endBeat <= checkBeat) {
+            return false
+          }
+          if (isBoth) {
+            if (rest.staff === "treble" && hit.pitch < MIDDLE_C_PITCH) {
+              return false
+            }
+            if (rest.staff === "bass" && hit.pitch >= MIDDLE_C_PITCH) {
+              return false
+            }
+          }
+          return true
+        })
+
+        if (isRinging) {
+          if (!nextRestResults) {
+            nextRestResults = { ...this.liveRestResults }
+          }
+          nextRestResults[rest.uid] = { isRinging: true }
+          this.engine.recordDurationIssue("ringing")
+          changed = true
+        }
+      }
+    }
+
+    if (nextRestResults) {
+      this.liveRestResults = nextRestResults
+      this.onLiveRestResults(nextRestResults)
+    }
+    return changed
   }
 
   handleGameOver() {

@@ -1,7 +1,7 @@
 // Adaptive difficulty, lives/sudden-death state machine, and combo scoring
 // for Note Run (/run). Pure, deterministic, and UI-independent.
 
-import {getStageSpec, MAX_OVERDRIVE_BPM} from "st/note_run_levels"
+import {getStageSpec, getDurationRuleForStage, MAX_OVERDRIVE_BPM} from "st/note_run_levels"
 import {FAILURE_MODES, emptyRecord} from "st/note_run_storage"
 
 export {FAILURE_MODES}
@@ -15,6 +15,9 @@ export const MEASURES_PER_STEP_UP = 2
 export const UP_ACCURACY_THRESHOLD = 0.85
 export const DOWN_ACCURACY_THRESHOLD = 0.65
 export const EMERGENCY_ERROR_BURST = 3
+export const PEAK_STAGE_HOLD_MEASURES = 4
+export const PEAK_STAGE_HOLD_ACCURACY = 0.75
+export const PEAK_STAGE_HOLD_MAX_EXTRA = 2
 
 export function comboMultiplierForStreak(streak) {
   if (streak >= 24) return 4
@@ -51,8 +54,8 @@ export class NoteRunEngine {
     let spec = getStageSpec(this.startStage)
     this.stage = spec.stage
     this.bpm = spec.baseBpm
-    this.peakStage = this.stage
-    this.peakBpm = this.bpm
+    this.peakStage = 0
+    this.peakBpm = 0
 
     this.status = "idle"
     this.maxLives = this.mode === "lives" ? DEFAULT_ARCADE_LIVES : this.mode === "sudden_death" ? 1 : null
@@ -69,6 +72,9 @@ export class NoteRunEngine {
       wrong: 0,
       missed: 0,
       extra: 0,
+      short: 0,
+      shortRight: 0,
+      ringing: 0,
     }
 
     this.measuresCompleted = 0
@@ -78,6 +84,7 @@ export class NoteRunEngine {
     this.consecutiveErrors = 0
     this.stageCooldown = 0
     this.recentMeasures = []
+    this.holdWindow = []
 
     this.trend = null
     this.lastAdaptation = null
@@ -115,7 +122,14 @@ export class NoteRunEngine {
     if (total <= 0) {
       return null
     }
-    return Math.round(((this.counts.right + 0.5 * (this.counts.early + this.counts.late)) / total) * 100)
+    let effective = Math.max(
+      0,
+      this.counts.right -
+        0.5 * this.counts.shortRight +
+        0.5 * (this.counts.early + this.counts.late) -
+        0.5 * this.counts.ringing
+    )
+    return Math.round((effective / total) * 100)
   }
 
   getComboMultiplier() {
@@ -126,14 +140,19 @@ export class NoteRunEngine {
     return stageMultiplierForStage(this.stage)
   }
 
+  setInitialRecord(record) {
+    this.initialRecord = record ? { ...emptyRecord(), ...record } : emptyRecord()
+    this.newBestStage = false
+    this.newBestScore = false
+    this.refreshRecordFlags()
+    return this.getSnapshot()
+  }
+
   refreshRecordFlags() {
-    if (this.hitsCount <= 0) {
-      return
-    }
     if (this.peakStage > this.initialRecord.bestStage) {
       this.newBestStage = true
     }
-    if (this.score > this.initialRecord.bestScore && this.score > 0) {
+    if (this.hitsCount > 0 && this.score > this.initialRecord.bestScore && this.score > 0) {
       this.newBestScore = true
     }
   }
@@ -188,6 +207,7 @@ export class NoteRunEngine {
         // Emergency tempo brake mid-measure on repeated errors
         this.consecutiveErrors = 0
         this.cleanSteps = 0
+        this.holdWindow = []
         let spec = getStageSpec(this.stage)
         let floorBpm = Math.max(MIN_ADAPTIVE_BPM, spec.baseBpm - 8)
         if (this.bpm > floorBpm) {
@@ -214,7 +234,28 @@ export class NoteRunEngine {
     }
   }
 
-  // Evaluate a completed measure to update clean-measure bonus, tempo, and stage.
+  // Record a duration/articulation issue ("short" released long note or "ringing" into a rest).
+  // Treated like slightly off timing (early/late): resets streak and trims measure accuracy,
+  // but never costs a life in 3-Lives or Sudden-Death mode.
+  recordDurationIssue(kind, { originalResult = null } = {}) {
+    if (this.status !== "running") {
+      return
+    }
+    if (kind === "short") {
+      this.counts.short += 1
+      this.streak = 0
+      if (originalResult === "right") {
+        this.counts.shortRight += 1
+        this.score = Math.max(0, this.score - Math.round(5 * this.getStageMultiplier()))
+      }
+    } else if (kind === "ringing") {
+      this.counts.ringing += 1
+      this.streak = 0
+    }
+    this.refreshRecordFlags()
+  }
+
+  // Evaluate a completed measure to update clean-measure bonus, sustained peak, tempo, and stage.
   completeMeasure({
     measureIndex = this.measuresCompleted,
     totalNotes = 0,
@@ -224,26 +265,67 @@ export class NoteRunEngine {
     wrong = 0,
     missed = 0,
     extra = 0,
+    short = 0,
+    shortRight = 0,
+    ringing = 0,
+    stage = this.stage,
+    bpm = this.bpm,
   } = {}) {
     if (this.status !== "running") {
       return { cleanBonus: 0, adaptation: null, snapshot: this.getSnapshot() }
     }
 
+    let measureStage = Math.max(1, Math.floor(Number(stage) || this.stage))
+    let measureBpm = Math.max(1, Math.round(Number(bpm) || this.bpm))
+
+    let effectiveHits = Math.max(
+      0,
+      right - 0.5 * shortRight + 0.5 * (early + late) - 0.5 * ringing
+    )
     let accuracy = totalNotes > 0
-      ? (right + 0.5 * (early + late)) / totalNotes
-      : (extra === 0 ? 1 : 0)
-    let isClean = totalNotes > 0 && right === totalNotes && extra === 0
+      ? effectiveHits / totalNotes
+      : (extra === 0 && ringing === 0 ? 1 : 0)
+    let isClean =
+      totalNotes > 0 &&
+      right === totalNotes &&
+      extra === 0 &&
+      short === 0 &&
+      ringing === 0
 
     let cleanBonus = 0
     if (isClean) {
       this.cleanMeasures += 1
-      cleanBonus = Math.round(25 * this.stage)
+      cleanBonus = Math.round(25 * measureStage)
       this.score += cleanBonus
+    }
+
+    // A stage (and tempo) only counts toward peakStage/peakBpm after being
+    // solidly held for PEAK_STAGE_HOLD_MEASURES consecutive measures.
+    let heldMeasure =
+      totalNotes > 0 &&
+      accuracy >= PEAK_STAGE_HOLD_ACCURACY &&
+      extra <= PEAK_STAGE_HOLD_MAX_EXTRA
+
+    if (heldMeasure) {
+      this.holdWindow.push({ stage: measureStage, bpm: measureBpm })
+      if (this.holdWindow.length > PEAK_STAGE_HOLD_MEASURES) {
+        this.holdWindow.shift()
+      }
+      if (this.holdWindow.length >= PEAK_STAGE_HOLD_MEASURES) {
+        let sustainedStage = Math.min(...this.holdWindow.map(m => m.stage))
+        let sustainedBpm = Math.min(...this.holdWindow.map(m => m.bpm))
+        this.peakStage = Math.max(this.peakStage, sustainedStage)
+        this.peakBpm = Math.max(this.peakBpm, sustainedBpm)
+      }
+    } else {
+      this.holdWindow = []
     }
 
     this.measuresCompleted += 1
     this.recentMeasures.push({
       measureIndex,
+      stage: measureStage,
+      bpm: measureBpm,
       totalNotes,
       right,
       early,
@@ -267,51 +349,51 @@ export class NoteRunEngine {
 
     if (accuracy >= UP_ACCURACY_THRESHOLD && extra <= 1) {
       this.struggleStreak = 0
-      this.cleanSteps += 1
+      // Only credit progression once measures from the current stage actually arrive
+      if (measureStage >= this.stage) {
+        this.cleanSteps += 1
 
-      if (this.cleanSteps >= MEASURES_PER_STEP_UP) {
-        this.cleanSteps = 0
+        if (this.cleanSteps >= MEASURES_PER_STEP_UP) {
+          this.cleanSteps = 0
 
-        if (this.bpm < spec.maxBpm) {
-          this.bpm = Math.min(spec.maxBpm, this.bpm + spec.bpmStep)
-          this.peakBpm = Math.max(this.peakBpm, this.bpm)
-          this.trend = "speed_up"
-          adaptation = {
-            type: "speed_up",
-            stage: this.stage,
-            bpm: this.bpm,
-            measureIndex,
-          }
-        } else if (this.stageCooldown === 0) {
-          this.stage += 1
-          let nextSpec = getStageSpec(this.stage)
-          this.bpm = nextSpec.baseBpm
-          this.peakStage = Math.max(this.peakStage, this.stage)
-          this.peakBpm = Math.max(this.peakBpm, this.bpm)
-          this.stageCooldown = STAGE_CHANGE_COOLDOWN_MEASURES
-          this.trend = "stage_up"
-          adaptation = {
-            type: "stage_up",
-            stage: this.stage,
-            bpm: this.bpm,
-            measureIndex,
-          }
-        } else if (this.bpm < MAX_OVERDRIVE_BPM) {
-          this.bpm = Math.min(MAX_OVERDRIVE_BPM, this.bpm + 2)
-          this.peakBpm = Math.max(this.peakBpm, this.bpm)
-          this.trend = "speed_up"
-          adaptation = {
-            type: "speed_up",
-            stage: this.stage,
-            bpm: this.bpm,
-            measureIndex,
+          if (this.bpm < spec.maxBpm) {
+            this.bpm = Math.min(spec.maxBpm, this.bpm + spec.bpmStep)
+            this.trend = "speed_up"
+            adaptation = {
+              type: "speed_up",
+              stage: this.stage,
+              bpm: this.bpm,
+              measureIndex,
+            }
+          } else if (this.stageCooldown === 0) {
+            this.stage += 1
+            let nextSpec = getStageSpec(this.stage)
+            this.bpm = nextSpec.baseBpm
+            this.stageCooldown = STAGE_CHANGE_COOLDOWN_MEASURES
+            this.trend = "stage_up"
+            adaptation = {
+              type: "stage_up",
+              stage: this.stage,
+              bpm: this.bpm,
+              measureIndex,
+            }
+          } else if (this.bpm < MAX_OVERDRIVE_BPM) {
+            this.bpm = Math.min(MAX_OVERDRIVE_BPM, this.bpm + 2)
+            this.trend = "speed_up"
+            adaptation = {
+              type: "speed_up",
+              stage: this.stage,
+              bpm: this.bpm,
+              measureIndex,
+            }
           }
         }
       }
     } else if (accuracy < DOWN_ACCURACY_THRESHOLD) {
       this.cleanSteps = 0
 
-      if (this.mode === "adaptive") {
+      // Do not penalize the newly lowered stage for trailing lookahead measures from a harder stage
+      if (this.mode === "adaptive" && measureStage <= this.stage) {
         this.struggleStreak += 1
         let floorBpm = Math.max(MIN_ADAPTIVE_BPM, spec.baseBpm - 8)
         let shouldDropStage =
@@ -361,6 +443,18 @@ export class NoteRunEngine {
     }
   }
 
+  getCurrentStageHoldCount() {
+    let count = 0
+    for (let i = this.holdWindow.length - 1; i >= 0; i--) {
+      if (this.holdWindow[i].stage >= this.stage) {
+        count += 1
+      } else {
+        break
+      }
+    }
+    return Math.min(PEAK_STAGE_HOLD_MEASURES, count)
+  }
+
   getStageProgress() {
     let spec = getStageSpec(this.stage)
     let span = Math.max(1, spec.maxBpm - spec.baseBpm)
@@ -379,9 +473,13 @@ export class NoteRunEngine {
       status: this.status,
       stage: this.stage,
       stageId: spec.id,
+      durationRule: getDurationRuleForStage(this.stage),
       bpm: this.bpm,
       peakStage: this.peakStage,
       peakBpm: this.peakBpm,
+      stageHoldCount: this.getCurrentStageHoldCount(),
+      stageHoldTarget: PEAK_STAGE_HOLD_MEASURES,
+      stageConfirmed: this.peakStage >= this.stage,
       lives: this.lives,
       maxLives: this.maxLives,
       score: this.score,

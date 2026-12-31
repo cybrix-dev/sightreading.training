@@ -35,9 +35,11 @@ import {
   loadNoteRunSettings,
   saveNoteRunSettings,
   loadNoteRunRecord,
+  hasAnyNoteRunRecords,
   updateNoteRunRecord,
   resetNoteRunRecords,
 } from "st/note_run_storage"
+import {PEAK_STAGE_HOLD_MEASURES} from "st/note_run_engine"
 import NoteRunStream from "st/note_run_stream"
 
 import layoutStyles from "st/components/exercise_layout.module.css"
@@ -48,6 +50,16 @@ import styles from "./note_run_page.module.css"
 const TIME_BAR = <div className={staffStyles.time_bar}></div>
 const C_MAJOR = KeySignature.forCount(0)
 const STREAM_METADATA = { beatsPerMeasure: BEATS_PER_MEASURE, keySignature: 0 }
+
+function formatBestRecord(stage, score) {
+  if (stage > 0) {
+    return t("note_run.best_summary", { stage, score })
+  }
+  if (score > 0) {
+    return t("note_run.best_score_only", { score })
+  }
+  return t("note_run.best_empty")
+}
 
 class NoteRunSettingsPanel extends React.PureComponent {
   static propTypes = {
@@ -70,7 +82,10 @@ class NoteRunSettingsPanel extends React.PureComponent {
     setCountInEnabled: types.func.isRequired,
     latency: types.number,
     record: types.object.isRequired,
-    resetRecord: types.func.isRequired,
+    hasAnyRecords: types.bool.isRequired,
+    confirmReset: types.oneOf(["current", "all"]),
+    onRequestResetCurrent: types.func.isRequired,
+    onRequestResetAll: types.func.isRequired,
     showComputerKeys: types.bool.isRequired,
     setShowComputerKeys: types.func.isRequired,
   }
@@ -96,7 +111,10 @@ class NoteRunSettingsPanel extends React.PureComponent {
       setCountInEnabled,
       latency,
       record,
-      resetRecord,
+      hasAnyRecords,
+      confirmReset,
+      onRequestResetCurrent,
+      onRequestResetAll,
       showComputerKeys,
       setShowComputerKeys,
     } = this.props
@@ -246,13 +264,32 @@ class NoteRunSettingsPanel extends React.PureComponent {
           <h4>{t("note_run.records_section")}</h4>
           <div className={styles.settings_record_box}>
             <div>
-              {record.bestStage > 0
-                ? t("note_run.best_summary", { stage: record.bestStage, score: record.bestScore })
-                : t("note_run.best_empty")}
+              {formatBestRecord(record.bestStage, record.bestScore)}
             </div>
-            {record.bestStage > 0 && (
-              <button type="button" className="outline" onClick={resetRecord}>
-                {t("note_run.reset_records")}
+            {(record.bestStage > 0 || record.bestScore > 0) && (
+              <button
+                type="button"
+                className={classNames("outline", {
+                  [styles.reset_confirm_btn]: confirmReset === "current",
+                })}
+                onClick={onRequestResetCurrent}
+              >
+                {confirmReset === "current"
+                  ? t("note_run.reset_records_confirm")
+                  : t("note_run.reset_records")}
+              </button>
+            )}
+            {hasAnyRecords && (
+              <button
+                type="button"
+                className={classNames("outline", {
+                  [styles.reset_confirm_btn]: confirmReset === "all",
+                })}
+                onClick={onRequestResetAll}
+              >
+                {confirmReset === "all"
+                  ? t("note_run.reset_records_confirm")
+                  : t("note_run.reset_all_records")}
               </button>
             )}
           </div>
@@ -288,6 +325,12 @@ export default class NoteRunPage extends React.Component {
       onLiveResults: liveNoteResults => {
         this.setState({ liveNoteResults })
       },
+      onLiveRestResults: liveRestResults => {
+        this.setState({ liveRestResults })
+      },
+      onExtraHits: extraHits => {
+        this.setState({ extraHits })
+      },
       onEngineUpdate: engine => {
         this.setState({ engine })
       },
@@ -319,11 +362,15 @@ export default class NoteRunPage extends React.Component {
     this.state = {
       ...saved,
       record,
+      hasAnyRecords: hasAnyNoteRunRecords(),
+      confirmReset: null,
       recordUpdate: null,
       song: this.stream.song,
       rests: this.stream.rests,
       measureMarkers: {},
       liveNoteResults: {},
+      liveRestResults: {},
+      extraHits: [],
       engine: {
         ...this.stream.engine.getSnapshot(),
         liveBpm: this.stream.currentBpm,
@@ -349,7 +396,9 @@ export default class NoteRunPage extends React.Component {
     this.setMetronomeVolume = this.setMetronomeVolume.bind(this)
     this.setCountInEnabled = this.setCountInEnabled.bind(this)
     this.setShowComputerKeys = this.setShowComputerKeys.bind(this)
-    this.resetRecord = this.resetRecord.bind(this)
+    this.requestResetCurrent = this.requestResetCurrent.bind(this)
+    this.requestResetAll = this.requestResetAll.bind(this)
+    this.confirmResetTimer = null
 
     this.keyMap = {
       " ": event => {
@@ -359,6 +408,8 @@ export default class NoteRunPage extends React.Component {
       "esc": () => {
         if (this.stream.running) {
           this.stopRun()
+        } else if (this.state.confirmReset) {
+          this.clearConfirmReset()
         }
       },
     }
@@ -405,6 +456,10 @@ export default class NoteRunPage extends React.Component {
 
   componentWillUnmount() {
     document.removeEventListener("click", this.releaseFocus)
+    if (this.confirmResetTimer) {
+      window.clearTimeout(this.confirmResetTimer)
+      this.confirmResetTimer = null
+    }
     if (this.stream.running) {
       let snapshot = this.stream.engine.getSnapshot()
       if (snapshot.hitsCount > 0) {
@@ -438,12 +493,14 @@ export default class NoteRunPage extends React.Component {
     let update = updateNoteRunRecord(this.state.track, this.state.mode, snapshot)
     this.setState({
       record: update.record,
+      hasAnyRecords: hasAnyNoteRunRecords(),
       recordUpdate: update,
       heldSongNotes: {},
     })
   }
 
   startRun() {
+    this.clearConfirmReset()
     let { track, mode, startStage, record } = this.state
     let reusePreview = this.state.engine.status === "idle"
     this.setState({
@@ -476,6 +533,7 @@ export default class NoteRunPage extends React.Component {
   }
 
   switchSetup(nextTrack, nextMode, nextStartStage) {
+    this.clearConfirmReset()
     if (this.stream.running) {
       let snapshot = this.stream.stop()
       if (snapshot.hitsCount > 0) {
@@ -490,6 +548,7 @@ export default class NoteRunPage extends React.Component {
         mode: nextMode,
         startStage: nextStartStage,
         record: nextRecord,
+        hasAnyRecords: hasAnyNoteRunRecords(),
         recordUpdate: null,
         heldSongNotes: {},
       },
@@ -539,13 +598,72 @@ export default class NoteRunPage extends React.Component {
     this.setState({ showComputerKeys })
   }
 
-  resetRecord() {
-    let empty = resetNoteRunRecords(this.state.track, this.state.mode)
-    this.setState({ record: empty, recordUpdate: null }, () => {
-      if (!this.stream.running) {
+  clearConfirmReset() {
+    if (this.confirmResetTimer) {
+      window.clearTimeout(this.confirmResetTimer)
+      this.confirmResetTimer = null
+    }
+    if (this.state.confirmReset != null) {
+      this.setState({ confirmReset: null })
+    }
+  }
+
+  armConfirmReset(scope) {
+    if (this.confirmResetTimer) {
+      window.clearTimeout(this.confirmResetTimer)
+    }
+    this.setState({ confirmReset: scope })
+    this.confirmResetTimer = window.setTimeout(() => {
+      this.confirmResetTimer = null
+      this.setState({ confirmReset: null })
+    }, 8000)
+  }
+
+  applyRecordReset(empty) {
+    this.clearConfirmReset()
+    let hasAnyRecords = hasAnyNoteRunRecords()
+    if (this.stream.running) {
+      let snapshot = this.stream.engine.setInitialRecord(empty)
+      this.setState({
+        record: empty,
+        hasAnyRecords,
+        recordUpdate: null,
+        engine: {
+          ...snapshot,
+          liveBpm: this.stream.currentBpm,
+        },
+      })
+      return
+    }
+
+    this.setState(
+      {
+        record: empty,
+        hasAnyRecords,
+        recordUpdate: null,
+      },
+      () => {
         this.preparePreview(this.state.track, this.state.mode, this.state.startStage, empty)
       }
-    })
+    )
+  }
+
+  requestResetCurrent() {
+    if (this.state.confirmReset !== "current") {
+      this.armConfirmReset("current")
+      return
+    }
+    let empty = resetNoteRunRecords(this.state.track, this.state.mode)
+    this.applyRecordReset(empty)
+  }
+
+  requestResetAll() {
+    if (this.state.confirmReset !== "all") {
+      this.armConfirmReset("all")
+      return
+    }
+    let empty = resetNoteRunRecords()
+    this.applyRecordReset(empty)
   }
 
   pressNote(note) {
@@ -651,15 +769,19 @@ export default class NoteRunPage extends React.Component {
   }
 
   renderHud() {
-    let { engine, record } = this.state
+    let { engine, record, confirmReset } = this.state
     let liveBpm = engine.liveBpm || engine.bpm
     let trend = engine.status === "running" ? engine.trend : null
     let isUpTrend = trend === "speed_up" || trend === "stage_up"
     let isDownTrend = trend === "slow_down" || trend === "stage_down"
 
-    let displayedBestStage = Math.max(record.bestStage, engine.hitsCount > 0 ? engine.peakStage : 0)
+    let displayedBestStage = Math.max(record.bestStage, engine.peakStage || 0)
     let displayedBestScore = Math.max(record.bestScore, engine.hitsCount > 0 ? engine.score : 0)
+    let hasSavedRecord = record.bestStage > 0 || record.bestScore > 0
     let beatingRecord = Boolean(engine.newBestStage || engine.newBestScore)
+    let showHoldTag = engine.status === "running" && !engine.stageConfirmed
+    let holdTarget = engine.stageHoldTarget || PEAK_STAGE_HOLD_MEASURES
+    let durationMode = engine.durationRule?.mode || "off"
 
     return (
       <div className={styles.hud}>
@@ -669,6 +791,22 @@ export default class NoteRunPage extends React.Component {
               {t("note_run.stage_badge", { stage: engine.stage })}
             </span>
             <span className={styles.stage_name}>{stageLabel(engine.stage)}</span>
+            {durationMode !== "off" ? (
+              <span
+                className={styles.duration_tag}
+                title={t(`note_run.duration_tooltip.${durationMode}`)}
+              >
+                {t(`note_run.duration_badge.${durationMode}`)}
+              </span>
+            ) : null}
+            {showHoldTag ? (
+              <span className={styles.hold_tag}>
+                {t("note_run.stage_hold_progress", {
+                  done: engine.stageHoldCount || 0,
+                  total: holdTarget,
+                })}
+              </span>
+            ) : null}
             {trend ? (
               <span
                 className={classNames(styles.trend_tag, {
@@ -712,17 +850,31 @@ export default class NoteRunPage extends React.Component {
         >
           <div className={styles.best_top}>
             <span className={styles.hud_label}>{t("note_run.best_label")}</span>
-            {beatingRecord ? (
-              <span className={styles.new_record_tag}>{t("note_run.new_record")}</span>
-            ) : null}
+            <div className={styles.best_actions}>
+              {beatingRecord ? (
+                <span className={styles.new_record_tag}>{t("note_run.new_record")}</span>
+              ) : null}
+              {hasSavedRecord ? (
+                <button
+                  type="button"
+                  className={classNames(styles.best_reset_btn, {
+                    [styles.reset_confirm_btn]: confirmReset === "current",
+                  })}
+                  onClick={this.requestResetCurrent}
+                  title={t("note_run.reset_records")}
+                  aria-label={
+                    confirmReset === "current"
+                      ? t("note_run.reset_records_confirm")
+                      : t("note_run.reset_records")
+                  }
+                >
+                  {confirmReset === "current" ? t("note_run.reset_records_confirm") : "↺"}
+                </button>
+              ) : null}
+            </div>
           </div>
           <div className={styles.best_value}>
-            {displayedBestStage > 0
-              ? t("note_run.best_summary", {
-                  stage: displayedBestStage,
-                  score: displayedBestScore,
-                })
-              : t("note_run.best_empty")}
+            {formatBestRecord(displayedBestStage, displayedBestScore)}
           </div>
         </div>
       </div>
@@ -735,19 +887,29 @@ export default class NoteRunPage extends React.Component {
       song,
       rests,
       measureMarkers,
+      heldNotes,
       heldSongNotes,
       liveNoteResults,
+      liveRestResults,
+      extraHits,
+      engine,
+      countIn,
       pixelsPerBeat,
       notationMode,
     } = this.state
+
+    let showPressedOverlay = engine.status !== "running" || countIn != null
 
     let staffProps = {
       ref: this.staffRef,
       notes: song,
       rests,
+      extraHits,
+      pressedNotes: showPressedOverlay ? heldNotes : null,
       measureMarkers,
       heldNotes: heldSongNotes,
       noteResults: liveNoteResults,
+      restResults: liveRestResults,
       keySignature: C_MAJOR,
       metadata: STREAM_METADATA,
       pixelsPerBeat,
@@ -808,12 +970,16 @@ export default class NoteRunPage extends React.Component {
         <div className={styles.summary_grid}>
           <div className={styles.summary_stat}>
             <span className={styles.summary_stat_value}>
-              {t("note_run.stage_badge", { stage: engine.peakStage })}
+              {engine.peakStage > 0
+                ? t("note_run.stage_badge", { stage: engine.peakStage })
+                : "—"}
             </span>
             <span className={styles.summary_stat_label}>{t("note_run.summary.peak_stage")}</span>
           </div>
           <div className={styles.summary_stat}>
-            <span className={styles.summary_stat_value}>{engine.peakBpm} BPM</span>
+            <span className={styles.summary_stat_value}>
+              {engine.peakBpm > 0 ? `${engine.peakBpm} BPM` : "—"}
+            </span>
             <span className={styles.summary_stat_label}>{t("note_run.summary.peak_bpm")}</span>
           </div>
           <div className={styles.summary_stat}>
@@ -835,6 +1001,21 @@ export default class NoteRunPage extends React.Component {
             <span className={styles.summary_stat_label}>{t("note_run.summary.clean_measures")}</span>
           </div>
         </div>
+        {engine.counts && (engine.counts.short > 0 || engine.counts.ringing > 0) ? (
+          <div className={styles.summary_hint}>
+            {t("note_run.summary.duration_hint", {
+              short: engine.counts.short || 0,
+              ringing: engine.counts.ringing || 0,
+            })}
+          </div>
+        ) : null}
+        {engine.peakStage <= 0 ? (
+          <div className={styles.summary_hint}>
+            {t("note_run.summary.unconfirmed_hint", {
+              measures: engine.stageHoldTarget || PEAK_STAGE_HOLD_MEASURES,
+            })}
+          </div>
+        ) : null}
       </div>
     )
   }
@@ -921,7 +1102,10 @@ export default class NoteRunPage extends React.Component {
         setCountInEnabled={this.setCountInEnabled}
         latency={this.state.latency}
         record={this.state.record}
-        resetRecord={this.resetRecord}
+        hasAnyRecords={this.state.hasAnyRecords}
+        confirmReset={this.state.confirmReset}
+        onRequestResetCurrent={this.requestResetCurrent}
+        onRequestResetAll={this.requestResetAll}
         showComputerKeys={this.state.showComputerKeys}
         setShowComputerKeys={this.setShowComputerKeys}
       />
