@@ -154,6 +154,34 @@
                     color: #888;
                 }
             }
+
+            .measure_marker {
+                position: absolute;
+                bottom: calc(100% + 22px);
+                left: 0;
+                white-space: nowrap;
+                font-size: 11px;
+                font-weight: bold;
+                line-height: 1.2;
+                padding: 2px 7px;
+                border-radius: 999px;
+                background: #eef2f7;
+                color: #36495e;
+                border: 1px solid #c9d5e3;
+                pointer-events: none;
+
+                &.marker_up {
+                    background: #e6f4ea;
+                    color: #1f6e33;
+                    border-color: #a9dbb6;
+                }
+
+                &.marker_down {
+                    background: #fef3e6;
+                    color: #9e540d;
+                    border-color: #f0c999;
+                }
+            }
         }
 
         .note_bar {
@@ -312,6 +340,15 @@
 
             &.notation_outside_loop {
                 fill: #b5b5b5;
+            }
+        }
+
+        .notation_rest {
+            color: #3b3b3b;
+            fill: currentColor;
+
+            path {
+                fill: currentColor;
             }
         }
     }
