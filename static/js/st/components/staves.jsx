@@ -11,7 +11,7 @@ import {parseNote, noteStaffOffset, MIDDLE_C_PITCH} from "st/music"
 import {chordLabel} from "st/note_labels"
 import {columnFingering, fingerPlace} from "st/fingering"
 
-import StaffNotes from "st/components/staff_notes"
+import StaffNotes, {staffSpread} from "st/components/staff_notes"
 import StaffSongNotes from "st/components/staff_song_notes"
 import styles from "st/components/staff.module.css"
 
@@ -198,6 +198,7 @@ export class Staff extends React.PureComponent {
         height: `${height}px`,
         marginTop: marginTop ? `${marginTop}px` : null,
         marginBottom: marginBottom ? `${marginBottom}px` : null,
+        "--spread": staffSpread(this.props.scale),
       }}
       className={classNames(styles.staff, this.props.staffClass)}
     >
@@ -244,7 +245,7 @@ export class Staff extends React.PureComponent {
         let fromTop = topOffset - noteStaffOffset(n);
         let style = {
           top: `${Math.floor(fromTop * 25/2)}%`,
-          left: `${i * 20}px`
+          left: `${i * 20 * staffSpread(this.props.scale)}px`
         }
 
         return <img

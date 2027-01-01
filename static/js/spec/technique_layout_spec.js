@@ -51,8 +51,8 @@ describe("technique layout", function() {
 
   it("fits every exercise cleanly into desktop and mobile widths", function() {
     for (let ex of TECHNIQUE_EXERCISES) {
-      for (let width of [1100, WIDTH, 460, 360]) {
-        let layout = layoutTechniqueLine(ex, width)
+      for (let [width, zoom] of [[2200, 1.25], [1400, 1.2], [1100], [WIDTH], [460], [360]]) {
+        let layout = layoutTechniqueLine(ex, width, zoom)
         let context = `${ex.id} ${width}px`
         let xs = [...layout.symbols, ...layout.barlines].map(item => item.x)
 
@@ -71,6 +71,17 @@ describe("technique layout", function() {
           }
         }
       }
+    }
+  })
+
+  it("only has larger notes in wide layouts, and everything on one row", function() {
+    for (let ex of TECHNIQUE_EXERCISES) {
+      let normal = layoutTechniqueLine(ex, 2200)
+      let larger = layoutTechniqueLine(ex, 2200, 1.25)
+
+      expect(round(larger.unit / normal.unit)).withContext(ex.id).toBe(1.25)
+      expect(larger.rowCount).withContext(ex.id).toBe(1)
+      expect(layoutTechniqueLine(ex, 1400, 1.2).rowCount).withContext(ex.id).toBe(1)
     }
   })
 

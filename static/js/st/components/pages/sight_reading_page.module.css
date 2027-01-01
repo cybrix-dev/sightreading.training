@@ -78,9 +78,15 @@
                 position: absolute;
                 top: 0;
                 bottom: 0;
-                left: calc(50% - 60px);
+                /* where the note is, see dueLeft in st/components/pages/sight_reading_page */
+                left: var(--due-left);
                 right: 0;
-                width: 120px;
+                width: calc(120px * var(--note-scale));
+
+                @media (max-width: 1100px) {
+                    left: calc(50% - 60px);
+                }
+
                 background: #9fffb8;
             }
         }

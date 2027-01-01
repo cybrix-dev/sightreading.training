@@ -42,14 +42,29 @@ import * as types from "prop-types"
 import {getSession} from "st/app"
 
 import {StaffTwo} from "st/components/staff_two"
+import {firstNoteLeft, staffSpread, HEAD_WIDTH} from "st/components/staff_notes"
+import {LayoutContext} from "st/components/layout_context"
+import {noteColumnCount} from "st/layout_mode"
 
 const DEFAULT_NOTE_WIDTH = 100
 const DEFAULT_SPEED = 4
+
+// how far away from its place the current note waits when scrolling, in columns
+const SCROLL_STOP = 0.5
+
+// from the edge of the white area to the staff: the padding and the border in
+// st/components/staff.module.css
+const STAFF_LEFT = 46
+
+// the mark for the current note, see .scroll_mode in the styles
+const DUE_WIDTH = 120
 
 // how long the message about an automatic level change is shown
 const LEVEL_CHANGE_MESSAGE_TIME = 8000
 
 export default class SightReadingPage extends React.Component {
+  static contextType = LayoutContext
+
   constructor(props) {
     super(props);
 
@@ -71,6 +86,8 @@ export default class SightReadingPage extends React.Component {
       stop: () => this.state.mode == "scroll" && this.enterWaitMode(),
       next: () => this.skipCurrentNote(),
     }
+
+    this.staffWrapper = React.createRef()
 
     this.levelProgress = new LevelProgress()
     this.noteResults = new NoteResults()
@@ -99,10 +116,9 @@ export default class SightReadingPage extends React.Component {
 
       noteWidth: DEFAULT_NOTE_WIDTH,
 
-      bufferSize: 10,
+      bufferSize: 10, // columns of notes, see refreshBufferSize
       showComputerKeys: loadShowComputerKeys(),
       handHints: loadHandHints(),
-      scale: window.innerWidth < 1000 ? 0.8 : 1,
       stats: new NoteStats(session.currentUser),
       keySignature: new KeySignature(0),
     }
@@ -110,6 +126,17 @@ export default class SightReadingPage extends React.Component {
 
   // TODO trigger this as watching component
   componentDidUpdate(prevProps, prevState) {
+    if (this.lastLayout != this.context) {
+      this.lastLayout = this.context
+      // the distance depends on the size of the notes
+      this.setOffset(this.state.slider?.value || 0)
+      this.refreshBufferSize()
+    }
+
+    if (prevState.noteWidth != this.state.noteWidth) {
+      this.refreshBufferSize()
+    }
+
     // transitioning to new staff or generator or key signature
     if (prevState.currentStaff != this.state.currentStaff ||
         prevState.currentGenerator != this.state.currentGenerator ||
@@ -135,6 +162,13 @@ export default class SightReadingPage extends React.Component {
 
   componentDidMount() {
     setTitle()
+
+    this.lastLayout = this.context
+    this.observer = new ResizeObserver(([{target}]) => {
+      this.staffWidth = target.offsetWidth
+      this.refreshBufferSize()
+    })
+    this.observer.observe(this.staffWrapper.current)
 
     this.applySetup(loadSetup())
 
@@ -170,6 +204,7 @@ export default class SightReadingPage extends React.Component {
   }
 
   componentWillUnmount() {
+    this.observer.disconnect()
     window.removeEventListener("pagehide", this.saveNoteResults)
     this.saveNoteResults()
     clearTimeout(this.startedLevelTimeout)
@@ -188,6 +223,40 @@ export default class SightReadingPage extends React.Component {
     }, this.state.bufferSize)
 
     return this.setState({ notes: notes })
+  }
+
+  // There have to be enough notes for the width of the staff
+  refreshBufferSize() {
+    if (!this.staffWidth) { return }
+
+    let {mode, scale} = this.context
+    let {noteWidth, keySignature} = this.state
+    let bufferSize = noteColumnCount({
+      mode,
+      width: this.staffWidth,
+      start: STAFF_LEFT + firstNoteLeft(keySignature, scale),
+      noteWidth: noteWidth * scale,
+    })
+
+    if (bufferSize == this.state.bufferSize) { return }
+
+    // if there are too many they're used up first, the next ones depend on them
+    this.setState(({notes}) => ({
+      bufferSize,
+      notes: notes && this.fillNotes(notes.clone(), bufferSize),
+    }))
+  }
+
+  fillNotes(notes, bufferSize=this.state.bufferSize) {
+    notes.fillBuffer(bufferSize - notes.length)
+    return notes
+  }
+
+  // the notes without the current one
+  advanceNotes() {
+    let notes = this.state.notes.clone()
+    notes.shift()
+    return this.fillNotes(notes)
   }
 
   // called when held notes reaches 0
@@ -220,10 +289,7 @@ export default class SightReadingPage extends React.Component {
 
         if (this.state.notes.matchesHead(touched) && touched.length > 2) {
           gaEvent("sight_reading", "chord", "hit");
-          let notes = this.state.notes.clone()
-
-          notes.shift()
-          notes.pushRandom()
+          let notes = this.advanceNotes()
 
           this.state.stats.hitNotes([])
 
@@ -272,9 +338,7 @@ export default class SightReadingPage extends React.Component {
             return true
           }
 
-          let notes = this.state.notes.clone()
-          notes.shift();
-          notes.pushRandom();
+          let notes = this.advanceNotes()
 
           this.setState({
             notes,
@@ -328,9 +392,7 @@ export default class SightReadingPage extends React.Component {
     this.levelProgress.skip()
 
     // Advance to next note
-    let notes = this.state.notes.clone()
-    notes.shift()
-    notes.pushRandom()
+    let notes = this.advanceNotes()
 
     this.setState({
       notes,
@@ -444,8 +506,9 @@ export default class SightReadingPage extends React.Component {
         loopPhase: 1,
         initialValue: 4,
         onUpdate: value => {
-          if (value < 0.5) {
-            this.state.slider.value = 0.5
+          if (value < SCROLL_STOP) {
+            // it's further than that when there are few frames a second
+            value = this.state.slider.value = SCROLL_STOP
             this.state.slider.cancel()
           }
 
@@ -454,10 +517,7 @@ export default class SightReadingPage extends React.Component {
         onLoop: function() {
           this.state.stats.missNotes(this.state.notes.currentColumn());
           this.levelProgress.skip()
-          let notes = this.state.notes.clone()
-          notes.shift();
-          notes.pushRandom();
-          this.setState({ notes })
+          this.setState({ notes: this.advanceNotes() })
         }.bind(this)
       })
     });
@@ -675,11 +735,25 @@ export default class SightReadingPage extends React.Component {
       // there's nothing to configure until the setup has been loaded
       renderSettings={this.state.mode && (close => this.renderSettings(close))}
     >
-      <div className={classNames(staffStyles.staff_wrapper, styles.staff_wrapper)}>
+      <div
+        ref={this.staffWrapper}
+        style={{ "--due-left": `${this.dueLeft()}px` }}
+        className={classNames(staffStyles.staff_wrapper, styles.staff_wrapper)}>
         {this.renderStaff()}
       </div>
       <Hotkeys keyMap={this.keyMap} />
     </ExerciseLayout>
+  }
+
+  // where the mark for the current note starts when scrolling, the note waits in its middle
+  dueLeft() {
+    let {currentStaff, keySignature, noteWidth} = this.state
+    let {scale} = this.context
+
+    if (currentStaff?.mode == "chords") { return 40 }
+
+    return STAFF_LEFT + firstNoteLeft(keySignature, scale) + SCROLL_STOP * noteWidth * scale -
+      (DUE_WIDTH - HEAD_WIDTH) / 2 * staffSpread(scale)
   }
 
   renderSettings(close) {
@@ -842,7 +916,7 @@ export default class SightReadingPage extends React.Component {
         keySignature={this.state.keySignature}
         noteWidth={this.state.noteWidth}
         noteShaking={this.state.noteShaking}
-        scale={this.state.scale}
+        scale={this.context.scale}
       />
     }
 
@@ -852,7 +926,7 @@ export default class SightReadingPage extends React.Component {
       keySignature: this.state.keySignature,
       noteWidth: this.state.noteWidth,
       noteShaking: this.state.noteShaking,
-      scale: this.state.scale,
+      scale: this.context.scale,
       showHands: this.state.handHints.hands,
       showFingers: this.state.handHints.fingers,
     })

@@ -183,6 +183,20 @@
         }
     }
 
+    .group_hint {
+        margin: 8px 10px 0;
+        font-size: 12px;
+        line-height: 1.35;
+        color: #555;
+    }
+
+    /* the exercises always use the entire width of smaller windows */
+    .layout_settings {
+        @media (max-width: 1100px) {
+            display: none;
+        }
+    }
+
     .keyboard_settings {
         margin-bottom: 15px;
 

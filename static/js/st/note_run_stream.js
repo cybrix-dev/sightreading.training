@@ -23,8 +23,16 @@ import {
 import {NoteRunEngine} from "st/note_run_engine"
 import {t} from "st/i18n"
 
-export const LOOKAHEAD_MEASURES = 3
+export const LOOKAHEAD_MEASURES = 3 // at least, see lookaheadFor
 export const RETAIN_BEHIND_MEASURES = 3
+
+// How many measures have to be there to fill what's right of the playhead, both in pixels
+export function lookaheadFor(width, pixelsPerBeat) {
+  let visible = Math.ceil(width / (pixelsPerBeat * BEATS_PER_MEASURE))
+  // the next one is always there
+  return Math.max(LOOKAHEAD_MEASURES, visible - 1)
+}
+
 const MAX_FRAME_DT_SEC = 0.1
 
 export default class NoteRunStream {
@@ -50,6 +58,7 @@ export default class NoteRunStream {
     this.currentBpm = 60
     this.currentMeasureIndex = 0
 
+    this.lookahead = LOOKAHEAD_MEASURES
     this.measures = []
     this.nextMeasureIndex = 0
     this.prevGeneratorState = {}
@@ -539,8 +548,19 @@ export default class NoteRunStream {
     })
   }
 
+  // The level adapts later with more measures ahead, so there are only as many as needed
+  setLookahead(lookahead) {
+    if (lookahead == this.lookahead) { return }
+    this.lookahead = lookahead
+
+    let isVisible = this.running || this.engine.status == "idle"
+    if (isVisible && this.ensureLookahead(this.currentMeasureIndex)) {
+      this.rebuildStreamSnapshot()
+    }
+  }
+
   ensureLookahead(anchorMeasureIndex) {
-    let targetEnd = anchorMeasureIndex + LOOKAHEAD_MEASURES + 1
+    let targetEnd = anchorMeasureIndex + this.lookahead + 1
     let appended = false
     while (this.nextMeasureIndex <= targetEnd) {
       let spec = getStageSpec(this.engine.stage)

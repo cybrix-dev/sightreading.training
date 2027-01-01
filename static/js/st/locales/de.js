@@ -178,6 +178,12 @@ export default {
   "hand.left_short": "L",
   "settings.keyboard": "Klaviatur",
   "settings.computer_keys": "Computertasten anzeigen",
+  "settings.width": "Breite",
+  "settings.width_hint": "Standard schont langsamere Computer.",
+  "settings.width.auto": "Automatisch",
+  "settings.width.standard": "Standard",
+  "settings.width.wide": "Breit",
+  "settings.width.ultrawide": "Ultrabreit",
 
   "staff.treble": "Violinschlüssel",
   "staff.bass": "Bassschlüssel",

@@ -6,6 +6,7 @@ import ExerciseLayout from "st/components/exercise_layout"
 import Hotkeys from "st/components/hotkeys"
 import Keyboard from "st/components/keyboard"
 import KeyboardSettings from "st/components/keyboard_settings"
+import LayoutSettings from "st/components/layout_settings"
 import LevelBar from "st/components/level_bar"
 import LevelMessage from "st/components/level_message"
 import PostureChecklist from "st/components/posture_checklist"
@@ -110,6 +111,8 @@ class SettingsPanel extends React.PureComponent {
         <span>{latency == null ? t("rhythm.latency_unknown") : t("rhythm.latency_value", { ms: latency })}</span>
         <button type="button" onClick={startMeasuring}>{t("rhythm.measure")}</button>
       </section>
+
+      <LayoutSettings />
 
       <KeyboardSettings
         showComputerKeys={this.props.showComputerKeys}

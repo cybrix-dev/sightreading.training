@@ -11,6 +11,22 @@ import LedgerLines from "st/components/staff/ledger_lines"
 import WholeNotes from "st/components/staff/whole_notes"
 import styles from "st/components/staff.module.css"
 
+// The clef and the key signature need more room when the notes are larger. They already have
+// enough when the notes are smaller
+export const staffSpread = scale => Math.max(1, scale || 1)
+
+const keySignatureWidth = (keySignature, scale) => {
+  let count = Math.abs(keySignature.count)
+  return count > 0 ? (count * 20 + 20) * staffSpread(scale) : 0
+}
+
+// where the first note is on the staff, see .staff_notes in the styles
+export const firstNoteLeft = (keySignature, scale) =>
+  120 * staffSpread(scale) + keySignatureWidth(keySignature, scale)
+
+// the width of a whole note
+export const HEAD_WIDTH = 40
+
 export default class StaffNotes extends React.Component {
   static propTypes = {
     keySignature: types.object.isRequired,
@@ -21,6 +37,7 @@ export default class StaffNotes extends React.Component {
     lowerRow: types.number.isRequired,
     heldNotes: types.object.isRequired,
     noteShaking: types.bool,
+    scale: types.number,
 
     staffHand: types.string,
     showHands: types.bool,
@@ -31,12 +48,11 @@ export default class StaffNotes extends React.Component {
     let [songNotes, noteClasses] = this.convertToSongNotes()
     let heldSongNotes = this.convertHeldToSongNotes()
 
-    let count = Math.abs(this.props.keySignature.count)
-    let keySignatureWidth = count > 0 ? count * 20 + 20 : 0;
+    let offsetLeft = keySignatureWidth(this.props.keySignature, this.props.scale)
 
     return <div ref="notes" className={this.classNames()}>
       <LedgerLines key="ledger_lines"
-        offsetLeft={keySignatureWidth}
+        offsetLeft={offsetLeft}
         keySignature={this.props.keySignature}
         upperRow={this.props.upperRow}
         lowerRow={this.props.lowerRow}
@@ -45,7 +61,7 @@ export default class StaffNotes extends React.Component {
       />
 
       <WholeNotes key="notes"
-        offsetLeft={keySignatureWidth}
+        offsetLeft={offsetLeft}
         keySignature={this.props.keySignature}
         upperRow={this.props.upperRow}
         lowerRow={this.props.lowerRow}
@@ -55,7 +71,7 @@ export default class StaffNotes extends React.Component {
       />
 
       <WholeNotes key="held_notes"
-        offsetLeft={keySignatureWidth}
+        offsetLeft={offsetLeft}
         keySignature={this.props.keySignature}
         upperRow={this.props.upperRow}
         lowerRow={this.props.lowerRow}
@@ -65,7 +81,7 @@ export default class StaffNotes extends React.Component {
       />
 
       {this.renderAnnotations()}
-      {this.renderFingering(keySignatureWidth)}
+      {this.renderFingering(offsetLeft)}
     </div>
   }
 
@@ -75,7 +91,7 @@ export default class StaffNotes extends React.Component {
     }
 
     let notes = new SongNoteList()
-    let dur = 40 / this.props.noteWidth
+    let dur = HEAD_WIDTH * staffSpread(this.props.scale) / this.props.noteWidth
 
     // notes that are held down but aren't correct
     Object.keys(this.props.heldNotes)
@@ -111,7 +127,7 @@ export default class StaffNotes extends React.Component {
   convertToSongNotes() {
     let notes = new SongNoteList()
     let beat = 0
-    let dur = 40 / this.props.noteWidth
+    let dur = HEAD_WIDTH * staffSpread(this.props.scale) / this.props.noteWidth
 
     let noteClasses = {}
 

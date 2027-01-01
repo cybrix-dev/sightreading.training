@@ -17,6 +17,7 @@ import {NavLink} from "react-router-dom"
 import ExerciseLayout from "st/components/exercise_layout"
 import Keyboard from "st/components/keyboard"
 import KeyboardSettings from "st/components/keyboard_settings"
+import LayoutSettings from "st/components/layout_settings"
 import Select from "st/components/select"
 import LevelMessage from "st/components/level_message"
 import LevelBar from "st/components/level_bar"
@@ -75,6 +76,8 @@ class SettingsPanel extends React.PureComponent {
 
       {this.renderLevels()}
       {this.renderExerciseOptions()}
+
+      <LayoutSettings />
 
       {this.props.currentExercise.hasKeyboard && <KeyboardSettings
         showComputerKeys={this.props.showComputerKeys}

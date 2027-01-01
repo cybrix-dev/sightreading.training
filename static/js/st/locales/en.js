@@ -178,6 +178,12 @@ export default {
   "hand.left_short": "L",
   "settings.keyboard": "Keyboard",
   "settings.computer_keys": "Show computer keys",
+  "settings.width": "Width",
+  "settings.width_hint": "Standard is easier on slower computers.",
+  "settings.width.auto": "Automatic",
+  "settings.width.standard": "Standard",
+  "settings.width.wide": "Wide",
+  "settings.width.ultrawide": "Ultra-wide",
 
   "staff.treble": "treble",
   "staff.bass": "bass",
