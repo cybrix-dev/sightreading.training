@@ -62,6 +62,9 @@ export default {
   "levels.moved_down": "Back to level {number} for more practice.",
   "levels.start": "Start",
   "levels.not_now": "Not now",
+  "tempo.faster": "That works well. A bit faster, at {bpm} BPM?",
+  "tempo.slower": "Rather a bit slower, at {bpm} BPM?",
+  "tempo.accept": "Change tempo",
   "levels.progress": "Progress in the level",
   "levels.until_next": "Until level {number}: {count} more right in a row",
 

@@ -83,6 +83,8 @@ Eine Zeile zählt beim ersten Mal, aber nur wenn du sie dir nicht vorher vorspie
 
 Nach einem Fehler lohnt es sich, die Zeile zu wiederholen: Spielst du sie einmal ganz ohne Fehler, zählen alle ihre Takte als richtig, auch wenn du sie dir zwischendurch angehört hast. Weitere Fehler zählen bis dahin nicht.
 
+Auch ein anderes Tempo schlägt dir die App vor: nach drei Versuchen hintereinander ohne Fehler 5 BPM mehr, wenn sie nicht schon ein anderes Level vorschlägt, und nach drei Versuchen hintereinander mit Fehlern 10 BPM weniger. Wiederholte Zeilen zählen dabei mit. Mit **Übernehmen** stellst du es um, mit **Nicht jetzt** bleibt es.
+
 Mit **Schwieriges öfter üben** kommen die Notenwerte und Pausen häufiger vor, die du zuletzt oft falsch hattest. Es bleibt bei dem, was du in deinem Level schon kennst, und gilt ab der nächsten Zeile.
 
 ## Die Verzögerung messen

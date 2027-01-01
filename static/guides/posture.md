@@ -106,4 +106,5 @@ After every play-along run, the app evaluates your playing **separately by hand 
 * **Touch balance (MIDI):** With a velocity-sensitive MIDI piano, the app compares each finger's average velocity against your hand's median (helping spot an accented thumb or quiet 4th/5th finger). Without dynamic MIDI velocity, no fake volume numbers are shown.
 * **Fingering note:** A keyboard only reports key, timestamp, and velocity — not which physical finger you used — so per-finger stats assume you follow the printed fingerings.
 * **Progression:** Three clean, even runs in a row fill the progress bar and suggest the next exercise (or switch automatically if *Change levels automatically* is enabled).
+* **Tempo:** If no exercise is suggested, three clean runs in a row also suggest a tempo that's 5 BPM faster. After three runs in a row with mistakes the app suggests 10 BPM less. Choose **Change tempo**, or **Not now** to keep it.
 

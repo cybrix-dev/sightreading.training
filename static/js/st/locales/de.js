@@ -62,6 +62,9 @@ export default {
   "levels.moved_down": "Zurück zu Level {number}, um es zu festigen.",
   "levels.start": "Starten",
   "levels.not_now": "Nicht jetzt",
+  "tempo.faster": "Das klappt gut. Etwas schneller, mit {bpm} BPM?",
+  "tempo.slower": "Lieber etwas langsamer, mit {bpm} BPM?",
+  "tempo.accept": "Übernehmen",
   "levels.progress": "Fortschritt im Level",
   "levels.until_next": "Bis Level {number}: noch {count}-mal hintereinander richtig",
 

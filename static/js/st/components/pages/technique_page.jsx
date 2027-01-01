@@ -12,6 +12,7 @@ import LevelMessage from "st/components/level_message"
 import PostureChecklist from "st/components/posture_checklist"
 import RhythmStaff from "st/components/rhythm_staff"
 import Select from "st/components/select"
+import TempoMessage from "st/components/tempo_message"
 import TempoSlider from "st/components/tempo_slider"
 import TechniqueFeedback from "st/components/technique_feedback"
 import TechniqueStaff from "st/components/technique_staff"
@@ -22,6 +23,7 @@ import {RhythmRecorder} from "st/rhythm_timing"
 import {LATENCY_LINE, LATENCY_BPM, measureLatency, loadLatency, saveLatency} from "st/rhythm_latency"
 import {BEAT, MIN_BPM, MAX_BPM} from "st/rhythms"
 import LevelProgress from "st/level_progress"
+import TempoProgress from "st/tempo_progress"
 import {loadAutoLevel, saveAutoLevel} from "st/levels"
 import {
   DEFAULT_TECHNIQUE_BPM,
@@ -139,6 +141,7 @@ export default class TechniquePage extends React.PureComponent {
       autoLevel: loadAutoLevel("technique"),
       suggestedExercise: null,
       startedExercise: null, // { exercise, isHarder }
+      suggestedBpm: null, // a tempo that fits better, see st/tempo_progress
       stats: { streak: 0, hits: 0, misses: 0 },
 
       running: null, // "playing" or "listening"
@@ -154,6 +157,7 @@ export default class TechniquePage extends React.PureComponent {
 
     this.results = new TechniqueResults()
     this.levelProgress = new LevelProgress()
+    this.tempoProgress = new TempoProgress()
     this.startProgress(exercise)
 
     this.staff = React.createRef()
@@ -305,6 +309,7 @@ export default class TechniquePage extends React.PureComponent {
   setExercise(exercise) {
     this.stop()
     this.startProgress(exercise)
+    this.resetTempoProgress()
     this.setState({
       exercise,
       measuring: null,
@@ -321,6 +326,7 @@ export default class TechniquePage extends React.PureComponent {
 
   setBpm(bpm) {
     this.stop()
+    this.resetTempoProgress()
     this.setState({ bpm, feedback: null })
   }
 
@@ -445,7 +451,12 @@ export default class TechniquePage extends React.PureComponent {
       let feedback = judgeTechnique(exercise, recorder.hits, bpm)
       this.results.add(exercise, feedback, bpm)
       this.count(feedback)
-      this.setState({ feedback })
+
+      if (feedback.playedCount > 0) {
+        this.tempoProgress.add(feedback.isClean)
+      }
+
+      this.setState({ feedback, suggestedBpm: this.tempoProgress.betterBpm(bpm) })
     }
   }
 
@@ -545,12 +556,12 @@ export default class TechniquePage extends React.PureComponent {
       return <span>{t(`rhythm.measuring.${measuring}`, { ms: latency })}</span>
     }
 
-    let levelMessage = this.renderLevelMessage()
+    let suggestion = this.renderLevelMessage() || this.renderTempoMessage()
 
     if (feedback) {
       return <>
         <TechniqueFeedback exercise={exercise} feedback={feedback} />
-        {levelMessage}
+        {suggestion}
       </>
     }
 
@@ -561,7 +572,7 @@ export default class TechniquePage extends React.PureComponent {
       </>
     }
 
-    return levelMessage || <span>{t("technique.hint")}</span>
+    return suggestion || <span>{t("technique.hint")}</span>
   }
 
   renderLevelMessage() {
@@ -582,6 +593,23 @@ export default class TechniquePage extends React.PureComponent {
         this.startProgress(exercise)
         this.setState({ suggestedExercise: null })
       }} />
+  }
+
+  // another level is more important, it's only shown when there's no message about that
+  renderTempoMessage() {
+    let {bpm, autoLevel, suggestedExercise, suggestedBpm} = this.state
+    if (!suggestedBpm || autoLevel && suggestedExercise) { return }
+
+    return <TempoMessage
+      bpm={bpm}
+      suggestedBpm={suggestedBpm}
+      onAccept={() => this.setBpm(suggestedBpm)}
+      onDismiss={() => this.resetTempoProgress()} />
+  }
+
+  resetTempoProgress() {
+    this.tempoProgress.reset()
+    this.setState({ suggestedBpm: null })
   }
 
   renderToolbar() {

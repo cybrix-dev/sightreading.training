@@ -13,6 +13,7 @@ import RhythmFeedback from "st/components/rhythm_feedback"
 import RhythmStaff from "st/components/rhythm_staff"
 import PracticeWeakSetting from "st/components/practice_weak_setting"
 import Select from "st/components/select"
+import TempoMessage from "st/components/tempo_message"
 import TempoSlider from "st/components/tempo_slider"
 
 import RhythmClock from "st/rhythm_clock"
@@ -22,6 +23,7 @@ import {LATENCY_LINE, LATENCY_BPM, measureLatency, loadLatency, saveLatency} fro
 import RhythmResults, {LineTries} from "st/rhythm_results"
 import {practiceWeight, loadPracticeWeak, savePracticeWeak} from "st/practice_weights"
 import LevelProgress from "st/level_progress"
+import TempoProgress from "st/tempo_progress"
 import {loadAutoLevel, saveAutoLevel} from "st/levels"
 import {
   RHYTHM_EXERCISES, RHYTHM_LEVELS, RHYTHM_NOTE_LEVELS, LEVEL_UP_COUNT, MIN_BPM, MAX_BPM, DEFAULT_BPM, BEAT,
@@ -170,6 +172,7 @@ export default class RhythmPage extends React.PureComponent {
       practiceWeak,
       suggestedLevel: null, // one that fits better, see betterLevel
       startedLevel: null, // while there's a message about it, { level, isHarder }
+      suggestedBpm: null, // a tempo that fits better, see st/tempo_progress
       stats: { streak: 0, hits: 0, misses: 0 }, // of the measures
 
       running: null, // "playing" for the user, "listening" when it's the app
@@ -185,6 +188,7 @@ export default class RhythmPage extends React.PureComponent {
 
     this.tries = new LineTries() // of the current line
     this.levelProgress = new LevelProgress()
+    this.tempoProgress = new TempoProgress()
     this.startProgress(currentLevel, exercise)
 
     this.staff = React.createRef()
@@ -315,6 +319,7 @@ export default class RhythmPage extends React.PureComponent {
     this.stop()
     this.tries = new LineTries()
     this.startProgress(level, exercise)
+    this.resetTempoProgress()
     this.setState({
       exercise,
       line: this.createLine(level),
@@ -333,6 +338,7 @@ export default class RhythmPage extends React.PureComponent {
     this.stop()
     this.tries = new LineTries()
     this.startProgress(level, exercise)
+    this.resetTempoProgress()
     this.setState({ [key]: level, line: this.createLine(level), feedback: null, measuring: null, suggestedLevel: null })
   }
 
@@ -433,7 +439,15 @@ export default class RhythmPage extends React.PureComponent {
   setBpm(bpm) {
     // it would be out of sync otherwise
     this.stop()
+    this.resetTempoProgress()
     this.setState({ bpm, feedback: null })
+  }
+
+  // a line that's done isn't repeated, like when going on without another tempo
+  acceptBpm(bpm) {
+    let {isDone} = this
+    this.setBpm(bpm)
+    if (isDone) { this.next() }
   }
 
   setShowCounting(showCounting) {
@@ -544,7 +558,13 @@ export default class RhythmPage extends React.PureComponent {
         this.count(feedback)
       }
 
+      // every try counts for the tempo, unless there was nobody playing
+      if (recorder.hits.length) {
+        this.tempoProgress.add(feedback.isPerfect)
+      }
+
       this.setState({
+        suggestedBpm: this.tempoProgress.betterBpm(bpm),
         feedback,
         notCounted: isCounted ? null : this.tries.isMissed ? "wrong" : "known",
       })
@@ -652,13 +672,13 @@ export default class RhythmPage extends React.PureComponent {
       return <span>{t(`rhythm.measuring.${measuring}`, { ms: latency })}</span>
     }
 
-    let levelMessage = this.renderLevelMessage()
+    let suggestion = this.renderLevelMessage() || this.renderTempoMessage()
 
     if (feedback) {
       return <>
         <RhythmFeedback feedback={feedback} />
         {notCounted && <span className={styles.not_counted}>{t(`rhythm.not_counted.${notCounted}`)}</span>}
-        {levelMessage}
+        {suggestion}
       </>
     }
 
@@ -669,7 +689,7 @@ export default class RhythmPage extends React.PureComponent {
       </>
     }
 
-    return levelMessage || <span>{exercise == "notes" ? t("rhythm.hint_notes") : t("rhythm.hint")}</span>
+    return suggestion || <span>{exercise == "notes" ? t("rhythm.hint_notes") : t("rhythm.hint")}</span>
   }
 
   renderLevelMessage() {
@@ -691,6 +711,23 @@ export default class RhythmPage extends React.PureComponent {
         this.startProgress(level, exercise)
         this.setState({ suggestedLevel: null })
       }} />
+  }
+
+  // another level is more important, it's only shown when there's no message about that
+  renderTempoMessage() {
+    let {bpm, autoLevel, suggestedLevel, suggestedBpm} = this.state
+    if (!suggestedBpm || autoLevel && suggestedLevel) { return }
+
+    return <TempoMessage
+      bpm={bpm}
+      suggestedBpm={suggestedBpm}
+      onAccept={() => this.acceptBpm(suggestedBpm)}
+      onDismiss={() => this.resetTempoProgress()} />
+  }
+
+  resetTempoProgress() {
+    this.tempoProgress.reset()
+    this.setState({ suggestedBpm: null })
   }
 
   renderToolbar() {

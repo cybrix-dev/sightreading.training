@@ -83,6 +83,8 @@ A line counts the first time, but only if you didn't listen to it before. You'd 
 
 It's worth repeating a line after a mistake: once you've played it without any, all of its measures count as right, even if you've listened to it in between. More mistakes don't count until then.
 
+The app suggests another tempo too. After three tries in a row without a mistake it's 5 BPM faster, unless there's already a suggestion for another level. After three tries in a row with mistakes it's 10 BPM slower. Repeated lines count as well. Choose **Change tempo**, or **Not now** to keep it.
+
 Turn on **Practice weak spots more** to get the kinds of notes and rests more often that you've had wrong lately. They only come from what you know at your level, and it starts with the next line.
 
 ## Measuring the latency

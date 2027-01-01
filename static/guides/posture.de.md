@@ -106,4 +106,5 @@ Nach jedem Durchgang wertet die App deine Eingaben **getrennt pro Hand und Finge
 * **Anschlagstärke-Balance (MIDI):** Spielst du an einem anschlagdynamischen MIDI-Klavier, vergleicht die App die mittlere Lautstärke jedes Fingers mit dem Median deiner Hand (typisch am Anfang: zu lauter Daumen oder leiser 4./5. Finger). Ohne anschlagdynamisches MIDI-Gerät zeigt die App keine Scheindaten an.
 * **Fingersatz-Hinweis:** Das Klavier meldet nur Taste, Zeitpunkt und Anschlagstärke, nicht den physischen Finger. Die Finger-Auswertung setzt daher voraus, dass du den notierten Fingersatz spielst.
 * **Fortschritt:** Drei saubere, gleichmäßige Durchgänge hintereinander füllen den Fortschrittsbalken und schlagen die nächste Übung vor (oder wechseln mit *Level automatisch wechseln* von selbst).
+* **Tempo:** Steht gerade kein Wechsel der Übung an, schlägt dir die App nach drei sauberen Durchgängen hintereinander 5 BPM mehr vor. Nach drei Durchgängen hintereinander mit Fehlern schlägt sie 10 BPM weniger vor. Mit **Übernehmen** stellst du das Tempo um, mit **Nicht jetzt** bleibt es.
 
