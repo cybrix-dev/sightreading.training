@@ -187,6 +187,11 @@ export default class RhythmPage extends React.PureComponent {
         event.preventDefault()
         this.goOn()
       },
+      "esc": event => {
+        if (!this.state.running) { return }
+        event.preventDefault()
+        this.stop()
+      },
     }
 
     // see st/midi_buttons
@@ -577,7 +582,6 @@ export default class RhythmPage extends React.PureComponent {
       stats={this.state.stats}
       statsTitle={t("rhythm.stats")}
       toolbar={this.renderToolbar()}
-      keepToolbar={true}
       keyboard={<Keyboard
         lower={isLeft ? "C4" : undefined}
         upper={isLeft ? "B5" : undefined}

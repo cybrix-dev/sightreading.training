@@ -19,6 +19,10 @@ export default {
 
   "practice.configure": "Configure",
   "practice.fullscreen": "Fullscreen",
+  "practice.exit_fullscreen": "Exit fullscreen",
+  "practice.focus": "Focus",
+  "practice.focus_hint": "Only show the exercise",
+  "practice.exit_focus": "Exit focus",
   "practice.hide_keyboard": "Hide Keyboard",
   "practice.show_keyboard": "Show Keyboard",
   "practice.streak": "streak",

@@ -1,0 +1,16 @@
+.fullscreen_button {
+    flex: none;
+    display: flex;
+    align-items: center;
+    margin: 0 -6px;
+    padding: 5px;
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    color: #666;
+
+    &:hover {
+        background: #f6f6f6;
+        color: var(--button-color);
+    }
+}

@@ -58,6 +58,11 @@ export default class SightReadingPage extends React.Component {
 
     this.keyMap = {
       " ": e => this.skipCurrentNote(),
+      "esc": event => {
+        if (this.state.mode != "scroll") { return }
+        event.preventDefault()
+        this.enterWaitMode()
+      },
     }
 
     // see st/midi_buttons, there's nothing to play until the setup has been loaded

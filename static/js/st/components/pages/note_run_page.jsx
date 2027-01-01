@@ -405,10 +405,13 @@ export default class NoteRunPage extends React.Component {
         event.preventDefault()
         this.toggleRun()
       },
-      "esc": () => {
+      "esc": event => {
+        // nothing else happens then, see st/components/exercise_layout
         if (this.stream.running) {
+          event.preventDefault()
           this.stopRun()
         } else if (this.state.confirmReset) {
+          event.preventDefault()
           this.clearConfirmReset()
         }
       },
@@ -1127,7 +1130,6 @@ export default class NoteRunPage extends React.Component {
         }}
         statsTitle={t("note_run.stats_title")}
         toolbar={this.renderToolbar()}
-        keepToolbar={true}
         keyboard={
           <Keyboard
             lower={range.lower}

@@ -22,7 +22,10 @@ export default class Hotkeys extends React.Component {
         return
       }
 
-      if (event.target.matches("input, button, textarea")) {
+      // they're used for the element that has the focus
+      if (event.target.matches("input, textarea, select") ||
+        event.target.matches("button") && event.key != "Escape"
+      ) {
         return
       }
 

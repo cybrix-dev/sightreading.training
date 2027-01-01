@@ -1,10 +1,8 @@
 import * as React from "react"
 import * as types from "prop-types"
 import classNames from "classnames"
-import NoSleep from "nosleep.js"
 import {TransitionGroup, CSSTransition} from "react-transition-group"
 
-import {isMobile} from "st/browser"
 import {t} from "st/i18n"
 
 import sharedStyles from "st/components/shared.module.css"
@@ -22,7 +20,6 @@ export default class ExerciseLayout extends React.Component {
 
     title: types.node, // next to the buttons in the header
     toolbar: types.node,
-    keepToolbar: types.bool, // it's needed for the exercise, fullscreen hides it otherwise
     keyboard: types.node, // there's a button for hiding it if there is one
 
     stats: types.shape({
@@ -39,59 +36,40 @@ export default class ExerciseLayout extends React.Component {
   constructor(props) {
     super(props)
 
-    this.container = React.createRef()
     this.toggleSettings = this.toggleSettings.bind(this)
     this.toggleKeyboard = this.toggleKeyboard.bind(this)
-    this.toggleFullscreen = this.toggleFullscreen.bind(this)
-    this.onFullscreenChange = this.onFullscreenChange.bind(this)
+    this.onKeyDown = this.onKeyDown.bind(this)
 
     this.state = {
       settingsOpen: window.innerWidth >= MIN_WIDTH_FOR_SETTINGS,
       keyboardOpen: true,
-      fullscreen: false,
+      // only the exercise, the toolbar and the keyboard are left
+      focus: false,
     }
   }
 
   componentDidMount() {
-    document.addEventListener("webkitfullscreenchange", this.onFullscreenChange)
+    window.addEventListener("keydown", this.onKeyDown)
   }
 
   componentWillUnmount() {
-    document.removeEventListener("webkitfullscreenchange", this.onFullscreenChange)
-
-    if (this.nosleep && this.state.fullscreen) {
-      this.nosleep.disable()
-    }
+    window.removeEventListener("keydown", this.onKeyDown)
+    document.documentElement.classList.remove("focus_mode")
   }
 
-  onFullscreenChange() {
-    if (document.webkitIsFullScreen) {
-      if (isMobile()) {
-        this.nosleep = this.nosleep || new NoSleep()
-        this.nosleep.enable()
-      }
-    } else {
-      if (this.nosleep) {
-        this.nosleep.disable()
-      }
-    }
+  // The pages are first because their listeners are added before this one. They prevent the
+  // default if there was something to stop
+  onKeyDown(event) {
+    if (event.key != "Escape" || event.defaultPrevented || !this.state.focus) { return }
+    if (document.querySelector("dialog[open]")) { return }
 
-    this.setState({ fullscreen: document.webkitIsFullScreen })
+    this.setFocus(false)
   }
 
-  toggleFullscreen() {
-    let el = this.container.current
-    if (el.webkitRequestFullscreen) {
-      if (this.state.fullscreen) {
-        document.webkitExitFullscreen()
-        return
-      }
-
-      el.webkitRequestFullscreen()
-      if (window.screen && window.screen.orientation && window.screen.orientation.lock) {
-        window.screen.orientation.lock("landscape")
-      }
-    }
+  setFocus(focus) {
+    // the header of the app is hidden too, it isn't part of this
+    document.documentElement.classList.toggle("focus_mode", focus)
+    this.setState({ focus })
   }
 
   toggleSettings() {
@@ -103,17 +81,15 @@ export default class ExerciseLayout extends React.Component {
   }
 
   render() {
-    let {className, children, toolbar, keepToolbar, keyboard, renderSettings} = this.props
-    let {settingsOpen, keyboardOpen, fullscreen} = this.state
+    let {className, children, toolbar, keyboard, renderSettings} = this.props
+    let {settingsOpen, keyboardOpen, focus} = this.state
 
-    // only the exercise and the keyboard are left in fullscreen
-    let showSettings = settingsOpen && !fullscreen
+    let showSettings = settingsOpen && !focus
 
     // settings_open and keyboard_open are global, they also move the keyboard
     return <div
-      ref={this.container}
       className={classNames(styles.exercise_layout, className, {
-        [styles.fullscreen]: fullscreen,
+        [styles.focus]: focus,
         keyboard_open: !!keyboard && keyboardOpen,
         settings_open: showSettings,
       })}>
@@ -121,7 +97,7 @@ export default class ExerciseLayout extends React.Component {
         <div className={styles.workspace_wrapper}>
           {this.renderHeader()}
           {children}
-          <div className={classNames(styles.toolbar, { [styles.keep]: keepToolbar })}>{toolbar}</div>
+          <div className={styles.toolbar}>{toolbar}</div>
         </div>
       </div>
 
@@ -134,13 +110,31 @@ export default class ExerciseLayout extends React.Component {
           </CSSTransition>}
       </TransitionGroup>
 
-      {keyboard && <button
-        type="button"
-        onClick={this.toggleKeyboard}
-        className={styles.keyboard_toggle}>
-        {keyboardOpen ? t("practice.hide_keyboard") : t("practice.show_keyboard")}
-      </button>}
+      {this.renderCornerButton()}
     </div>
+  }
+
+  // in the corner above the keyboard, it's the only way back from the focus without a keyboard
+  renderCornerButton() {
+    let {keyboardOpen, focus} = this.state
+
+    if (focus) {
+      return <button
+        key="focus"
+        type="button"
+        onClick={() => this.setFocus(false)}
+        className={styles.corner_button}>
+        {t("practice.exit_focus")}
+      </button>
+    }
+
+    return this.props.keyboard && <button
+      key="keyboard"
+      type="button"
+      onClick={this.toggleKeyboard}
+      className={styles.corner_button}>
+      {keyboardOpen ? t("practice.hide_keyboard") : t("practice.show_keyboard")}
+    </button>
   }
 
   renderHeader() {
@@ -158,8 +152,9 @@ export default class ExerciseLayout extends React.Component {
           {t("practice.configure")}
         </button>
         {" "}
-        {document.body.webkitRequestFullscreen && !this.state.fullscreen &&
-          <button type="button" onClick={this.toggleFullscreen}>{t("practice.fullscreen")}</button>}
+        <button type="button" title={t("practice.focus_hint")} onClick={() => this.setFocus(true)}>
+          {t("practice.focus")}
+        </button>
       </div>
 
       <div className={styles.title}>{this.props.title}</div>

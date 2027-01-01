@@ -165,6 +165,11 @@ export default class TechniquePage extends React.PureComponent {
         event.preventDefault()
         this.goOn()
       },
+      "esc": event => {
+        if (!this.state.running) { return }
+        event.preventDefault()
+        this.stop()
+      },
     }
 
     this.midiButtons = {
@@ -478,7 +483,6 @@ export default class TechniquePage extends React.PureComponent {
       stats={this.state.stats}
       statsTitle={t("technique.stats")}
       toolbar={this.renderToolbar()}
-      keepToolbar={true}
       keyboard={<Keyboard
         lower={range.lower}
         upper={range.upper}

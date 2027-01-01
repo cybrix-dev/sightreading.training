@@ -68,5 +68,32 @@ export class IconMenu extends IconBase {
   path = `<line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line>`
 }
 
+export class IconFullscreen extends IconBase {
+  width = 24
+  height = 24
 
+  svgOpts = {
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: "2",
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+  }
 
+  path = "<polyline points='3 9 3 3 9 3'></polyline><polyline points='15 3 21 3 21 9'></polyline><polyline points='21 15 21 21 15 21'></polyline><polyline points='9 21 3 21 3 15'></polyline>"
+}
+
+export class IconExitFullscreen extends IconBase {
+  width = 24
+  height = 24
+
+  svgOpts = {
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: "2",
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+  }
+
+  path = "<polyline points='9 3 9 9 3 9'></polyline><polyline points='21 9 15 9 15 3'></polyline><polyline points='15 21 15 15 21 15'></polyline><polyline points='3 15 9 15 9 21'></polyline>"
+}
