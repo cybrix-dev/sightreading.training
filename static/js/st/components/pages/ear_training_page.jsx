@@ -1,5 +1,6 @@
 import * as React from "react"
 
+import {setTitle} from "st/globals"
 import {t} from "st/i18n"
 import {trigger} from "st/events"
 
@@ -37,6 +38,10 @@ export default class EarTrainingPage extends React.Component {
         if (this.midiButtons?.stop?.()) { event.preventDefault() }
       },
     }
+  }
+
+  componentDidMount() {
+    setTitle(t("nav.ear_training"))
   }
 
   onMidiMessage(message) {
