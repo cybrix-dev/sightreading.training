@@ -4,8 +4,9 @@ import classNames from "classnames"
 import MersenneTwister from "mersennetwister"
 
 import {
-  CardHolder, RevealButton, NextButton, staffScale
+  CardHolder, RevealButton, NextButton
 } from "st/components/flash_cards/common"
+import {LayoutContext} from "st/components/layout_context"
 import {GStaff, FStaff} from "st/components/staves"
 
 import {
@@ -39,6 +40,9 @@ function shortKeyName(count, mode) {
 }
 
 export default class KeyExercise extends React.PureComponent {
+  // the notes are as big as on the page for reading notes
+  static contextType = LayoutContext
+
   static exerciseName = t("flash_cards.keys")
   static exerciseId = "keys"
   static hasKeyboard = true
@@ -229,7 +233,7 @@ export default class KeyExercise extends React.PureComponent {
             notes={NO_NOTES}
             keySignature={new KeySignature(card.count)}
             noteWidth={100}
-            scale={staffScale()} /> :
+            scale={this.context.scale} /> :
           <div className={styles.key_name}>{this.keyName()}</div>
         }
       </div>

@@ -79,10 +79,10 @@ describe("rhythm layout", function() {
   describe("positions", function() {
     let eachLine = fn => {
       for (let level of RHYTHM_LEVELS) {
-        for (let width of [1100, WIDTH, 460, 360]) {
+        for (let [width, zoom] of [[2200, 1.25], [1400, 1.2], [1100], [WIDTH], [460], [360]]) {
           for (let i = 0; i < 5; i++) {
             let line = randomLine(level)
-            fn(line, layoutLine(line, width), `${width}px ${line.beats}/4 ${line.text}`)
+            fn(line, layoutLine(line, width, zoom), `${width}px ${line.beats}/4 ${line.text}`)
           }
         }
       }
@@ -97,6 +97,17 @@ describe("rhythm layout", function() {
       expect(distances.slice(4).map(d => round(d / beat))).toEqual([0.75, 0.25, 1])
       // the barline is in between
       expect(distances[3]).toBeGreaterThan(beat * 0.5)
+    })
+
+    it("have larger notes in wide layouts, and everything on one row", function() {
+      for (let text of ["4 4 4 4 | 2 2 | 4 4 2 | 1", "8 8 4 2 | 8 8 8 8 2 | 1 | 1"]) {
+        let line = parseLine(4, text)
+        let normal = layoutLine(line, 2200)
+        let larger = layoutLine(line, 2200, 1.25)
+
+        expect(round(larger.unit / normal.unit)).toBe(1.25)
+        expect([larger.rowCount, layoutLine(line, 1400, 1.2).rowCount]).toEqual([1, 1])
+      }
     })
 
     it("put a whole rest in the middle of the measure", function() {
@@ -217,9 +228,9 @@ describe("rhythm layout", function() {
 
     it("fits all note levels into the width with enough room between notes", function() {
       for (let noteLevel of RHYTHM_NOTE_LEVELS) {
-        for (let width of [1100, WIDTH, 460, 360]) {
+        for (let [width, zoom] of [[2200, 1.25], [1400, 1.2], [1100], [WIDTH], [460], [360]]) {
           let line = randomLine(noteLevel)
-          let layout = layoutLine(line, width)
+          let layout = layoutLine(line, width, zoom)
           let context = `${noteLevel.id} ${width}px`
           let positions = [...layout.symbols, ...layout.barlines, ...layout.counts].map(({x}) => x)
 

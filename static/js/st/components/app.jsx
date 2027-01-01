@@ -15,12 +15,14 @@ import SongsPage from "st/components/pages/songs"
 import NotFoundPage from "st/components/pages/not_found"
 import Header from "st/components/header"
 
+import {LayoutContext} from "st/components/layout_context"
 import DevicePickerLightbox from "st/components/device_picker_lightbox"
 
 import {dispatch, trigger} from "st/events"
 import {readConfig, writeConfig} from "st/config"
 import {MidiChannel, findDevice} from "st/midi"
 import {loadMidiButtons, saveMidiButtons, parseButton} from "st/midi_buttons"
+import {loadLayoutChoice, saveLayoutChoice, resolveLayout} from "st/layout_mode"
 import {csrfToken, FRONTEND_ONLY} from "st/globals"
 
 import * as React from "react"
@@ -47,8 +49,14 @@ class Layout extends React.Component {
       forwardMidi: readConfig("defaults:forwardMidi") == 1,
       midiOutputChannel,
       midiButtons: loadMidiButtons(),
+      layout: {
+        ...this.findLayout(loadLayoutChoice()),
+        setChoice: this.setLayoutChoice.bind(this),
+      },
     }
 
+    this.applyLayout(this.state.layout)
+    this.refreshLayout = this.refreshLayout.bind(this)
     this.onMidiButton = this.onMidiButton.bind(this)
 
     if (navigator.requestMIDIAccess) {
@@ -68,6 +76,34 @@ class Layout extends React.Component {
         },
         error => console.warn("failed to get MIDI")) // TODO: we shoudl show some kind of error lightbox possibly?
     }
+  }
+
+  findLayout(choice) {
+    return resolveLayout(choice, { width: window.innerWidth, height: window.innerHeight })
+  }
+
+  // for the styles, see st/global.css
+  applyLayout({mode, scale}) {
+    let root = document.documentElement
+    root.dataset.layout = mode
+    // small windows have their own sizes in the styles
+    root.style.setProperty("--note-scale", Math.max(1, scale))
+  }
+
+  setLayoutChoice(choice) {
+    saveLayoutChoice(choice)
+    this.refreshLayout(null, choice)
+  }
+
+  // called for every change of the window, but most of them don't make a difference
+  refreshLayout(event, choice=this.state.layout.choice) {
+    let previous = this.state.layout
+    let layout = this.findLayout(choice)
+
+    if (["choice", "mode", "scale"].every(name => layout[name] == previous[name])) { return }
+
+    this.applyLayout(layout)
+    this.setState({ layout: {...previous, ...layout} })
   }
 
   loadDefaultSettings() {
@@ -105,6 +141,8 @@ class Layout extends React.Component {
   }
 
   componentDidMount() {
+    window.addEventListener("resize", this.refreshLayout)
+
     dispatch(this, {
       "lightboxClosed": e => this.setState({currentLightbox: null}),
       "closeLightbox": e => this.refs.currentLightbox.close(),
@@ -122,6 +160,8 @@ class Layout extends React.Component {
   }
 
   componentWillUnmount() {
+    window.removeEventListener("resize", this.refreshLayout)
+
     if (this.state.midiInput) {
       console.log(`Unbinding: ${this.state.midiInput.name}`)
       this.state.midiInput.onmidimessage = undefined
@@ -147,7 +187,7 @@ class Layout extends React.Component {
   render() {
     let pageProps = this.pageProps()
 
-    return <div className="page_layout">
+    return <LayoutContext.Provider value={this.state.layout}><div className="page_layout">
       <div className="header_spacer">
         {this.renderHeader()}
       </div>
@@ -202,7 +242,7 @@ class Layout extends React.Component {
       </Routes>
 
       {this.renderCurrentLightbox()}
-    </div>
+    </div></LayoutContext.Provider>
   }
 
   renderCurrentLightbox() {

@@ -1,7 +1,8 @@
 
 import {
-  CardHolder, SelectAllButton, RevealButton, NextButton, staffScale
+  CardHolder, SelectAllButton, RevealButton, NextButton
 } from "st/components/flash_cards/common"
+import {LayoutContext} from "st/components/layout_context"
 
 import * as React from "react"
 import classNames from "classnames"
@@ -25,6 +26,9 @@ import {KeySignature} from "st/music"
 import {GStaff, FStaff, GrandStaff, ChordStaff} from "st/components/staves"
 
 export default class ChordIdentificationExercise extends React.PureComponent {
+  // the notes are as big as on the page for reading notes
+  static contextType = LayoutContext
+
   static exerciseName = t("flash_cards.chord_identification")
   static exerciseId = "chord_identification"
 
@@ -202,7 +206,7 @@ export default class ChordIdentificationExercise extends React.PureComponent {
           keySignature={card.keySignature}
           noteWidth={100}
           noteShaking={false}
-          scale={staffScale()}
+          scale={this.context.scale}
         />
       </div>
     </div>

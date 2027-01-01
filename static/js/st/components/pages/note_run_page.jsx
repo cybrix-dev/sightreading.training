@@ -7,6 +7,7 @@ import ExerciseLayout from "st/components/exercise_layout"
 import Hotkeys from "st/components/hotkeys"
 import Keyboard from "st/components/keyboard"
 import KeyboardSettings from "st/components/keyboard_settings"
+import LayoutSettings from "st/components/layout_settings"
 import Select from "st/components/select"
 import Slider from "st/components/slider"
 import {GStaff, FStaff, GrandStaff} from "st/components/staves"
@@ -40,12 +41,15 @@ import {
   resetNoteRunRecords,
 } from "st/note_run_storage"
 import {PEAK_STAGE_HOLD_MEASURES} from "st/note_run_engine"
-import NoteRunStream from "st/note_run_stream"
+import NoteRunStream, {lookaheadFor} from "st/note_run_stream"
 
 import layoutStyles from "st/components/exercise_layout.module.css"
 import settingsPanelStyles from "st/components/settings_panel.module.css"
 import staffStyles from "st/components/staff.module.css"
 import styles from "./note_run_page.module.css"
+
+// how far the playhead is from the edge of the white area, in pixels
+const PLAYHEAD_LEFT = 260
 
 const TIME_BAR = <div className={staffStyles.time_bar}></div>
 const C_MAJOR = KeySignature.forCount(0)
@@ -295,6 +299,8 @@ class NoteRunSettingsPanel extends React.PureComponent {
           </div>
         </section>
 
+        <LayoutSettings />
+
         <KeyboardSettings
           showComputerKeys={showComputerKeys}
           setShowComputerKeys={setShowComputerKeys}
@@ -312,6 +318,7 @@ export default class NoteRunPage extends React.Component {
     let record = loadNoteRunRecord(saved.track, saved.mode)
 
     this.staffRef = React.createRef()
+    this.staffWrapper = React.createRef()
 
     this.stream = new NoteRunStream({
       onBeat: (beat, opts) => {
@@ -429,9 +436,25 @@ export default class NoteRunPage extends React.Component {
     setTitle(t("nav.note_run"))
     document.addEventListener("click", this.releaseFocus)
     this.preparePreview(this.state.track, this.state.mode, this.state.startStage, this.state.record)
+
+    this.observer = new ResizeObserver(([{target}]) => {
+      this.staffWidth = target.offsetWidth
+      this.refreshLookahead()
+    })
+    this.observer.observe(this.staffWrapper.current)
+  }
+
+  // wide windows show more measures
+  refreshLookahead() {
+    if (!this.staffWidth) { return }
+    this.stream.setLookahead(lookaheadFor(this.staffWidth - PLAYHEAD_LEFT, this.state.pixelsPerBeat))
   }
 
   componentDidUpdate(prevProps, prevState) {
+    if (prevState.pixelsPerBeat !== this.state.pixelsPerBeat) {
+      this.refreshLookahead()
+    }
+
     if (
       prevState.track !== this.state.track ||
       prevState.mode !== this.state.mode ||
@@ -458,6 +481,7 @@ export default class NoteRunPage extends React.Component {
   }
 
   componentWillUnmount() {
+    this.observer.disconnect()
     document.removeEventListener("click", this.releaseFocus)
     if (this.confirmResetTimer) {
       window.clearTimeout(this.confirmResetTimer)
@@ -1146,7 +1170,10 @@ export default class NoteRunPage extends React.Component {
       >
         {this.renderHud()}
 
-        <div className={classNames(staffStyles.staff_wrapper, styles.staff_wrapper)}>
+        <div
+          ref={this.staffWrapper}
+          className={classNames(staffStyles.staff_wrapper, styles.staff_wrapper)}
+        >
           {countIn != null ? (
             <div className={styles.count_in_overlay} role="status" aria-live="polite">
               <span className={styles.count_in_number}>{countIn}</span>

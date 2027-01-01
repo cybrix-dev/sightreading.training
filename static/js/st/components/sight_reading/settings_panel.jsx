@@ -3,6 +3,7 @@ import classNames from "classnames"
 import Slider from "st/components/slider"
 import Select from "st/components/select"
 import KeyboardSettings from "st/components/keyboard_settings"
+import LayoutSettings from "st/components/layout_settings"
 import {trigger} from "st/events"
 import {generatorDefaultSettings, fixGeneratorSettings} from "st/generators"
 import styles from "st/components/settings_panel.module.css"
@@ -78,6 +79,7 @@ export class SettingsPanel extends React.PureComponent {
       </section>
 
       {this.renderHandHints()}
+      <LayoutSettings />
       {this.renderKeyboardSettings()}
     </section>
   }

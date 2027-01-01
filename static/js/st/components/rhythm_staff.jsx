@@ -3,6 +3,7 @@ import * as types from "prop-types"
 import classNames from "classnames"
 
 import {layoutLine} from "st/rhythm_layout"
+import {LayoutContext} from "st/components/layout_context"
 import {BEAT} from "st/rhythms"
 import {WHOLE_NOTE, HALF_NOTE, QUARTER_NOTE, CLEF_G, CLEF_F} from "st/staff_assets"
 import {noteLabel} from "st/note_labels"
@@ -54,6 +55,8 @@ const DIGITS = {
 }
 
 export default class RhythmStaff extends React.PureComponent {
+  static contextType = LayoutContext
+
   static propTypes = {
     line: types.object.isRequired, // see st/rhythms
     showCounting: types.bool,
@@ -141,10 +144,14 @@ export default class RhythmStaff extends React.PureComponent {
   renderLine() {
     let {line} = this.props
 
-    if (this.layoutLine != line || this.layoutWidth != this.state.width) {
+    // smaller windows already have smaller notes because of their width
+    let zoom = Math.max(1, this.context.scale)
+
+    if (this.layoutLine != line || this.layoutWidth != this.state.width || this.layoutZoom != zoom) {
       this.layoutLine = line
       this.layoutWidth = this.state.width
-      this.layout = layoutLine(line, this.state.width)
+      this.layoutZoom = zoom
+      this.layout = layoutLine(line, this.state.width, zoom)
     }
 
     let cursorHeight = line.clef ? PITCHED_CURSOR_HEIGHT : CURSOR_HEIGHT

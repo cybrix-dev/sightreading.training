@@ -13,6 +13,12 @@
     --button-color-highlight: #e0e0e7;
 
     --default-width: 900px;
+
+    /* the exercises, see st/layout_mode. The margin is for when they don't fit */
+    --exercise-width: var(--default-width);
+    --exercise-margin: 0px;
+    --note-scale: 1;
+
     --line-spacing: 30px;
 
     --body-background: #e7e7e7;
@@ -33,6 +39,16 @@
     --rhythm-hint: #2f6fd0;
 
     --header-height: 50px;
+}
+
+:root[data-layout="wide"] {
+    --exercise-width: 1400px;
+    --exercise-margin: 20px;
+}
+
+:root[data-layout="ultrawide"] {
+    --exercise-width: 2200px;
+    --exercise-margin: 20px;
 }
 
 body {

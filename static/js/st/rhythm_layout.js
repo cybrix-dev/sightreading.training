@@ -90,7 +90,7 @@ export function countLine({beats, length, events}) {
   return out
 }
 
-function findSize(shortest, width, isPitched) {
+function findSize(shortest, width, isPitched, zoom) {
   // triplets need less than sixteenth notes, and there are always some of these too
   let beatWidths = BEAT_WIDTHS[shortest] || BEAT_WIDTHS[shortest > BEAT ? BEAT : BEAT / 4]
   let rowStart = isPitched ? PITCHED_ROW_START : ROW_START
@@ -101,7 +101,9 @@ function findSize(shortest, width, isPitched) {
     let unit = width / units
 
     if (unit >= minUnit) {
-      return { columns, unit: Math.min(maxUnit, unit) }
+      // Everything is on one row then, there's enough room for larger notes
+      let limit = columns == 4 ? maxUnit * zoom : maxUnit
+      return { columns, unit: Math.min(limit, unit) }
     }
   }
 }
@@ -170,10 +172,10 @@ function groupBeams(group, stemDir, y) {
 //   triplets: { row, x }
 //   counts: see countLine, with { row, x }
 //   positionAt(ticks): { row, x }
-export function layoutLine(line, width) {
+export function layoutLine(line, width, zoom=1) {
   let isPitched = !!line.clef
   let rowStart = isPitched ? PITCHED_ROW_START : ROW_START
-  let {columns, unit} = findSize(line.shortest, width, isPitched)
+  let {columns, unit} = findSize(line.shortest, width, isPitched, zoom)
   let rowWidth = width / unit
   let measureLength = line.beats * BEAT
   let measureCount = line.length / measureLength

@@ -55,7 +55,7 @@
         /* centered, but the top can still be reached when there isn't enough room */
         margin: auto 0;
         flex: 1;
-        max-width: var(--default-width);
+        max-width: min(100% - 2 * var(--exercise-margin), var(--exercise-width));
         width: 100%;
         /* pages can set this to have the header in the same place no matter how much
          * there is below it */

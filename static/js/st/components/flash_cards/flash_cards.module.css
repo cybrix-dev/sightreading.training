@@ -9,9 +9,16 @@
 
     /* the same as for the notes in st/components/staff.module.css */
     .card_holder {
-        margin: 0 0 20px 0;
+        margin: 0 auto 20px;
         background: white;
         overflow: hidden;
+    }
+
+    /* there's only one card, a wider one would be empty */
+    .card_holder {
+        @media (min-width: 1101px) {
+            max-width: calc(var(--default-width) * var(--note-scale));
+        }
     }
 
     .no_cards_error {

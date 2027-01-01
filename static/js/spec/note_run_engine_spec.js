@@ -8,7 +8,7 @@ import {
 } from "st/note_run_engine"
 import {getStageSpec, MAX_BASE_STAGE} from "st/note_run_levels"
 import {SongNote} from "st/song_note_list"
-import NoteRunStream from "st/note_run_stream"
+import NoteRunStream, {LOOKAHEAD_MEASURES, lookaheadFor} from "st/note_run_stream"
 import {
   loadNoteRunSettings,
   saveNoteRunSettings,
@@ -19,6 +19,26 @@ import {
 } from "st/note_run_storage"
 
 describe("st.note_run_engine", function() {
+  it("has enough measures ahead for wide staves", function() {
+    // the same as always when everything fits
+    expect(lookaheadFor(640, 110)).toBe(LOOKAHEAD_MEASURES)
+    expect(lookaheadFor(1940, 110)).toBe(4)
+    expect(lookaheadFor(1940, 70)).toBe(6)
+
+    let stream = new NoteRunStream()
+    stream.prepare()
+    expect(stream.measures.length).toBe(LOOKAHEAD_MEASURES + 2)
+
+    let first = stream.measures[0]
+    stream.setLookahead(6)
+    expect(stream.measures.length).toBe(8)
+    expect(stream.measures[0]).toBe(first)
+
+    // the ones that are already there stay
+    stream.setLookahead(LOOKAHEAD_MEASURES)
+    expect(stream.measures.length).toBe(8)
+  })
+
   it("speeds up within a stage and promotes to the next stage with a sawtooth tempo drop", function() {
     let engine = new NoteRunEngine({ track: "right", mode: "adaptive", startStage: 1 })
     engine.start()

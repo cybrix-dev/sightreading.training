@@ -41,7 +41,7 @@ const GRAND_SIZES = [
   { columns: 1, spacing: "narrow", minUnit: 0, maxUnit: 10.5 },
 ]
 
-function findSize(shortest, width, isGrand) {
+function findSize(shortest, width, isGrand, zoom) {
   let beatWidths = BEAT_WIDTHS[shortest] || BEAT_WIDTHS[shortest > BEAT ? BEAT : BEAT / 2]
   let staffLeft = isGrand ? GRAND_STAFF_LEFT : SINGLE_STAFF_LEFT
   let rowStart = staffLeft + CLEF_AND_TIME_WIDTH
@@ -51,7 +51,9 @@ function findSize(shortest, width, isGrand) {
     let unit = width / units
 
     if (unit >= minUnit) {
-      return { columns, unit: Math.min(maxUnit, unit) }
+      // Everything is on one row then, there's enough room for larger notes
+      let limit = columns == 4 ? maxUnit * zoom : maxUnit
+      return { columns, unit: Math.min(limit, unit) }
     }
   }
 }
@@ -98,11 +100,11 @@ function findHandBeamGroups(handSymbols, measureLength) {
 //   symbols: events enriched with { idx, row, x, localY, y, staffCenterY, isBeamed, stemDir, stemEnd }
 //   beams: [{ row, hand, from, to, y, stemDir }]
 //   positionAt(ticks): { row, x }
-export function layoutTechniqueLine(line, width) {
+export function layoutTechniqueLine(line, width, zoom=1) {
   let isGrand = line.staff == "grand"
   let staffLeft = isGrand ? GRAND_STAFF_LEFT : SINGLE_STAFF_LEFT
   let rowStart = staffLeft + CLEF_AND_TIME_WIDTH
-  let {columns, unit} = findSize(line.shortest, width, isGrand)
+  let {columns, unit} = findSize(line.shortest, width, isGrand, zoom)
   let rowWidth = width / unit
   let measureLength = line.beats * BEAT
   let measureCount = line.length / measureLength

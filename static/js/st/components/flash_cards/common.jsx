@@ -7,9 +7,6 @@ import classNames from "classnames"
 import {t} from "st/i18n"
 import styles from "./flash_cards.module.css"
 
-// the notes are as big as on the page for reading notes
-export const staffScale = () => window.innerWidth < 1000 ? 0.8 : 1
-
 // for giving up on a card, belongs after the answers to choose from
 export function RevealButton(props) {
   return <button type="button" className="outline" {...props}>{t("flash_cards.reveal")}</button>

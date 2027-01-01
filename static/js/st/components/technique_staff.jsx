@@ -3,6 +3,7 @@ import * as types from "prop-types"
 import classNames from "classnames"
 
 import {layoutTechniqueLine, GRAND_STAFF_OFFSET} from "st/technique_layout"
+import {LayoutContext} from "st/components/layout_context"
 import {BEAT} from "st/rhythms"
 import {WHOLE_NOTE, HALF_NOTE, QUARTER_NOTE, CLEF_G, CLEF_F, BRACE} from "st/staff_assets"
 import {noteLabel} from "st/note_labels"
@@ -30,6 +31,8 @@ const FOUR_PATH = "M130.723 348.758c-5.772 2.667-6.5 4.948-7.034 21.1-2.813 84.4
 const FOUR_DIGIT = { height: 497.7, top: 321.5, width: 353 }
 
 export default class TechniqueStaff extends React.PureComponent {
+  static contextType = LayoutContext
+
   static propTypes = {
     line: types.object.isRequired, // see st/technique
     showFingers: types.bool,
@@ -137,10 +140,14 @@ export default class TechniqueStaff extends React.PureComponent {
   renderLine() {
     let {line} = this.props
 
-    if (this.layoutLine != line || this.layoutWidth != this.state.width) {
+    // smaller windows already have smaller notes because of their width
+    let zoom = Math.max(1, this.context.scale)
+
+    if (this.layoutLine != line || this.layoutWidth != this.state.width || this.layoutZoom != zoom) {
       this.layoutLine = line
       this.layoutWidth = this.state.width
-      this.layout = layoutTechniqueLine(line, this.state.width)
+      this.layoutZoom = zoom
+      this.layout = layoutTechniqueLine(line, this.state.width, zoom)
     }
 
     let {cursorHeight} = this.rowGeometry()

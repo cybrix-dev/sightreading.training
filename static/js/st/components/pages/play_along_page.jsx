@@ -6,6 +6,7 @@ import {Link, useNavigate, useParams} from "react-router-dom"
 
 import Keyboard from "st/components/keyboard"
 import KeyboardSettings from "st/components/keyboard_settings"
+import LayoutSettings from "st/components/layout_settings"
 import StaffSongNotes from "st/components/staff_song_notes"
 import Slider from "st/components/slider"
 import PositionField from "st/components/position_field"
@@ -366,6 +367,8 @@ class PlayAlongSettingsPanel extends React.PureComponent {
             />
           </div>
         </section>
+
+        <LayoutSettings />
 
         <KeyboardSettings
           showComputerKeys={showComputerKeys}
