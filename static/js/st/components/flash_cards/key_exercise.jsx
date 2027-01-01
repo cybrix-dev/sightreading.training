@@ -54,6 +54,7 @@ export default class KeyExercise extends React.PureComponent {
     onMiss: types.func.isRequired,
     onSkip: types.func.isRequired,
     onNextCard: types.func.isRequired,
+    inSession: types.bool,
   }
 
   static levels = KEY_LEVELS.map(({stage, mode}) => ({
@@ -84,6 +85,7 @@ export default class KeyExercise extends React.PureComponent {
   static ExerciseOptions = class extends React.PureComponent {
     static propTypes = {
       updateSettings: types.func.isRequired,
+      inSession: types.bool,
     }
 
     render() {
@@ -106,6 +108,7 @@ export default class KeyExercise extends React.PureComponent {
         </div>
         <p className={styles.task_details}>{t(`keys.task_details.${settings.task}`)}</p>
         <PracticeWeakSetting
+          inSession={this.props.inSession}
           practiceWeak={settings.practiceWeak}
           setPracticeWeak={practiceWeak => this.props.updateSettings({...settings, practiceWeak})} />
       </section>
@@ -139,8 +142,9 @@ export default class KeyExercise extends React.PureComponent {
   }
 
   startDeck() {
-    let {settings} = this.props
-    this.deck = new KeyCardDeck(settings, this.rand, settings.practiceWeak ? this.results : null)
+    let {settings, inSession} = this.props
+    let practiceWeak = settings.practiceWeak || inSession
+    this.deck = new KeyCardDeck(settings, this.rand, practiceWeak ? this.results : null)
 
     return this.nextCard()
   }

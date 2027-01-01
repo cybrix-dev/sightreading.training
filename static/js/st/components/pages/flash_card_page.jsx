@@ -50,6 +50,7 @@ class SettingsPanel extends React.PureComponent {
     setAutoLevel: types.func.isRequired,
     showComputerKeys: types.bool.isRequired,
     setShowComputerKeys: types.func.isRequired,
+    inSession: types.bool,
   }
 
   render() {
@@ -129,6 +130,7 @@ class SettingsPanel extends React.PureComponent {
 
     let ExerciseOptions = this.props.currentExercise.ExerciseOptions
     return <ExerciseOptions
+      inSession={this.props.inSession}
       updateSettings={this.props.updateSettings}
       currentSettings={this.props.currentExerciseSettings} />
   }
@@ -416,6 +418,7 @@ export default class FlashCardPage extends React.PureComponent {
     let Exercise = this.getExercise()
     return <Exercise
       ref={this.exerciseRef}
+      inSession={this.props.inSession}
       onHit={this.onHit}
       onMiss={this.onMiss}
       onSkip={this.onSkip}
@@ -425,6 +428,7 @@ export default class FlashCardPage extends React.PureComponent {
 
   renderSettings(close) {
     return <SettingsPanel
+      inSession={this.props.inSession}
       close={close}
       currentExercise={this.getExercise()}
       currentExerciseSettings={this.state.currentExerciseSettings}

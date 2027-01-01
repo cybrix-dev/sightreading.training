@@ -42,6 +42,20 @@ nach dem Standard General MIDI liegen.
 * **[Gehörbildung](/ear-training)** – Übungen für dein Gehör: Intervalle erkennen und Melodien nachspielen.
 * **[Karteikarten](/flash-cards)** – Zufällige Karten, mit denen du dir Musiktheorie einprägst und sie schneller abrufst: Intervalle, Akkorde und die Vorzeichen der Dur- und Moll-Tonarten. Intervalle und Tonarten kannst du auch am MIDI-Klavier beantworten. Akkorde und Tonarten haben Levels, die nach denselben Regeln wechseln wie beim [Notenlesen](/guide/generators): Die App schlägt sie dir vor oder wechselt von allein. Wie viel du für das nächste Level brauchst, hängt hier aber davon ab, wie viel darin vorkommt: Du musst jeden Akkord zweimal richtig haben, oder jede Tonart zweimal in beiden Schlüsseln, alles hintereinander. Mit **Schwieriges öfter üben** kommen Tonarten, die du oft falsch hattest, zweimal pro Runde dran.
 
+## Übungseinheit
+
+Wenn du nicht selbst aussuchen möchtest, was du übst, klick in der Navigation auf **Üben**.
+Die App stellt dir 10, 20 oder 30 Minuten aus Technik, Rhythmus, Notenlesen und Tonarten
+zusammen. Technik kommt immer zuerst, zum Aufwärmen. Danach geht es mit dem weiter, was
+zuletzt am schwersten war, und dafür gibt es auch mehr Zeit. Du übst auf denselben Seiten wie
+sonst, in den Levels, die du zuletzt benutzt hast. **Schwieriges öfter üben** ist dabei immer
+an.
+
+Die Leiste oben zeigt, wie viel Zeit noch bleibt. Ist sie um, kannst du in Ruhe zu Ende
+spielen und gehst mit **Weiter** zum nächsten Teil. Das geht auch schon früher. Auf anderen
+Seiten und in anderen Tabs steht die Zeit still. Lädst du die Seite neu, endet die Einheit,
+deine Ergebnisse bleiben aber erhalten.
+
 ## Tasten am Computer
 
 Diese Tasten gibt es in allen Übungen:

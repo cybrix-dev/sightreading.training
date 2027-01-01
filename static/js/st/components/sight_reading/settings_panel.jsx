@@ -33,6 +33,7 @@ export class SettingsPanel extends React.PureComponent {
     setAutoLevel: types.func.isRequired,
     practiceWeak: types.bool.isRequired,
     setPracticeWeak: types.func.isRequired,
+    inSession: types.bool,
     handHints: types.object.isRequired, // see st/hand_hints
     setHandHints: types.func.isRequired,
     showComputerKeys: types.bool.isRequired,
@@ -185,6 +186,7 @@ export class SettingsPanel extends React.PureComponent {
         {t("settings.auto_level")}
       </label>
       {this.props.currentGenerator.hasWeights && <PracticeWeakSetting
+        inSession={this.props.inSession}
         practiceWeak={this.props.practiceWeak}
         setPracticeWeak={this.props.setPracticeWeak} />}
     </>
