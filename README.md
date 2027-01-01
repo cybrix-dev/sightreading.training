@@ -34,6 +34,9 @@ Different from the original so far:
 * External MIDI library under Play Along (`/play-along`) that works without a backend: pure-JS Standard MIDI File parser (`.mid`/`.midi`), recursive local folder browsing including subdirectories (File System Access API with IndexedDB persistence, `<input webkitdirectory>` fallback, and drag-and-drop), plus the open difficulty-sorted online piano catalog [quest-piano-catalog](https://github.com/JeremyAley/quest-piano-catalog) (222 pieces with 4 difficulty levels each and 1,200 graded sight-reading pieces)
 * Practice levels that add one new thing at a time. The app suggests a harder or an easier level depending on how it's going, or switches by itself. A bar shows how close the next change is
 * The last used level or settings are remembered
+* Notes, rhythms and key signatures that often go wrong can come up more often
+* The rhythm and technique pages suggest a faster or slower tempo
+* Practice sessions of 10, 20 or 30 minutes (`/session`) that mix technique, rhythm, reading notes and key signatures, with more time for what's difficult
 * The speed can be changed while notes are scrolling
 * The MIDI device for the output is remembered, not only the one for the input
 * The play, stop, record and next buttons of a MIDI keyboard control the exercises. Which ones they are can be learned by pressing them

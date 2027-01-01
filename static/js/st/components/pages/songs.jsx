@@ -1367,7 +1367,7 @@ class SongsPageInner extends React.Component {
   }
 }
 
-export default function SongsPage(props) {
+export default React.forwardRef(function SongsPage(props, ref) {
   const navigate = useNavigate()
-  return <SongsPageInner {...props} navigate={navigate} />
-}
+  return <SongsPageInner {...props} ref={ref} navigate={navigate} />
+})
