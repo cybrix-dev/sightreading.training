@@ -1,13 +1,14 @@
 import * as React from "react"
 
-import classNames from "classnames"
 import MersenneTwister from "mersennetwister"
 import NoSleep from "nosleep.js"
 
-import * as types from "prop-types"
-
 import {SongNoteList} from "st/song_note_list"
+import ExerciseLayout from "st/components/exercise_layout"
+import LayoutSettings from "st/components/layout_settings"
+import EarTrainingSettings, {SettingsGroup} from "st/components/ear_training/settings_panel"
 import Slider from "st/components/slider"
+import TempoSlider from "st/components/tempo_slider"
 import Select from "st/components/select"
 
 import {noteName, parseNote} from "st/music"
@@ -20,9 +21,8 @@ import {setTitle} from "st/globals"
 import {t} from "st/i18n"
 import {noteLabel} from "st/note_labels"
 
-import pageContainerStyles from "../page_container.module.css"
 import parentStyles from "../pages/ear_training_page.module.css"
-import styles from "./melody_recognition_exercise.module.css"
+import settingsPanelStyles from "st/components/settings_panel.module.css"
 
 export default class MelodyRecognitionExercise extends React.Component {
   static exerciseName = "Interval Melodies"
@@ -428,282 +428,183 @@ export default class MelodyRecognitionExercise extends React.Component {
     return !!this.state.playingTimer
   }
 
+  setRandomTranspose() {
+    this.setState({ playbackTranspose: (this.state.rand.int() % 36) - 18 })
+  }
+
   render() {
-    return <div className={styles.melody_recognition_exercise}>
-      <div className={parentStyles.exercise_header}>
-        {this.props.toggleSidebarButton}
-        <h1 className={parentStyles.exercise_label}>{t("intervals.title")}</h1>
+    return <ExerciseLayout
+      className={parentStyles.ear_training_page}
+      title={<strong>{t("ear.learn_intervals")}</strong>}
+      toolbar={this.state.loading ? null : this.renderToolbar()}
+      renderSettings={close => this.renderSettings(close)}
+    >
+      <div className={parentStyles.card}>
+        {this.state.loading ? t("ear.loading") : this.renderCurrentMelody()}
       </div>
-
-      {this.state.loading ?
-        <div className={classNames(pageContainerStyles.page_container, styles.page_container)}>{t("ear.loading")}</div>
-      :
-        <div className={classNames(pageContainerStyles.page_container, styles.page_container)}>
-          {this.renderSongPlayer()}
-          {this.renderIntervalSettings()}
-          {this.renderAutoplayer()}
-        </div>
-      }
-    </div>
+    </ExerciseLayout>
   }
 
-  renderAutoplayer() {
-    let skipButton
-    if (this.state.autoplayTimer) {
-      skipButton = <button
-        onClick={(e) => {
-          this.state.autoplayTimer.stop("skip")
-        }}
-      >{t("intervals.skip")}</button>
-    }
+  renderToolbar() {
+    let {playing, autoplayTimer, playbackBpm} = this.state
 
-
-    return <section className={styles.auto_player}>
-      <h3>{t("intervals.autoplay")}</h3>
-      <p>{t("intervals.autoplay_details")}</p>
-
-      <fieldset className={styles.autoplay_options}>
-        <legend>{t("intervals.autoplay_options")}</legend>
-        <ul >
-          <li>
-            <label>
-              <input
-                checked={this.state.autoplayRandomizeRoot}
-                onChange={e => {
-                  this.setState({
-                    autoplayRandomizeRoot: e.target.checked
-                  })
-                }}
-                type="checkbox" />
-                <span className="input_label">{t("intervals.random_transpose")}</span>
-            </label>
-          </li>
-          <li>
-            <label>
-              <span className="input_label">{t("intervals.playback_mode")}</span>
-              <Select
-                value={this.state.autoplayIntervalOrder}
-                onChange={(v) => this.setState({ autoplayIntervalOrder: v })}
-                options={["default", "reverse", "harmonic"].map(value => ({
-                  name: t(`intervals.order.${value}`), value
-                }))}
-              />
-            </label>
-          </li>
-        </ul>
-      </fieldset>
-
-      <p>
+    return <>
+      <div className={parentStyles.buttons}>
         <button
-          onClick={(e) => {
-            e.preventDefault()
-            this.toggleAutoplay()
-          }}
-          >{this.state.autoplayTimer ? t("ear.stop") : t("intervals.start_autoplay")}</button>
-        {" "}
-        {skipButton}
-      </p>
-    </section>
-  }
-
-  renderSongPlayer() {
-    let current = this.state.currentMelody
-
-    let currentSongTools
-    if (current) {
-      let currentSong = this.state.melodySongs[current.song]
-
-      let stopSong
-      if (this.state.playingTimer && !this.state.autoplayTimer) {
-        stopSong = <button
           type="button"
-          onClick={e => this.state.playingTimer.stop() }>{t("ear.stop")}</button>
-      }
+          disabled={!!(playing || autoplayTimer)}
+          onClick={() => this.nextMelody()}>{t("intervals.next_melody")}</button>
 
-      let firstNote = noteName(parseNote(currentSong[0].note) + this.state.playbackTranspose)
+        <button
+          type="button"
+          className={autoplayTimer ? undefined : "outline"}
+          title={t("intervals.autoplay_details")}
+          onClick={() => this.toggleAutoplay()}>
+          {autoplayTimer ? t("ear.stop") : t("intervals.start_autoplay")}
+        </button>
 
-      let disabled = !!(this.state.playing || this.state.autoplayTimer)
-
-      let title = `${t(`interval.${current.interval}`)} - ${current.title} (${noteLabel(firstNote)})`
-      if (this.state.autoplayState == "playingInterval") {
-        title = t("intervals.listen")
-      }
-
-      currentSongTools = <div className={styles.current_song}>
-        <details>
-          <summary>{t("intervals.show_title")}</summary>
-          <div className={styles.song_title}>{title}</div>
-        </details>
-
-        <div className={styles.song_controls}>
-          <button
-            disabled={disabled}
-            type="button"
-            onClick={e => {
-              this.playCurrentRoot()
-            }}>{t("intervals.play_root")}</button>
-
-          <button
-            disabled={disabled}
-            type="button"
-            onClick={e => {
-              this.playCurrentInterval()
-            }}
-            >{t("intervals.play_interval")}</button>
-
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={e => {
-              this.playCurrentSong()
-          }}>{t("intervals.play_melody")}</button>
-          {stopSong}
-        </div>
+        {autoplayTimer && <button
+          type="button"
+          className="outline"
+          onClick={() => this.skipMelody()}>{t("intervals.skip")}</button>}
       </div>
-    } else {
-      currentSongTools = <div className={styles.current_song}>
-        <p>{t("intervals.press_next")}</p>
-      </div>
+
+      <TempoSlider
+        isBpm
+        min={40}
+        max={160}
+        defaultValue={90}
+        onChange={playbackBpm => this.setState({ playbackBpm })}
+        value={playbackBpm} />
+    </>
+  }
+
+  renderCurrentMelody() {
+    let {currentMelody, melodySongs, playing, playingTimer, autoplayTimer, autoplayState} = this.state
+
+    if (!currentMelody) {
+      return <p>{t("intervals.press_next")}</p>
     }
 
-    let disabled = !!(this.state.playing || this.state.autoplayTimer)
+    let [firstNote] = melodySongs[currentMelody.song]
+    let first = noteLabel(noteName(parseNote(firstNote.note) + this.state.playbackTranspose))
 
-    return <div className={styles.song_selector}>
-      <div className={styles.global_controls}>
-        <button
-          disabled={disabled}
-          onClick={(e) => { this.nextMelody() }}>{t("intervals.next_melody")}</button>
+    let disabled = !!(playing || autoplayTimer)
+    let button = (text, onClick) =>
+      <button type="button" className="outline" disabled={disabled} onClick={onClick}>{text}</button>
 
-        <label
-          className={parentStyles.slider_group}
-          onDoubleClick={() => this.setState({ playbackBpm: 90 })}
-        >
-          <span>BPM</span>
-          <Slider
-            min={40}
-            max={160}
-            defaultValue={90}
-            onChange={(value) => {
-              this.setState({ playbackBpm: value })
-            }}
-            value={this.state.playbackBpm} />
-          <code>{this.state.playbackBpm}</code>
-        </label>
+    return <>
+      <details>
+        <summary>{t("intervals.show_title")}</summary>
+        <div className={parentStyles.solution}>
+          {autoplayState == "playingInterval" ?
+            t("intervals.listen") :
+            `${t(`interval.${currentMelody.interval}`)} - ${currentMelody.title} (${first})`}
+        </div>
+      </details>
 
-        <label
-          className={parentStyles.slider_group}
+      <div className={parentStyles.card_buttons}>
+        {button(t("intervals.play_root"), () => this.playCurrentRoot())}
+        {button(t("intervals.play_interval"), () => this.playCurrentInterval())}
+        {button(t("intervals.play_melody"), () => this.playCurrentSong())}
+        {playingTimer && !autoplayTimer &&
+          <button type="button" onClick={() => playingTimer.stop()}>{t("ear.stop")}</button>}
+      </div>
+    </>
+  }
+
+  renderSettings(close) {
+    return <EarTrainingSettings close={close}>
+      {this.renderIntervalSettings()}
+
+      <SettingsGroup title={t("intervals.transpose")}>
+        <div
+          className={parentStyles.slider_row}
           onDoubleClick={e => {
-            if (e.target.closest("button")) return
+            if (e.target.closest("button:not([class*=slider])")) { return }
             this.setState({ playbackTranspose: 0 })
           }}
         >
-          <span>{t("intervals.transpose")}</span>
           <Slider
             min={-24}
             max={24}
             defaultValue={0}
-            onChange={(value) => {
-              this.setState({ playbackTranspose: value })
-            }}
+            onChange={playbackTranspose => this.setState({ playbackTranspose })}
             value={this.state.playbackTranspose} />
           <code>{this.state.playbackTranspose}</code>
           <button
-          type="button"
-          title={t("intervals.randomize_transpose")}
-            onClick={e=>
-              this.setState({
-                playbackTranspose: (this.state.rand.int() % 36) - 18
-              })
-            }
-            className={parentStyles.shuffle_button}>
-              <IconShuffle width={16} height={16} />
-            </button>
+            type="button"
+            className="outline"
+            title={t("intervals.randomize_transpose")}
+            onClick={() => this.setRandomTranspose()}>
+            <IconShuffle width={16} height={16} />
+          </button>
+        </div>
+      </SettingsGroup>
+
+      <SettingsGroup title={t("intervals.autoplay")} hint={t("intervals.autoplay_details")}>
+        <label className={settingsPanelStyles.checkbox_row}>
+          <input
+            type="checkbox"
+            checked={this.state.autoplayRandomizeRoot}
+            onChange={e => this.setState({ autoplayRandomizeRoot: e.target.checked })} />
+          {" "}
+          {t("intervals.random_transpose")}
         </label>
-      </div>
-      {currentSongTools}
-    </div>
+      </SettingsGroup>
+
+      <SettingsGroup title={t("intervals.playback_mode")}>
+        <Select
+          className={parentStyles.select}
+          value={this.state.autoplayIntervalOrder}
+          onChange={autoplayIntervalOrder => this.setState({ autoplayIntervalOrder })}
+          options={["default", "reverse", "harmonic"].map(value => ({
+            name: t(`intervals.order.${value}`), value
+          }))} />
+      </SettingsGroup>
+
+      <LayoutSettings />
+    </EarTrainingSettings>
   }
 
   renderIntervalSettings() {
-    let inputs = MelodyRecognitionExercise.melodies.map((m) => {
-      let key = `${m.interval}-${m.direction}`
+    let {melodies} = MelodyRecognitionExercise
+    let {enabledIntervals} = this.state
+    let keyFor = ({interval, direction}) => `${interval}-${direction}`
 
-      return <li key={key} title={m.title}>
-        <label>
-          <input
-            type="checkbox"
-            onChange={e => {
-              this.setState({
-                enabledIntervals: {
-                  ...this.state.enabledIntervals,
-                  [key]: e.target.checked,
-                }
-              })
-            }}
-            checked={this.state.enabledIntervals[key] || false} />
-          {" "}
-          <span className="label">{t(`interval.${m.interval}`)} {t(`direction.${m.direction}`)}</span>
-        </label>
-      </li>
-    })
+    let enableButton = (text, isEnabled) => <button
+      type="button"
+      className={settingsPanelStyles.toggle_option}
+      onClick={() => this.setState({
+        enabledIntervals: Object.fromEntries(melodies.filter(isEnabled).map(m => [keyFor(m), true]))
+      })}>{text}</button>
 
-    let enabledFiltered = fn => {
-      let keys = MelodyRecognitionExercise.melodies
-        .filter(fn)
-        .map(m => `${m.interval}-${m.direction}`)
+    return <SettingsGroup title={t("intervals.intervals")}>
+      <ul className={parentStyles.intervals}>
+        {melodies.map(melody => {
+          let key = keyFor(melody)
 
-      let enabled = {}
-      for (let key of keys) {
-        enabled[key] = true
-      }
+          return <li key={key} title={melody.title}>
+            <label>
+              <input
+                type="checkbox"
+                checked={enabledIntervals[key] || false}
+                onChange={e => this.setState({
+                  enabledIntervals: {...enabledIntervals, [key]: e.target.checked}
+                })} />
+              {" "}
+              {t(`interval.${melody.interval}`)} {t(`direction.${melody.direction}`)}
+            </label>
+          </li>
+        })}
+      </ul>
 
-      return enabled
-    }
-
-    let toggleAllButton = null
-    // if it's empty add a toggle all button
-    if (Object.keys(this.state.enabledIntervals || {}).length == 0) {
-      toggleAllButton = <button
-        type="button"
-        onClick={e => this.setState({ enabledIntervals: enabledFiltered(m => true)})}
-        >{t("intervals.all_on")}</button>
-    } else {
-      toggleAllButton = <button
-        type="button"
-        onClick={e => this.setState({ enabledIntervals: {} })}
-        >{t("intervals.all_off")}</button>
-    }
-
-    return <section className={styles.interval_settings}>
-      <fieldset className={styles.enabled_intervals}>
-        <legend>{t("intervals.intervals")}</legend>
-
-        <ul>
-          {inputs}
-        </ul>
-
-        <div className="button_toggles">
-          {toggleAllButton}
-          {" "}
-          <button
-            type="button"
-            onClick={e =>
-              this.setState({
-                enabledIntervals: enabledFiltered(m => m.direction == "asc")
-              })
-            }
-            >{t("intervals.all_ascending")}</button>
-          {" "}
-          <button
-            type="button"
-            onClick={e =>
-              this.setState({
-                enabledIntervals: enabledFiltered(m => m.direction == "desc")
-              })
-            }
-            >{t("intervals.all_descending")}</button>
-        </div>
-      </fieldset>
-    </section>
+      <div className={settingsPanelStyles.button_group}>
+        {enableButton(t("intervals.all_on"), () => true)}
+        {enableButton(t("intervals.all_off"), () => false)}
+        {enableButton(t("intervals.all_ascending"), m => m.direction == "asc")}
+        {enableButton(t("intervals.all_descending"), m => m.direction == "desc")}
+      </div>
+    </SettingsGroup>
   }
 }

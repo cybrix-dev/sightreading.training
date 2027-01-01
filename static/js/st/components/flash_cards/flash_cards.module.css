@@ -1,11 +1,6 @@
 .flash_card_page {
-    /* the header is where it is when reading notes on a single staff, that page has
-     * this height. Without a keyboard there's more space to center it in */
-    --centered-height: calc(404px + var(--keyboard-height));
-
-    &:global(.keyboard_open) {
-        --centered-height: 404px;
-    }
+    /* so that the card doesn't move when there's something below it */
+    --exercise-height: 330px;
 
     /* the same as for the notes in st/components/staff.module.css */
     .card_holder {

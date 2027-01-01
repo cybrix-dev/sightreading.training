@@ -1,60 +1,78 @@
 .ear_training_page {
-    @media (min-width: 900px) {
-        .toggle_sidebar_button {
-            display: none;
+    /* the buttons stay where they are when there's more on the card */
+    --exercise-height: 330px;
+
+    /* the same as for the notes in st/components/staff.module.css */
+    .card {
+        box-sizing: border-box;
+        min-height: 230px;
+        padding: 30px 40px;
+        background: white;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        text-align: center;
+        font-size: 16px;
+        line-height: 1.5;
+
+        @media (max-width: 640px) {
+            padding: 20px;
+        }
+
+        h3, p {
+            margin: 0;
+        }
+
+        summary {
+            cursor: pointer;
+            font-weight: bold;
         }
     }
 
-    .exercise_header {
-        padding: 20px;
+    .card_buttons {
         display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+    }
+
+    .solution {
+        margin-top: 8px;
+        font-size: 18px;
+        font-weight: bold;
+    }
+
+    .instructions {
+        max-width: 600px;
+
+        p {
+            margin-top: 8px;
+        }
+    }
+
+    .status {
+        min-height: 24px;
+    }
+
+    .buttons {
+        display: flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: 10px;
-
-        @media (max-width: 900px) {
-            padding-bottom: 0;
-        }
-
-        > .exercise_label {
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            font-size: 1.5em;
-            margin: 0;
-
-            @media (max-width: 900px) {
-                font-size: 1.2em;
-            }
-        }
     }
 
-    .warning {
-        color: var(--error-color);
-        font-weight: bold;
-        margin-bottom: 20px;
-    }
+    /* in the settings */
 
-    .choose_device {
-        h3 {
-            margin-top: 0;
-        }
-    }
-
-    .slider_group {
-        flex: 1;
-        border: 1px solid var(--border-color);
-        border-radius: 3px;
+    .slider_row {
         display: flex;
         align-items: center;
-        gap: 2px;
-        min-height: 26px;
+        gap: 6px;
+        margin: 0 10px;
 
-        > span {
-            font-size: 12px;
-            font-weight: bold;
-            &:first-child {
-                padding-left: 5px;
-            }
+        > :global(.slider_component) {
+            flex: 1;
         }
 
         code {
@@ -62,63 +80,28 @@
             text-align: center;
         }
 
-        > .shuffle_button {
+        button {
             padding: 2px 8px;
-            border: 0;
-            border-radius: 0;
-            font-size: 12px;
-            align-self: stretch;
-        }
-
-        > :global(.slider_component) {
-            flex: 1;
-            min-width: 0;
-
-            :global(.slider_track) {
-                flex: 1;
-                min-width: 0;
-            }
+            display: flex;
         }
     }
 
-    fieldset {
-        border: 1px solid #ddd;
-        legend {
-            font-size: 13px;
-            font-weight: bold;
-            text-transform: uppercase;
-            color: #666;
+    .checkbox {
+        margin-top: 8px;
+    }
+
+    .intervals {
+        list-style: none;
+        margin: 0 10px 10px;
+        padding: 0;
+        font-size: 14px;
+
+        li {
+            margin-bottom: 4px;
         }
     }
 
-    .range_picker {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 10px;
-
-        button  {
-            &.active {
-                background-color: color-mix(in oklab, var(--button-color), white 10%);
-                box-shadow: 0 0 0 2px color-mix(in oklab, var(--border-color), black 20%);
-            }
-        }
-
-        .current_range {
-            margin-left: auto;
-        }
+    .select {
+        display: block;
     }
-
-    .confirm_buttons {
-        display: flex;
-        margin-top: 20px;
-
-        .spacer {
-            flex: 1;
-        }
-    }
-}
-
-.page_container {
-    /* placeholder for choose_device combined class */
 }

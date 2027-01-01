@@ -156,7 +156,6 @@ describe("st.play_along_tracks", function() {
         metronomeEnabled: true,
         metronomeVolume: 100,
         countInEnabled: true,
-        keyboardOpen: true,
       })
 
       savePlayAlongSettings({
@@ -168,7 +167,6 @@ describe("st.play_along_tracks", function() {
         metronomeEnabled: false,
         metronomeVolume: 65,
         countInEnabled: false,
-        keyboardOpen: false,
       })
 
       expect(loadPlayAlongSettings()).toEqual({
@@ -180,7 +178,6 @@ describe("st.play_along_tracks", function() {
         metronomeEnabled: false,
         metronomeVolume: 65,
         countInEnabled: false,
-        keyboardOpen: false,
       })
     } finally {
       if (mocked) {

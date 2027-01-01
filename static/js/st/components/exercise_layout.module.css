@@ -2,20 +2,14 @@
     background: var(--body-background);
 
     .workspace {
-        display: flex;
-
-        @media (max-width: 1100px) {
-            display: block;
-        }
-
-        justify-content: center;
-        align-items: flex-start;
         position: absolute;
         top: 50px;
         left: 0;
         right: 0;
         bottom: 0;
         overflow: auto;
+        /* in the same place with and without a scrollbar */
+        scrollbar-gutter: stable;
     }
 
     &:global(.keyboard_open) .workspace {
@@ -52,35 +46,49 @@
     }
 
     .workspace_wrapper {
-        /* centered, but the top can still be reached when there isn't enough room */
-        margin: auto 0;
-        flex: 1;
-        max-width: min(100% - 2 * var(--exercise-margin), var(--exercise-width));
-        width: 100%;
-        /* pages can set this to have the header in the same place no matter how much
-         * there is below it */
-        height: var(--centered-height, auto);
+        margin: 0 auto;
+        max-width: min(100% - 2 * var(--exercise-margin), var(--page-width, var(--exercise-width)));
+        min-height: 100%;
+        display: flex;
+        flex-direction: column;
 
         @media (max-width: 1100px) {
+            /* the margin of the header would add to the height otherwise */
+            display: flow-root;
             max-width: none;
-            height: auto;
         }
     }
 
+    /* centered below the header, but the top can still be reached when there isn't enough
+     * room. Pages can set the height to keep it in place when something in it changes */
+    .exercise {
+        margin: auto 0;
+        min-height: var(--exercise-height, auto);
+
+        @media (max-width: 1100px) {
+            min-height: 0;
+        }
+    }
+
+    /* in the same place on every page, no matter how much there is below it */
     .header {
-        margin-bottom: 20px;
+        margin: 10px 0;
+        /* as high as the stats, not every page has them */
+        min-height: 54px;
         display: flex;
         flex-wrap: wrap;
         align-items: center;
 
         @media (max-width: 1100px) {
-            margin-top: 20px;
             padding-left: 20px;
             padding-right: 20px;
         }
 
         .header_buttons {
-            white-space: nowrap;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 4px;
         }
 
         .title {
@@ -107,7 +115,8 @@
     }
 
     .toolbar {
-        margin: 20px 0;
+        /* there's room for the button in the corner below it */
+        margin: 10px 0 40px;
         /* the same with and without anything in it, so that nothing moves */
         min-height: 28px;
         display: flex;
@@ -118,16 +127,11 @@
 
         @media (max-width: 1100px) {
             padding: 0 20px;
-            margin-bottom: 40px;
         }
 
         @media (max-width: 500px) {
             flex-direction: column;
             align-items: flex-end;
-        }
-
-        > :global(.slider_input) {
-            margin: 0;
         }
     }
 

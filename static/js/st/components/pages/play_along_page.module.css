@@ -1,82 +1,43 @@
 .play_along_page {
-    background: var(--body-background);
+    /* more than for the other exercises, entire songs are played here */
+    --page-width: max(1100px, var(--exercise-width));
+    --exercise-margin: 20px;
 
-    .play_along_workspace {
-        position: absolute;
-        top: var(--header-height);
-        left: 0;
-        right: 0;
-        bottom: 0;
-        overflow: auto;
-        padding: 16px 20px 52px 20px;
-        box-sizing: border-box;
+    &.full_width {
+        --page-width: 100%;
+    }
 
-        @media (max-width: 900px) {
-            padding: 10px 0 48px 0;
+    /* only for choosing something else, see st/components/exercise_layout */
+    :global(.focus_mode) & {
+        .song_details, .song_tracks_bar {
+            display: none;
         }
     }
 
-    &:global(.settings_open) .play_along_workspace {
-        left: var(--settings-panel-width);
-    }
-
-    &:global(.keyboard_open) .play_along_workspace {
-        bottom: var(--keyboard-height);
-        @media (max-width: 1100px) {
-            bottom: var(--keyboard-height-short);
-        }
-        @media (max-width: 800px) {
-            bottom: var(--keyboard-height-very-short);
-        }
-    }
-
-    .workspace_inner {
-        max-width: max(1100px, var(--exercise-width));
-        width: 100%;
-        margin: 0 auto;
-    }
-
-    &.full_width .workspace_inner {
-        max-width: none;
-    }
-
-    .page_header {
+    .song_details {
         background: white;
-        padding: 14px 24px 12px 24px;
+        padding: 10px 24px;
         border-bottom: 1px solid #ececf2;
-        border-radius: 4px 4px 0 0;
 
         @media (max-width: 900px) {
-            padding: 12px 16px;
-            border-radius: 0;
-        }
-
-        h2 {
-            font-size: 20px;
-            margin: 0;
+            padding: 10px 16px;
         }
     }
 
-    .header_top_row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 10px;
-    }
-
-    .header_actions_left {
+    .song_details_row {
         display: flex;
         align-items: center;
         flex-wrap: wrap;
-        gap: 10px;
+        gap: 8px;
     }
 
-    .header_meta_block {
-        margin-top: 10px;
+    /* the names of songs can be longer than the page */
+    .title {
+        white-space: normal;
     }
 
     .back_link {
+        margin-left: 6px;
         font-size: 13px;
         font-weight: bold;
         text-decoration: none;
@@ -92,13 +53,6 @@
         gap: 6px;
         font-size: 13px;
         padding: 4px 10px;
-    }
-
-    .external_title_row {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 8px;
     }
 
     .header_grade_badge {
@@ -119,18 +73,11 @@
         border-radius: 4px;
     }
 
-    .external_subtitle {
-        font-size: 13px;
-        color: #666;
-        margin-top: 4px;
-    }
-
     .level_switcher {
         display: flex;
         align-items: center;
         flex-wrap: wrap;
         gap: 6px;
-        margin-top: 10px;
     }
 
     .level_switcher_label {
@@ -298,11 +245,9 @@
 
     .staff_wrapper {
         margin-bottom: 0;
-        border-radius: 0 0 4px 4px;
         padding: 18px 24px 16px 24px;
 
         @media (max-width: 900px) {
-            border-radius: 0;
             padding: 14px 16px;
         }
     }
@@ -445,13 +390,11 @@
     }
 
     .transport_controls {
+        flex: 1;
         display: flex;
         align-items: center;
         flex-wrap: wrap;
         gap: 10px;
-        margin-top: 14px;
-        padding-top: 12px;
-        border-top: 1px solid #ececf2;
 
         .rewind_btn {
             flex-shrink: 0;
@@ -493,18 +436,6 @@
             text-align: center;
             flex-shrink: 0;
         }
-
-        .spacer {
-            flex: 1;
-            min-width: 10px;
-        }
-
-        .transport_slider {
-            width: 220px;
-            height: 30px;
-            margin: 0;
-            flex-shrink: 0;
-        }
     }
 
     .empty_tracks {
@@ -535,23 +466,6 @@
     &:not(.has_song) {
         .song_error {
             padding: 20px 0;
-        }
-    }
-
-    .keyboard_toggle {
-        position: absolute;
-        z-index: 2;
-        bottom: 10px;
-        right: 10px;
-    }
-
-    &:global(.keyboard_open) .keyboard_toggle {
-        bottom: calc(var(--keyboard-height) + 5px);
-        @media (max-width: 1100px) {
-            bottom: calc(var(--keyboard-height-short) + 5px);
-        }
-        @media (max-width: 800px) {
-            bottom: calc(var(--keyboard-height-very-short) + 5px);
         }
     }
 

@@ -11,7 +11,7 @@ Practice playing rhythms at first sight. You'll see four measures, hear the metr
 3. **Play along** -- Start with the space key. After the count-in, play with the metronome.
 4. **Compare** -- Every note shows how it went.
 
-Press the space key again to go through the entire exercise without the mouse: a line with mistakes is repeated, and there's a new one after a line without any. The record button of a MIDI keyboard does the same, and its next button skips a line, see [Using a MIDI Keyboard](/about).
+Press the space key again to go through the entire exercise without the mouse: a line with mistakes is repeated, and there's a new one after a line without any. The record button of a MIDI keyboard does the same, and its next button or the right arrow key skips a line, see [Using a MIDI Keyboard](/about).
 
 If you don't know what a line should sound like, use **Listen**.
 

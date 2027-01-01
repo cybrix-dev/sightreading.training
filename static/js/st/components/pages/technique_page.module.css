@@ -1,10 +1,4 @@
 .technique_page {
-    --centered-height: auto;
-
-    > :first-child > :first-child {
-        padding-top: 12px;
-    }
-
     .checklist {
         margin: 0 0 8px 0;
 
@@ -33,14 +27,6 @@
         flex-wrap: wrap;
         align-items: center;
         gap: 10px;
-    }
-
-    .tempo {
-        margin: 0 auto 0 10px;
-
-        @media (max-width: 500px) {
-            margin-left: 0;
-        }
     }
 
     .sound_error {

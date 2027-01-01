@@ -85,12 +85,12 @@ export default class Header extends React.Component {
           <span className={styles.username}>
             {session.currentUser.username}
           </span>
-          <a href="#" onClick={this.props.doLogout}>Log out</a>
+          <a href="#" onClick={this.props.doLogout}>{t("nav.log_out")}</a>
         </div>
       } else if (!FRONTEND_ONLY) {
         accountArea = <div className={classNames(styles.account_area, styles.logged_out)}>
-          <NavLink to="/login" {...toggleActive}>Log in</NavLink>
-          <NavLink to="/register" {...toggleActive}>Register</NavLink>
+          <NavLink to="/login" {...toggleActive}>{t("nav.log_in")}</NavLink>
+          <NavLink to="/register" {...toggleActive}>{t("nav.register")}</NavLink>
         </div>
       }
 
@@ -136,14 +136,14 @@ export default class Header extends React.Component {
       userPanel = <div className={styles.right_section} key="user_in">
         {session.currentUser.username}
         {" " }
-        <a href="#" onClick={this.props.doLogout}>Log out</a>
+        <a href="#" onClick={this.props.doLogout}>{t("nav.log_out")}</a>
       </div>
 
     } else if (!FRONTEND_ONLY) { // accounts need the server
       userPanel = <div className={styles.right_section} key="user_out">
-        <NavLink to="/login" {...toggleActive}>Log in</NavLink>
-        {" or "}
-        <NavLink to="/register" {...toggleActive}>Register</NavLink>
+        <NavLink to="/login" {...toggleActive}>{t("nav.log_in")}</NavLink>
+        {" · "}
+        <NavLink to="/register" {...toggleActive}>{t("nav.register")}</NavLink>
       </div>
     }
 
@@ -160,8 +160,8 @@ export default class Header extends React.Component {
       <NavLink end key="rhythm" to="/rhythm" {...toggleActive}>{t("nav.rhythm")}</NavLink>,
       <NavLink end key="note-run" to="/run" {...toggleActive}>{t("nav.note_run")}</NavLink>,
       <NavLink end key="technique" to="/technique" {...toggleActive}>{t("nav.technique")}</NavLink>,
-      <NavLink end key="ear-training" to="/ear-training/interval-melodies" {...toggleActive}>{t("nav.ear_training")}</NavLink>,
-      <NavLink end key="flash-cards" to="/flash-cards/note-math" {...toggleActive}>{t("nav.flash_cards")}</NavLink>,
+      <NavLink key="ear-training" to="/ear-training" {...toggleActive}>{t("nav.ear_training")}</NavLink>,
+      <NavLink key="flash-cards" to="/flash-cards" {...toggleActive}>{t("nav.flash_cards")}</NavLink>,
       <NavLink key="play-along" to="/play-along" {...toggleActive}>{t("nav.play_along")}</NavLink>,
       <NavLink end key="about" to="/about" {...toggleActive}>{t("nav.guide")}</NavLink>,
     ]

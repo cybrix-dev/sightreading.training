@@ -10,7 +10,7 @@
     left: 0;
     top: var(--header-height);
     bottom: 0;
-    background: #D6D6D6;
+    background: var(--settings-panel-background);
     width: var(--settings-panel-width);
     border-right: 2px solid var(--border-color);
     z-index: 1;

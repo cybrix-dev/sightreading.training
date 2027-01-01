@@ -12,7 +12,7 @@ import LevelMessage from "st/components/level_message"
 import PostureChecklist from "st/components/posture_checklist"
 import RhythmStaff from "st/components/rhythm_staff"
 import Select from "st/components/select"
-import Slider from "st/components/slider"
+import TempoSlider from "st/components/tempo_slider"
 import TechniqueFeedback from "st/components/technique_feedback"
 import TechniqueStaff from "st/components/technique_staff"
 
@@ -44,7 +44,6 @@ import {t} from "st/i18n"
 
 import layoutStyles from "st/components/exercise_layout.module.css"
 import settingsPanelStyles from "st/components/settings_panel.module.css"
-import sliderStyles from "st/components/slider.module.css"
 import styles from "./technique_page.module.css"
 
 const LAST_NOTE_TIME = 300
@@ -168,6 +167,7 @@ export default class TechniquePage extends React.PureComponent {
         event.preventDefault()
         this.goOn()
       },
+      "right": () => this.next(),
       "esc": event => {
         if (!this.state.running) { return }
         event.preventDefault()
@@ -220,7 +220,6 @@ export default class TechniquePage extends React.PureComponent {
 
   componentDidMount() {
     setTitle(t("nav.technique"))
-    document.addEventListener("click", this.releaseFocus)
     this.clock.load().catch(() => {})
   }
 
@@ -238,16 +237,8 @@ export default class TechniquePage extends React.PureComponent {
   }
 
   componentWillUnmount() {
-    document.removeEventListener("click", this.releaseFocus)
     clearTimeout(this.startedExerciseTimeout)
     this.clock.close()
-  }
-
-  releaseFocus(event) {
-    let isMouse = event.detail > 0
-    if (isMouse && document.activeElement?.matches("button, input[type=checkbox]")) {
-      document.activeElement.blur()
-    }
   }
 
   onMidiMessage(message) {
@@ -626,21 +617,14 @@ export default class TechniquePage extends React.PureComponent {
         )}
       </div>
 
-      <span
-        className={classNames(sliderStyles.slider_input, styles.tempo)}
-        title={t("rhythm.bpm")}
-        onDoubleClick={() => { if (!measuring) this.setBpm(DEFAULT_TECHNIQUE_BPM) }}
-      >
-        <span className={sliderStyles.slider_label}>{t("practice.speed")}</span>
-        <Slider
-          min={MIN_BPM}
-          max={MAX_BPM}
-          defaultValue={DEFAULT_TECHNIQUE_BPM}
-          onChange={this.setBpm}
-          disabled={!!measuring}
-          value={measuring ? LATENCY_BPM : bpm} />
-        <span className={sliderStyles.slider_value}>{measuring ? LATENCY_BPM : bpm}</span>
-      </span>
+      <TempoSlider
+        isBpm
+        min={MIN_BPM}
+        max={MAX_BPM}
+        defaultValue={DEFAULT_TECHNIQUE_BPM}
+        onChange={this.setBpm}
+        disabled={!!measuring}
+        value={measuring ? LATENCY_BPM : bpm} />
     </>
   }
 

@@ -71,6 +71,21 @@
         background: var(--border-color);
         color: white;
         min-width: 30px;
+        padding: 0 4px;
         text-align: center;
+        white-space: nowrap;
+    }
+}
+
+.tempo_slider {
+    flex: none;
+    width: 230px;
+    /* on the right, the buttons are on the other side */
+    margin: 0 0 0 auto;
+
+    .slider_value {
+        box-sizing: border-box;
+        /* the same for two and three digits */
+        min-width: 66px;
     }
 }
