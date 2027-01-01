@@ -1,0 +1,55 @@
+---
+description: Structure and language of pull request titles and descriptions
+alwaysApply: true
+---
+
+# Pull request descriptions
+
+Apply this whenever you create a pull request or edit its title or description.
+Also update the description when later commits change what the PR does.
+
+- Write the title, headings and text in **English**, even if the chat is in another language.
+- The description has **exactly these two `##` sections**, in this order.
+
+```markdown
+## Functional changes
+
+What is different for the user of the app.
+
+## Implementation overview
+
+Rough summary of what changed in the code.
+```
+
+## Functional changes
+
+- Describe the user's view: pages, controls, behavior, fixed problems.
+- No file names, class names or other code details.
+- Use the English labels of the UI (`static/js/st/locales/en.js`).
+- If users notice nothing, say so in one sentence. Keep the section.
+
+## Implementation overview
+
+- Summarize the changes by topic and name the most important files or modules. Don't list every file or function.
+- Put tests, what was verified and what was **not** checked here. Only report checks that were actually run.
+- Put dependencies on other PRs and the origin of borrowed code here too.
+
+## Large pull requests
+
+If a PR covers several distinct topics or changes more than about 1000 lines,
+divide **both** sections into `###` subsections named after the topics, for example:
+
+```markdown
+## Functional changes
+
+### New page: Technique
+### Practicing
+
+## Implementation overview
+
+### Exercises and notation
+### Page and navigation
+### Tests
+```
+
+Small PRs have no subsections.
