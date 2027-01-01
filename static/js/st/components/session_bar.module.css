@@ -1,0 +1,52 @@
+.session_bar {
+    box-sizing: border-box;
+    position: fixed;
+    top: 50px;
+    left: 0;
+    right: 0;
+    height: var(--session-bar-height);
+    z-index: calc(var(--upper-layer-z-index) - 2);
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 14px;
+    white-space: nowrap;
+    background: var(--button-color-highlight);
+    border-top: 1px solid rgba(0, 0, 0, 0.1);
+
+    /* it stays when only the exercise is shown, the header of the app doesn't */
+    :global(.focus_mode) & {
+        top: 0;
+    }
+
+    .time {
+        color: #555;
+        /* the buttons don't move with every second */
+        font-variant-numeric: tabular-nums;
+        /* the buttons are more important in small windows */
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .is_over {
+        color: var(--rhythm-right);
+        font-weight: bold;
+    }
+
+    .buttons {
+        margin-left: auto;
+        display: flex;
+        gap: 6px;
+    }
+
+    @media (max-width: 600px) {
+        padding: 0 10px;
+        gap: 8px;
+
+        .name {
+            display: none;
+        }
+    }
+}

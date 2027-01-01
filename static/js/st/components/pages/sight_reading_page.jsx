@@ -234,7 +234,7 @@ export default class SightReadingPage extends React.Component {
 
   // for the generator, undefined when all notes should come up equally often
   noteWeight() {
-    if (!this.state.practiceWeak) { return }
+    if (!this.state.practiceWeak && !this.props.inSession) { return }
     let {key} = this.currentSetup()
     return note => practiceWeight(this.noteResults.get(key, note))
   }
@@ -793,6 +793,7 @@ export default class SightReadingPage extends React.Component {
       autoLevel={this.state.autoLevel}
       setAutoLevel={this._setAutoLevel ||= this.setAutoLevel.bind(this)}
       practiceWeak={this.state.practiceWeak}
+      inSession={this.props.inSession}
       setPracticeWeak={this._setPracticeWeak ||= this.setPracticeWeak.bind(this)}
 
       setGenerator={this._setGenerator ||= this.setGenerator.bind(this)}

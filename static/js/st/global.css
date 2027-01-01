@@ -39,7 +39,13 @@
     --rhythm-wrong: #d14343;
     --rhythm-hint: #2f6fd0;
 
-    --header-height: 50px;
+    /* the header of the app, and the bar below it during a practice session */
+    --session-bar-height: 0px;
+    --header-height: calc(50px + var(--session-bar-height));
+}
+
+:root.has_session {
+    --session-bar-height: 40px;
 }
 
 :root[data-layout="wide"] {
@@ -133,5 +139,5 @@ a {
 }
 
 .header_spacer {
-    height: 50px;
+    height: var(--header-height);
 }

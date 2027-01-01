@@ -6,6 +6,7 @@ import StatsPage from "st/components/pages/stats"
 import FlashCardPage from "st/components/pages/flash_card_page"
 import EarTrainingPage from "st/components/pages/ear_training_page"
 import RhythmPage from "st/components/pages/rhythm_page"
+import SessionPage from "st/components/pages/session_page"
 import NoteRunPage from "st/components/pages/note_run_page"
 import TechniquePage from "st/components/pages/technique_page"
 import {PlayAlongPageWithParams as PlayAlongPage} from "st/components/pages/play_along_page"
@@ -14,6 +15,7 @@ import MidiMonitorPage from "st/components/pages/midi_monitor"
 import SongsPage from "st/components/pages/songs"
 import NotFoundPage from "st/components/pages/not_found"
 import Header from "st/components/header"
+import SessionBar from "st/components/session_bar"
 
 import {LayoutContext} from "st/components/layout_context"
 import DevicePickerLightbox from "st/components/device_picker_lightbox"
@@ -22,6 +24,7 @@ import {dispatch, trigger} from "st/events"
 import {readConfig, writeConfig} from "st/config"
 import {MidiChannel, findDevice} from "st/midi"
 import {loadMidiButtons, saveMidiButtons, parseButton} from "st/midi_buttons"
+import {addTime} from "st/practice_session"
 import {loadLayoutChoice, saveLayoutChoice, resolveLayout} from "st/layout_mode"
 import {csrfToken, FRONTEND_ONLY} from "st/globals"
 
@@ -49,6 +52,7 @@ class Layout extends React.Component {
       forwardMidi: readConfig("defaults:forwardMidi") == 1,
       midiOutputChannel,
       midiButtons: loadMidiButtons(),
+      session: null, // while there's one, see st/practice_session
       layout: {
         ...this.findLayout(loadLayoutChoice()),
         setChoice: this.setLayoutChoice.bind(this),
@@ -58,6 +62,10 @@ class Layout extends React.Component {
     this.applyLayout(this.state.layout)
     this.refreshLayout = this.refreshLayout.bind(this)
     this.onMidiButton = this.onMidiButton.bind(this)
+    this.setSession = session => this.setState({ session })
+    this.addSessionTime = seconds => this.setState(({session}) => ({
+      session: session && addTime(session, seconds)
+    }))
 
     if (navigator.requestMIDIAccess) {
       navigator.requestMIDIAccess().then(
@@ -180,6 +188,7 @@ class Layout extends React.Component {
   pageProps() {
     return {
       ...this.midiProps(),
+      inSession: !!this.state.session,
       ref: this.currentPageRef ||= React.createRef()
     }
   }
@@ -190,6 +199,10 @@ class Layout extends React.Component {
     return <LayoutContext.Provider value={this.state.layout}><div className="page_layout">
       <div className="header_spacer">
         {this.renderHeader()}
+        {this.state.session && <SessionBar
+          session={this.state.session}
+          addTime={this.addSessionTime}
+          setSession={this.setSession} />}
       </div>
 
       <Routes>
@@ -198,6 +211,7 @@ class Layout extends React.Component {
         {!FRONTEND_ONLY && <Route path="/login" element={<LoginPage/>} />}
         {!FRONTEND_ONLY && <Route path="/register" element={<RegisterPage/>} />}
 
+        <Route path="/session" element={<SessionPage setSession={this.setSession} {...pageProps} />} />
         <Route path="/rhythm" element={<RhythmPage {...pageProps} />} />
         <Route path="/run" element={<NoteRunPage {...pageProps} />} />
         <Route path="/technique" element={<TechniquePage {...pageProps} />} />

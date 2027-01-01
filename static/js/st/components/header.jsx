@@ -59,7 +59,7 @@ class SizedElement extends React.Component {
 }
 
 // all links fit next to each other in every language when there's this much space
-const LINKS_WIDTH = 970
+const LINKS_WIDTH = 1040
 
 export default class Header extends React.Component {
   constructor(props) {
@@ -156,6 +156,7 @@ export default class Header extends React.Component {
 
   getPageLinks() {
     let links = [
+      <NavLink end key="session" to="/session" {...toggleActive}>{t("nav.session")}</NavLink>,
       <NavLink end key="root" to="/" {...toggleActive}>{t("nav.staff")}</NavLink>,
       <NavLink end key="rhythm" to="/rhythm" {...toggleActive}>{t("nav.rhythm")}</NavLink>,
       <NavLink end key="note-run" to="/run" {...toggleActive}>{t("nav.note_run")}</NavLink>,

@@ -3,7 +3,7 @@
 
     .workspace {
         position: absolute;
-        top: 50px;
+        top: var(--header-height);
         left: 0;
         right: 0;
         bottom: 0;
@@ -34,10 +34,11 @@
         }
     }
 
-    /* without the header of the app, see st/components/header */
+    /* without the header of the app, see st/components/header. The bar of a practice session
+     * is still there */
     &.focus {
         .workspace {
-            top: 0;
+            top: var(--session-bar-height);
         }
 
         .header {

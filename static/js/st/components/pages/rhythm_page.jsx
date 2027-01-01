@@ -60,6 +60,7 @@ class SettingsPanel extends React.PureComponent {
     setAutoLevel: types.func.isRequired,
     practiceWeak: types.bool.isRequired,
     setPracticeWeak: types.func.isRequired,
+    inSession: types.bool,
     showCounting: types.bool.isRequired,
     setShowCounting: types.func.isRequired,
     showCursor: types.bool.isRequired,
@@ -117,6 +118,7 @@ class SettingsPanel extends React.PureComponent {
           }))} />
         {checkbox(t("settings.auto_level"), this.props.autoLevel, this.props.setAutoLevel)}
         <PracticeWeakSetting
+          inSession={this.props.inSession}
           practiceWeak={this.props.practiceWeak}
           setPracticeWeak={this.props.setPracticeWeak} />
       </section>
@@ -242,7 +244,7 @@ export default class RhythmPage extends React.PureComponent {
 
   // previous: the line before, if there was one
   createLine(level, previous, practiceWeak=this.state.practiceWeak) {
-    let eventWeight = practiceWeak ? name => practiceWeight(this.results.get(name)) : undefined
+    let eventWeight = practiceWeak || this.props.inSession ? name => practiceWeight(this.results.get(name)) : undefined
     return randomLine(level, previous, undefined, eventWeight)
   }
 
@@ -796,6 +798,7 @@ export default class RhythmPage extends React.PureComponent {
       autoLevel={this.state.autoLevel}
       setAutoLevel={this.setAutoLevel}
       practiceWeak={this.state.practiceWeak}
+      inSession={this.props.inSession}
       setPracticeWeak={this.setPracticeWeak}
       showCounting={this.state.showCounting}
       setShowCounting={this.setShowCounting}

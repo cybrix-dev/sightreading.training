@@ -50,6 +50,19 @@ There are many different tools included to practice your music and sight reading
 * **[Ear Training](/ear-training)** -- Various tools to practice your ear, including interval recognition and playing back a melody.
 * **[Flash Cards](/flash-cards)** -- Generates random flash cards to help you memorize or quickly identify things related to music theory: intervals, chords and the key signatures of the major and minor keys. You can answer intervals and key signatures with a MIDI keyboard too. Chords and key signatures have levels that change by the same rules as when [reading notes](/guide/generators): the app suggests them, or switches by itself. How much it takes for the next level depends on how much there is in it, though: every chord has to be right twice, or every key twice in both clefs, without a mistake in between. With **Practice weak spots more**, key signatures you've often had wrong come up twice in a round.
 
+## Practice Session
+
+If you don't want to choose what to practice, click on **Practice** in the navigation. The app
+puts together 10, 20 or 30 minutes of technique, rhythm, reading notes and key signatures.
+Technique is always first, to warm up. After that it starts with what was the most
+difficult lately, and that gets more time too. You practice on the same pages as always, at the
+levels you've used last, and **Practice weak spots more** is always on.
+
+The bar at the top shows how much time is left. When it's up you can finish what you're
+playing, and go on with **Next** when you're ready. You can also go on earlier. The time
+stops while you're on another page or in another tab. Reloading the page ends the session, but
+your results are kept.
+
 ## Keys on your Computer
 
 These keys work in every exercise:
