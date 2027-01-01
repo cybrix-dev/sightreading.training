@@ -3,6 +3,7 @@ import {parseNote, noteName, MajorScale, Chord} from "st/music"
 import MersenneTwister from "mersennetwister"
 
 import {shuffled} from "st/util"
+import {pickWeighted} from "st/practice_weights"
 import {
   scaleFingering, arpeggioFingering, triadFingering, fiveFingerFingering, handForNotes
 } from "st/fingering"
@@ -167,6 +168,15 @@ export function testSkewRand(iterations=1) {
 export class Generator {
   constructor(opts={}) {
     this.smoothness = opts.smoothness || 0
+    // returns how often a note should come up compared to the others, if they aren't all the same
+    this.noteWeight = opts.noteWeight
+  }
+
+  // weightOf: for the item, the default is for notes
+  pick(items, weightOf=this.noteWeight) {
+    return this.noteWeight ?
+      pickWeighted(items, weightOf, () => this.generator.random()) :
+      items[this.generator.int() % items.length]
   }
 
   // remember which hand plays the notes, fingers: one for every note if they are known
@@ -305,7 +315,7 @@ export class RandomNotes extends Generator {
     }
 
     if (n == 1) {
-      return [items[this.generator.int() % items.length]]
+      return [this.pick(items)]
     }
 
     let groups = []
@@ -320,7 +330,7 @@ export class RandomNotes extends Generator {
       groups[group].push(items[k])
     }
 
-    return groups.map(g => g[this.generator.int() % g.length])
+    return groups.map(g => this.pick(g))
   }
 
   getNotesForHand(pitches, left) {
@@ -531,10 +541,16 @@ export class ShapeGenerator extends Generator {
       throw "shape too big for available notes";
     }
 
-    let bass = this.generator.int() % (this.notes.length - shapeMax)
+    let notesAt = bass => shape.map((offset) => this.notes[(bass + offset) % this.notes.length])
+
+    // a chord is as difficult as its notes are on average
+    let bass = this.pick([...Array(this.notes.length - shapeMax).keys()], bass => {
+      let weights = notesAt(bass).map(this.noteWeight)
+      return weights.reduce((sum, weight) => sum + weight, 0) / weights.length
+    })
 
     return this.addHands(
-      shape.map((offset) => this.notes[(bass + offset) % this.notes.length]),
+      notesAt(bass),
       this.shapes.indexOf(shape)
     )
   }

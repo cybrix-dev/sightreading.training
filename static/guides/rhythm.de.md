@@ -83,6 +83,8 @@ Eine Zeile zählt beim ersten Mal, aber nur wenn du sie dir nicht vorher vorspie
 
 Nach einem Fehler lohnt es sich, die Zeile zu wiederholen: Spielst du sie einmal ganz ohne Fehler, zählen alle ihre Takte als richtig, auch wenn du sie dir zwischendurch angehört hast. Weitere Fehler zählen bis dahin nicht.
 
+Mit **Schwieriges öfter üben** kommen die Notenwerte und Pausen häufiger vor, die du zuletzt oft falsch hattest. Es bleibt bei dem, was du in deinem Level schon kennst, und gilt ab der nächsten Zeile.
+
 ## Die Verzögerung messen
 
 Bis der Klick des Metronoms bei dir ankommt und deine Taste bei der App, vergeht etwas Zeit. Bei Bluetooth-Lautsprechern ist es besonders viel. Damit die Rückmeldung stimmt, misst die App das: Klick in den Einstellungen unter **Verzögerung** auf **Messen** und spiel nach vier Klicks acht Töne genau mit dem Metronom.

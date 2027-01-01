@@ -16,8 +16,11 @@
 import {KeySignature, MajorScale, MinorScale, notesSame, parseNote} from "st/music"
 import {readConfig, writeConfig} from "st/config"
 import {shuffled} from "st/util"
+import {addResult, validResults} from "st/note_results"
+import {practiceWeight} from "st/practice_weights"
 
 const CONFIG_NAME = "flash_cards:keys"
+const RESULTS_CONFIG_NAME = "flash_cards:keyResults"
 
 // The scale has to be played in every task, what's given is different:
 //
@@ -45,6 +48,11 @@ export const CLEFS = ["treble", "bass"]
 
 // how many other cards at least come before one is repeated after a mistake
 const REPEAT_AFTER = 2
+
+// cards with a higher weight are shown twice in a round when practicing what's difficult, but
+// not more than that share of all cards
+const DIFFICULT_WEIGHT = 2
+const DIFFICULT_SHARE = 1 / 3
 
 // ordered by fifths, from flats to sharps
 export function stageKeys(stage) {
@@ -162,22 +170,56 @@ export function levelUpCount(settings) {
   return allCards(settings).length * 2
 }
 
-// Decides which card comes next. Every card is shown once before they start over
+// Remembers in the browser how well every key is going, to be able to practice what's difficult
+export class KeyResults {
+  constructor() {
+    // by mode and number of sharps: { "minor:-1": "0111" }
+    this.results = validResults(readConfig(RESULTS_CONFIG_NAME))
+  }
+
+  // the last results of a key, undefined if there are none
+  get({mode, count}) {
+    return this.results[`${mode}:${count}`]
+  }
+
+  // correct: if there was no mistake on the card
+  add(card, correct) {
+    this.results[`${card.mode}:${card.count}`] = addResult(this.get(card), correct)
+    writeConfig(RESULTS_CONFIG_NAME, this.results)
+  }
+}
+
+// Decides which card comes next. Every card is shown once before they start over, and
+// difficult ones twice if there are results
 export class KeyCardDeck {
-  constructor(settings, rand) {
+  // results: an instance of KeyResults, if what's difficult should come up more often
+  constructor(settings, rand, results) {
     this.cards = allCards(settings)
     this.rand = rand
+    this.results = results
     this.queue = []
+  }
+
+  difficultCards() {
+    if (!this.results) { return [] }
+    let weight = card => practiceWeight(this.results.get(card))
+
+    // shuffled first, so that it's not always the same ones if they are equally difficult
+    return shuffled(this.cards, this.rand)
+      .filter(card => weight(card) > DIFFICULT_WEIGHT)
+      .sort((a, b) => weight(b) - weight(a))
+      .slice(0, Math.floor(this.cards.length * DIFFICULT_SHARE))
   }
 
   fill() {
     while (this.queue.length < this.cards.length) {
+      let cards = [...this.cards, ...this.difficultCards()]
       let previous = this.queue[this.queue.length - 1] || this.last
       let round
 
       // never the same key signature twice in a row, not even in a different clef
       do {
-        round = shuffled(this.cards, this.rand)
+        round = shuffled(cards, this.rand)
       } while ([previous, ...round].some((card, i, all) => i > 0 && card.count == all[i - 1]?.count))
 
       this.queue.push(...round)
@@ -207,15 +249,16 @@ export class KeyCardDeck {
 }
 
 export function loadKeyCardSettings() {
-  let {stage, mode, task} = readConfig(CONFIG_NAME) || {}
+  let {stage, mode, task, practiceWeak} = readConfig(CONFIG_NAME) || {}
 
   return {
     stage: STAGES.includes(stage) ? stage : STAGES[0],
     mode: [...MODES, MIXED].includes(mode) ? mode : MODES[0],
     task: TASKS.includes(task) ? task : TASKS[0],
+    practiceWeak: practiceWeak === true,
   }
 }
 
-export function saveKeyCardSettings({stage, mode, task}) {
-  writeConfig(CONFIG_NAME, {stage, mode, task})
+export function saveKeyCardSettings({stage, mode, task, practiceWeak}) {
+  writeConfig(CONFIG_NAME, {stage, mode, task, practiceWeak: !!practiceWeak})
 }

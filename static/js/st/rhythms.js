@@ -7,6 +7,7 @@ import MersenneTwister from "mersennetwister"
 
 import {readConfig, writeConfig} from "st/config"
 import {fiveFingerFingering} from "st/fingering"
+import {pickWeighted} from "st/practice_weights"
 import {t} from "st/i18n"
 
 export const BEAT = 12 // a quarter note
@@ -77,6 +78,7 @@ function parsePattern(text) {
 
   return {
     text,
+    names: events.map(event => event.name),
     beats: events.reduce((sum, event) => sum + event.duration, 0) / BEAT,
     shortest: Math.min(...events.map(event => event.duration)),
     startsWithRest: events[0].rest,
@@ -197,11 +199,6 @@ const MAX_TRIES = 200
 
 const generator = new MersenneTwister()
 
-function pickWeighted(patterns, random) {
-  let rest = random() * patterns.reduce((sum, {text}) => sum + WEIGHTS[text], 0)
-  return patterns.find(({text}) => (rest -= WEIGHTS[text]) < 0) || patterns[0]
-}
-
 // if a pattern can start at a beat of the measure
 function fits(pattern, beat, beats) {
   if (beat + pattern.beats > beats) {
@@ -218,8 +215,10 @@ function fits(pattern, beat, beats) {
 }
 
 // returns the patterns of every measure
-function randomMeasures(level, beats, random) {
+function randomMeasures(level, beats, random, eventWeight) {
   let measures = []
+  // a pattern is as difficult as the most difficult part of it
+  let difficulty = ({names}) => Math.max(...names.map(eventWeight))
   // a line starts with a note, and there's never a rest after another one. That would be
   // written as a longer one
   let afterRest = true
@@ -237,7 +236,8 @@ function randomMeasures(level, beats, random) {
       let known = level.known.filter(isPossible)
 
       let pattern = added.length && (!known.length || random() < NEW_SHARE) ?
-        added[Math.floor(random() * added.length)] : pickWeighted(known, random)
+        pickWeighted(added, difficulty, random) :
+        pickWeighted(known, pattern => WEIGHTS[pattern.text] * difficulty(pattern), random)
 
       measure.push(pattern)
       afterRest = pattern.endsWithRest
@@ -306,7 +306,9 @@ function randomMelody(line, notes, random) {
 let lineNotes = line => line?.events.filter(event => !event.rest).map(({note}) => note).join(" ")
 
 // A random line for a level, previous: the line before if there was one
-export function randomLine(level, previous, random=() => generator.random()) {
+// eventWeight: how often a kind of note or rest should come up compared to the others, by the
+// name of the event
+export function randomLine(level, previous, random=() => generator.random(), eventWeight=() => 1) {
   let beats = level.beats[Math.floor(random() * level.beats.length)]
   let hasNew = measure => measure.some(pattern => level.patterns.includes(pattern))
   let toText = measure => measure.map(({text}) => text).join(" ")
@@ -316,7 +318,7 @@ export function randomLine(level, previous, random=() => generator.random()) {
   let text
 
   for (let i = 0; i < MAX_TRIES; i++) {
-    let measures = randomMeasures(level, beats, random)
+    let measures = randomMeasures(level, beats, random, eventWeight)
     let texts = measures.map(toText)
     text = texts.join(" | ")
 

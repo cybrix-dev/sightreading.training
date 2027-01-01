@@ -7,10 +7,11 @@ import {
   CardHolder, RevealButton, NextButton
 } from "st/components/flash_cards/common"
 import {LayoutContext} from "st/components/layout_context"
+import PracticeWeakSetting from "st/components/practice_weak_setting"
 import {GStaff, FStaff} from "st/components/staves"
 
 import {
-  TASKS, KEY_LEVELS, CLEFS, KeyCardDeck, createCard, cardNotes, answerKeys, answerKey, answerNote,
+  TASKS, KEY_LEVELS, CLEFS, KeyCardDeck, KeyResults, createCard, cardNotes, answerKeys, answerKey, answerNote,
   revealCard, levelUpCount, loadKeyCardSettings, saveKeyCardSettings
 } from "st/key_cards"
 import {KeySignature} from "st/music"
@@ -104,6 +105,9 @@ export default class KeyExercise extends React.PureComponent {
           )}
         </div>
         <p className={styles.task_details}>{t(`keys.task_details.${settings.task}`)}</p>
+        <PracticeWeakSetting
+          practiceWeak={settings.practiceWeak}
+          setPracticeWeak={practiceWeak => this.props.updateSettings({...settings, practiceWeak})} />
       </section>
     }
   }
@@ -112,6 +116,7 @@ export default class KeyExercise extends React.PureComponent {
     super(props)
 
     this.rand = new MersenneTwister()
+    this.results = new KeyResults()
     this.state = this.startDeck()
 
     // see st/midi_buttons, both are the same as the button for the next card
@@ -134,7 +139,8 @@ export default class KeyExercise extends React.PureComponent {
   }
 
   startDeck() {
-    this.deck = new KeyCardDeck(this.props.settings, this.rand)
+    let {settings} = this.props
+    this.deck = new KeyCardDeck(settings, this.rand, settings.practiceWeak ? this.results : null)
 
     return this.nextCard()
   }
@@ -165,6 +171,7 @@ export default class KeyExercise extends React.PureComponent {
       if (!prevCard.mistake) {
         this.props.onMiss()
       }
+      this.results.add(card, false)
       this.deck.repeat(this.deck.last)
       return
     }
@@ -178,6 +185,7 @@ export default class KeyExercise extends React.PureComponent {
     }
 
     if (card.phase == "done") {
+      this.results.add(card, !card.mistake)
       this.props.onHit()
 
       if (card.mistake) {

@@ -123,6 +123,7 @@ export const GENERATORS = [
   {
     name: "random",
     mode: "notes",
+    hasWeights: true, // difficult notes can come up more often
     inputs: [
       {
         name: "notes",
@@ -185,6 +186,7 @@ export const GENERATORS = [
   {
     name: "triads",
     mode: "notes",
+    hasWeights: true, // difficult notes can come up more often
     inputs: [
       smoothInput
     ],
@@ -197,6 +199,7 @@ export const GENERATORS = [
   {
     name: "sevens",
     mode: "notes",
+    hasWeights: true, // difficult notes can come up more often
     inputs: [
       smoothInput,
       noteRangeInput,

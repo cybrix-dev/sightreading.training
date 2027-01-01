@@ -169,6 +169,8 @@ export default {
 
   "settings.level": "Level",
   "settings.auto_level": "Change levels automatically",
+  "settings.practice_weak": "Practice weak spots more",
+  "settings.practice_weak_hint": "What you've often had wrong lately comes up more often.",
   "settings.staff": "Staff",
   "settings.generator": "Generator",
   "settings.key": "Key",

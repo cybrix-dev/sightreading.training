@@ -43,6 +43,8 @@ The bar at the level shows how close you are. It starts in the middle. Everythin
 
 If you'd rather not be asked, turn on **Change levels automatically** below the level. The app then switches by itself, up and down, using the same rules.
 
+Turn on **Practice weak spots more** to see the notes more often that you've had wrong lately. The app remembers how every note is going in each key. Notes you know still come up, and it works for the **Random**, **Triads** and **Sevens** generators.
+
 You can still change any other setting. If it doesn't match a level anymore it's shown as **Custom**. Your level or custom settings are remembered in this browser for your next visit.
 
 ## Choosing a staff

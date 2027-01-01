@@ -12,6 +12,11 @@ export default class RhythmResults {
     this.results = validResults(readConfig(CONFIG_NAME))
   }
 
+  // the last results of a kind of note or rest, undefined if there are none
+  get(name) {
+    return this.results[name]
+  }
+
   // feedback: how the line was played, see judgeLine in st/rhythm_timing
   add(line, {events, extra}) {
     line.events.forEach(({name, start, duration, rest}, idx) => {

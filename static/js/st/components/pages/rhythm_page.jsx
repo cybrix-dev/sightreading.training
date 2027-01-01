@@ -11,6 +11,7 @@ import LevelBar from "st/components/level_bar"
 import LevelMessage from "st/components/level_message"
 import RhythmFeedback from "st/components/rhythm_feedback"
 import RhythmStaff from "st/components/rhythm_staff"
+import PracticeWeakSetting from "st/components/practice_weak_setting"
 import Select from "st/components/select"
 import TempoSlider from "st/components/tempo_slider"
 
@@ -19,6 +20,7 @@ import {NoOutputError} from "st/rhythm_output"
 import {RhythmRecorder, judgeLine} from "st/rhythm_timing"
 import {LATENCY_LINE, LATENCY_BPM, measureLatency, loadLatency, saveLatency} from "st/rhythm_latency"
 import RhythmResults, {LineTries} from "st/rhythm_results"
+import {practiceWeight, loadPracticeWeak, savePracticeWeak} from "st/practice_weights"
 import LevelProgress from "st/level_progress"
 import {loadAutoLevel, saveAutoLevel} from "st/levels"
 import {
@@ -54,6 +56,8 @@ class SettingsPanel extends React.PureComponent {
     setLevel: types.func.isRequired,
     autoLevel: types.bool.isRequired,
     setAutoLevel: types.func.isRequired,
+    practiceWeak: types.bool.isRequired,
+    setPracticeWeak: types.func.isRequired,
     showCounting: types.bool.isRequired,
     setShowCounting: types.func.isRequired,
     showCursor: types.bool.isRequired,
@@ -110,6 +114,9 @@ class SettingsPanel extends React.PureComponent {
             name: `${idx + 1}. ${rhythmLevelName(level)}`, value: idx
           }))} />
         {checkbox(t("settings.auto_level"), this.props.autoLevel, this.props.setAutoLevel)}
+        <PracticeWeakSetting
+          practiceWeak={this.props.practiceWeak}
+          setPracticeWeak={this.props.setPracticeWeak} />
       </section>
 
       <section className={settingsPanelStyles.settings_group}>
@@ -142,6 +149,9 @@ export default class RhythmPage extends React.PureComponent {
 
     let {exercise, level, notesLevel, bpm, showCounting, showCursor, showFingers, showDurationBars} = loadRhythmSettings()
     let currentLevel = exercise == "notes" ? notesLevel : level
+    let practiceWeak = loadPracticeWeak("rhythm")
+
+    this.results = new RhythmResults()
 
     this.state = {
       exercise,
@@ -152,11 +162,12 @@ export default class RhythmPage extends React.PureComponent {
       showCursor,
       showFingers,
       showDurationBars,
-      line: randomLine(currentLevel),
+      line: this.createLine(currentLevel, null, practiceWeak),
       feedback: null, // how the line was played, see judgeLine
       notCounted: null, // why the feedback made no difference for the level, "known" or "wrong"
 
       autoLevel: loadAutoLevel("rhythm"),
+      practiceWeak,
       suggestedLevel: null, // one that fits better, see betterLevel
       startedLevel: null, // while there's a message about it, { level, isHarder }
       stats: { streak: 0, hits: 0, misses: 0 }, // of the measures
@@ -173,7 +184,6 @@ export default class RhythmPage extends React.PureComponent {
     }
 
     this.tries = new LineTries() // of the current line
-    this.results = new RhythmResults()
     this.levelProgress = new LevelProgress()
     this.startProgress(currentLevel, exercise)
 
@@ -208,6 +218,7 @@ export default class RhythmPage extends React.PureComponent {
     this.setExercise = this.setExercise.bind(this)
     this.setLevel = this.setLevel.bind(this)
     this.setAutoLevel = this.setAutoLevel.bind(this)
+    this.setPracticeWeak = this.setPracticeWeak.bind(this)
     this.setBpm = this.setBpm.bind(this)
     this.setShowCounting = this.setShowCounting.bind(this)
     this.setShowCursor = this.setShowCursor.bind(this)
@@ -223,6 +234,12 @@ export default class RhythmPage extends React.PureComponent {
 
   get currentLevel() {
     return this.state.exercise == "notes" ? this.state.notesLevel : this.state.level
+  }
+
+  // previous: the line before, if there was one
+  createLine(level, previous, practiceWeak=this.state.practiceWeak) {
+    let eventWeight = practiceWeak ? name => practiceWeight(this.results.get(name)) : undefined
+    return randomLine(level, previous, undefined, eventWeight)
   }
 
   // null if the browser plays the sounds
@@ -300,7 +317,7 @@ export default class RhythmPage extends React.PureComponent {
     this.startProgress(level, exercise)
     this.setState({
       exercise,
-      line: randomLine(level),
+      line: this.createLine(level),
       feedback: null,
       measuring: null,
       suggestedLevel: null,
@@ -316,12 +333,18 @@ export default class RhythmPage extends React.PureComponent {
     this.stop()
     this.tries = new LineTries()
     this.startProgress(level, exercise)
-    this.setState({ [key]: level, line: randomLine(level), feedback: null, measuring: null, suggestedLevel: null })
+    this.setState({ [key]: level, line: this.createLine(level), feedback: null, measuring: null, suggestedLevel: null })
   }
 
   setAutoLevel(autoLevel) {
     saveAutoLevel("rhythm", autoLevel)
     this.setState({ autoLevel })
+  }
+
+  // it's for the next line, the current one stays
+  setPracticeWeak(practiceWeak) {
+    savePracticeWeak("rhythm", practiceWeak)
+    this.setState({ practiceWeak })
   }
 
   startProgress(level, exercise=this.state.exercise) {
@@ -404,7 +427,7 @@ export default class RhythmPage extends React.PureComponent {
 
     this.stop()
     this.tries = new LineTries()
-    this.setState(({line}) => ({ line: randomLine(level, line), feedback: null }))
+    this.setState(({line}) => ({ line: this.createLine(level, line), feedback: null }))
   }
 
   setBpm(bpm) {
@@ -735,6 +758,8 @@ export default class RhythmPage extends React.PureComponent {
       setLevel={this.setLevel}
       autoLevel={this.state.autoLevel}
       setAutoLevel={this.setAutoLevel}
+      practiceWeak={this.state.practiceWeak}
+      setPracticeWeak={this.setPracticeWeak}
       showCounting={this.state.showCounting}
       setShowCounting={this.setShowCounting}
       showCursor={this.state.showCursor}
