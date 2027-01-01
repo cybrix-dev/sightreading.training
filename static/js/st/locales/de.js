@@ -19,6 +19,10 @@ export default {
 
   "practice.configure": "Einstellungen",
   "practice.fullscreen": "Vollbild",
+  "practice.exit_fullscreen": "Vollbild beenden",
+  "practice.focus": "Fokus",
+  "practice.focus_hint": "Nur die Übung anzeigen",
+  "practice.exit_focus": "Fokus beenden",
   "practice.hide_keyboard": "Klaviatur ausblenden",
   "practice.show_keyboard": "Klaviatur einblenden",
   "practice.streak": "in Folge",

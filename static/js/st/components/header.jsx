@@ -5,6 +5,7 @@ import {Link, NavLink} from "react-router-dom"
 
 import {trigger} from "st/events"
 import MidiButton from "st/components/midi_button"
+import FullscreenButton from "st/components/fullscreen_button"
 import {IconDownArrow} from "st/components/icons"
 
 import Lightbox from "st/components/lightbox"
@@ -200,6 +201,7 @@ export default class Header extends React.Component {
       </SizedElement>
 
       {hideMidiButton ? null : this.renderMidiButton()}
+      <FullscreenButton />
     </div>
 
   }
