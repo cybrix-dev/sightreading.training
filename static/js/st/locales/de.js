@@ -169,6 +169,8 @@ export default {
 
   "settings.level": "Level",
   "settings.auto_level": "Level automatisch wechseln",
+  "settings.practice_weak": "Schwieriges öfter üben",
+  "settings.practice_weak_hint": "Was du zuletzt oft falsch hattest, kommt häufiger dran.",
   "settings.staff": "Notensystem",
   "settings.generator": "Übung",
   "settings.key": "Tonart",

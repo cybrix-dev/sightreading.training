@@ -83,6 +83,8 @@ A line counts the first time, but only if you didn't listen to it before. You'd 
 
 It's worth repeating a line after a mistake: once you've played it without any, all of its measures count as right, even if you've listened to it in between. More mistakes don't count until then.
 
+Turn on **Practice weak spots more** to get the kinds of notes and rests more often that you've had wrong lately. They only come from what you know at your level, and it starts with the next line.
+
 ## Measuring the latency
 
 It takes some time until you hear the click of the metronome, and until your key arrives at the app. Wireless speakers take especially long. The app measures it, so that the feedback is right: click on **Measure** in the settings, below **Latency**, and play eight notes exactly with the metronome after four clicks.

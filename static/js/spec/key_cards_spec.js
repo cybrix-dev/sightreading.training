@@ -383,22 +383,22 @@ describe("key cards", function() {
     })
 
     it("remembers the level and the task", function() {
-      expect(loadKeyCardSettings()).toEqual({ stage: 1, mode: "major", task: "recognize" })
+      expect(loadKeyCardSettings()).toEqual({ stage: 1, mode: "major", task: "recognize", practiceWeak: false })
       saveKeyCardSettings({ stage: 3, mode: "minor", task: "scale" })
-      expect(loadKeyCardSettings()).toEqual({ stage: 3, mode: "minor", task: "scale" })
+      expect(loadKeyCardSettings()).toEqual({ stage: 3, mode: "minor", task: "scale", practiceWeak: false })
       saveKeyCardSettings({ stage: 6, mode: "mixed", task: "recall" })
-      expect(loadKeyCardSettings()).toEqual({ stage: 6, mode: "mixed", task: "recall" })
+      expect(loadKeyCardSettings()).toEqual({ stage: 6, mode: "mixed", task: "recall", practiceWeak: false })
     })
 
     it("uses major for settings from before there was minor", function() {
       items["flash_cards:keys"] = '{"stage": 2, "task": "recall"}'
-      expect(loadKeyCardSettings()).toEqual({ stage: 2, mode: "major", task: "recall" })
+      expect(loadKeyCardSettings()).toEqual({ stage: 2, mode: "major", task: "recall", practiceWeak: false })
     })
 
     it("ignores what it can't use", function() {
       for (let saved of ["nonsense", "null", "5", '{"stage": 9, "mode": "other", "task": "other"}']) {
         items["flash_cards:keys"] = saved
-        expect(loadKeyCardSettings()).withContext(saved).toEqual({ stage: 1, mode: "major", task: "recognize" })
+        expect(loadKeyCardSettings()).withContext(saved).toEqual({ stage: 1, mode: "major", task: "recognize", practiceWeak: false })
       }
     })
   })

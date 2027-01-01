@@ -4,6 +4,7 @@ import Slider from "st/components/slider"
 import Select from "st/components/select"
 import KeyboardSettings from "st/components/keyboard_settings"
 import LayoutSettings from "st/components/layout_settings"
+import PracticeWeakSetting from "st/components/practice_weak_setting"
 import {trigger} from "st/events"
 import {generatorDefaultSettings, fixGeneratorSettings} from "st/generators"
 import styles from "st/components/settings_panel.module.css"
@@ -30,6 +31,8 @@ export class SettingsPanel extends React.PureComponent {
     setLevel: types.func.isRequired,
     autoLevel: types.bool.isRequired,
     setAutoLevel: types.func.isRequired,
+    practiceWeak: types.bool.isRequired,
+    setPracticeWeak: types.func.isRequired,
     handHints: types.object.isRequired, // see st/hand_hints
     setHandHints: types.func.isRequired,
     showComputerKeys: types.bool.isRequired,
@@ -181,6 +184,9 @@ export class SettingsPanel extends React.PureComponent {
         {" "}
         {t("settings.auto_level")}
       </label>
+      {this.props.currentGenerator.hasWeights && <PracticeWeakSetting
+        practiceWeak={this.props.practiceWeak}
+        setPracticeWeak={this.props.setPracticeWeak} />}
     </>
   }
 

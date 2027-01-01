@@ -38,6 +38,11 @@ export default class NoteResults {
     }
   }
 
+  // the last results of a note, undefined if there are none
+  get(key, note) {
+    return this.keys[key]?.[note]
+  }
+
   // correct: if the notes were played correctly on the first try
   add(key, notes, correct) {
     let results = this.keys[key] ||= {}

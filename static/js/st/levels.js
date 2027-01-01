@@ -189,10 +189,13 @@ export function createSetup({staff, generator, keySignature, settings, mode, spe
   }
 }
 
-export function generateNotes({staff, generator, keySignature, settings}, count) {
+// noteWeight: returns how often a note should come up compared to the others, if they aren't
+// all the same. Only for generators with hasWeights
+export function generateNotes({staff, generator, keySignature, settings}, count, noteWeight) {
   let instance = generator.create(staff, keySignature, {
     ...generatorDefaultSettings(generator, staff),
-    ...settings
+    ...settings,
+    noteWeight,
   })
 
   let notes

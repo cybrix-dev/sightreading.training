@@ -28,6 +28,7 @@ import LevelProgress from "st/level_progress"
 import LevelMessage from "st/components/level_message"
 import LevelBar from "st/components/level_bar"
 import NoteResults from "st/note_results"
+import {practiceWeight, loadPracticeWeak, savePracticeWeak} from "st/practice_weights"
 import {loadShowComputerKeys, saveShowComputerKeys} from "st/keyboard_input"
 import {loadHandHints, saveHandHints} from "st/hand_hints"
 import {t} from "st/i18n"
@@ -101,6 +102,7 @@ export default class SightReadingPage extends React.Component {
 
     this.state = {
       autoLevel: loadAutoLevel("sight_reading"),
+      practiceWeak: loadPracticeWeak("sight_reading"),
       // the level that's offered below the staff
       suggestedLevel: null,
       // the level that was started automatically, while there's a message about it
@@ -145,7 +147,8 @@ export default class SightReadingPage extends React.Component {
     if (prevState.currentStaff != this.state.currentStaff ||
         prevState.currentGenerator != this.state.currentGenerator ||
         prevState.currentGeneratorSettings != this.state.currentGeneratorSettings ||
-        prevState.keySignature != this.state.keySignature)
+        prevState.keySignature != this.state.keySignature ||
+        prevState.practiceWeak != this.state.practiceWeak)
     {
       this.refreshNoteList()
     }
@@ -224,9 +227,16 @@ export default class SightReadingPage extends React.Component {
       generator: this.state.currentGenerator,
       keySignature: this.state.keySignature,
       settings: this.state.currentGeneratorSettings,
-    }, this.state.bufferSize)
+    }, this.state.bufferSize, this.noteWeight())
 
     return this.setState({ notes: notes })
+  }
+
+  // for the generator, undefined when all notes should come up equally often
+  noteWeight() {
+    if (!this.state.practiceWeak) { return }
+    let {key} = this.currentSetup()
+    return note => practiceWeight(this.noteResults.get(key, note))
   }
 
   // There have to be enough notes for the width of the staff
@@ -613,6 +623,11 @@ export default class SightReadingPage extends React.Component {
     this.setState({ autoLevel })
   }
 
+  setPracticeWeak(practiceWeak) {
+    savePracticeWeak("sight_reading", practiceWeak)
+    this.setState({ practiceWeak })
+  }
+
   setLevel(level) {
     this.applySetup(startLevel(level, loadLevelKeys()[level.id]))
   }
@@ -777,6 +792,8 @@ export default class SightReadingPage extends React.Component {
       setLevel={this._setLevel ||= this.setLevel.bind(this)}
       autoLevel={this.state.autoLevel}
       setAutoLevel={this._setAutoLevel ||= this.setAutoLevel.bind(this)}
+      practiceWeak={this.state.practiceWeak}
+      setPracticeWeak={this._setPracticeWeak ||= this.setPracticeWeak.bind(this)}
 
       setGenerator={this._setGenerator ||= this.setGenerator.bind(this)}
 

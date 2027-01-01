@@ -43,6 +43,8 @@ Der Balken beim Level zeigt, wie nah du dran bist. Er beginnt in der Mitte. Jede
 
 Wenn du nicht gefragt werden möchtest, schalte unter dem Level **Level automatisch wechseln** ein. Dann wechselt die App nach denselben Regeln von allein, hinauf und hinunter.
 
+Mit **Schwieriges öfter üben** kommen die Noten häufiger dran, die du zuletzt oft falsch hattest. Die App merkt sich für jede Tonart, wie es bei jeder Note läuft. Bekannte Noten kommen weiterhin vor. Das gibt es bei den Übungen **Zufall**, **Dreiklänge** und **Septakkorde**.
+
 Du kannst jede andere Einstellung trotzdem ändern. Passt sie zu keinem Level mehr, steht dort **Eigene Einstellungen**. Dein Level oder deine eigenen Einstellungen merkt sich dieser Browser bis zum nächsten Mal.
 
 ## Das Notensystem wählen
