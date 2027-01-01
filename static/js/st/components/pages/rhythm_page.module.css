@@ -1,27 +1,9 @@
 .rhythm_page {
-    /* the height of everything on the page, so that the header doesn't move when the
-     * keyboard is hidden */
-    --content-height: 480px;
-    --centered-height: calc(var(--content-height) + var(--keyboard-height));
-
-    &:global(.keyboard_open) {
-        --centered-height: var(--content-height);
-    }
-
     .buttons {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: 10px;
-    }
-
-    /* next to the buttons, on the right it can be behind the one for the keyboard */
-    .tempo {
-        margin: 0 auto 0 10px;
-
-        @media (max-width: 500px) {
-            margin-left: 0;
-        }
     }
 
     .sound_error {

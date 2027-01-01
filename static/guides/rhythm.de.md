@@ -11,7 +11,7 @@ Hier übst du, Rhythmen vom Blatt zu spielen. Du siehst vier Takte, hörst einen
 3. **Mitspielen** – Starte mit der Leertaste. Nach dem Einzähler spielst du mit dem Metronom.
 4. **Vergleichen** – An jeder Note siehst du, wie es war.
 
-Drückst du danach wieder die Leertaste, kommst du ohne Maus durch die ganze Übung: Eine Zeile mit Fehlern wird wiederholt, nach einer fehlerfreien kommt die nächste. Der Aufnahme-Knopf eines MIDI-Keyboards macht dasselbe, und mit seinem Weiter-Knopf überspringst du eine Zeile, siehe [Ein MIDI-Klavier benutzen](/about).
+Drückst du danach wieder die Leertaste, kommst du ohne Maus durch die ganze Übung: Eine Zeile mit Fehlern wird wiederholt, nach einer fehlerfreien kommt die nächste. Der Aufnahme-Knopf eines MIDI-Keyboards macht dasselbe, und mit seinem Weiter-Knopf oder der Pfeiltaste nach rechts überspringst du eine Zeile, siehe [Ein MIDI-Klavier benutzen](/about).
 
 Weißt du nicht, wie eine Zeile klingen soll, hörst du sie dir mit **Vorspielen** an.
 

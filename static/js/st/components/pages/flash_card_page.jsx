@@ -15,6 +15,7 @@ import KeyExercise from "st/components/flash_cards/key_exercise"
 import {NavLink} from "react-router-dom"
 
 import ExerciseLayout from "st/components/exercise_layout"
+import Hotkeys from "st/components/hotkeys"
 import Keyboard from "st/components/keyboard"
 import KeyboardSettings from "st/components/keyboard_settings"
 import LayoutSettings from "st/components/layout_settings"
@@ -143,6 +144,17 @@ export default class FlashCardPage extends React.PureComponent {
     super(props)
 
     this.exerciseRef = React.createRef()
+
+    // the same as the buttons of a midi keyboard
+    this.keyMap = {
+      " ": event => {
+        // it scrolls the page otherwise
+        event.preventDefault()
+        this.midiButtons?.play()
+      },
+      "right": () => this.midiButtons?.next(),
+    }
+
     this.levelProgress = new LevelProgress()
 
     this.state = {
@@ -337,6 +349,7 @@ export default class FlashCardPage extends React.PureComponent {
       renderSettings={close => this.renderSettings(close)}
     >
       {this.renderExercise()}
+      <Hotkeys keyMap={this.keyMap} />
     </ExerciseLayout>
   }
 

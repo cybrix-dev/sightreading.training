@@ -1,14 +1,15 @@
 import * as React from "react"
 import * as types from "prop-types"
 import classNames from "classnames"
-import {TransitionGroup, CSSTransition} from "react-transition-group"
 import {Link, useNavigate, useParams} from "react-router-dom"
 
+import ExerciseLayout from "st/components/exercise_layout"
 import Keyboard from "st/components/keyboard"
 import KeyboardSettings from "st/components/keyboard_settings"
 import LayoutSettings from "st/components/layout_settings"
 import StaffSongNotes from "st/components/staff_song_notes"
 import Slider from "st/components/slider"
+import TempoSlider from "st/components/tempo_slider"
 import PositionField from "st/components/position_field"
 import Hotkeys from "st/components/hotkeys"
 import Draggable from "st/components/draggable"
@@ -73,12 +74,11 @@ import {loadLatency} from "st/rhythm_latency"
 import {formatGradeLabel, formatLevelShortLabel} from "st/components/pages/songs"
 
 import staffStyles from "st/components/staff.module.css"
-import sliderStyles from "st/components/slider.module.css"
+import layoutStyles from "st/components/exercise_layout.module.css"
 import settingsPanelStyles from "st/components/settings_panel.module.css"
 import styles from "./play_along_page.module.css"
 
 const TimeBar = <div className={staffStyles.time_bar}></div>
-const MIN_WIDTH_FOR_SETTINGS = 900
 
 class PlayAlongSettingsPanel extends React.PureComponent {
   static propTypes = {
@@ -482,8 +482,6 @@ export class PlayAlongPage extends React.Component {
       trackModes: {},
       externalMeta: null,
       localReconnectSources: [],
-      settingsPanelOpen: typeof window !== "undefined" ? window.innerWidth >= MIN_WIDTH_FOR_SETTINGS : false,
-      keyboardOpen: saved.keyboardOpen,
       showComputerKeys: loadShowComputerKeys(),
       metronome: props.midiOutput ? props.midiOutput.getMetronome() : null,
       liveNoteResults: null,
@@ -505,11 +503,8 @@ export class PlayAlongPage extends React.Component {
 
     this.pressNote = this.pressNote.bind(this)
     this.releaseNote = this.releaseNote.bind(this)
-    this.releaseFocus = this.releaseFocus.bind(this)
     this.setPlayNotes = this.setPlayNotes.bind(this)
     this.setShowComputerKeys = this.setShowComputerKeys.bind(this)
-    this.toggleSettings = this.toggleSettings.bind(this)
-    this.toggleKeyboard = this.toggleKeyboard.bind(this)
     this.handleReplayRun = this.handleReplayRun.bind(this)
     this.clearFeedback = this.clearFeedback.bind(this)
 
@@ -528,7 +523,16 @@ export class PlayAlongPage extends React.Component {
         e.preventDefault()
         this.togglePlay()
       },
-      "esc": () => this.stopOrRewind(),
+      "esc": event => {
+        if (this.state.songTimer?.running) {
+          // nothing else happens then, see st/components/exercise_layout
+          event.preventDefault()
+        } else if (document.documentElement.classList.contains("focus_mode")) {
+          return
+        }
+
+        this.stopOrRewind()
+      },
       "left": () => {
         if (!this.state.songTimer) return
         this.pausedOnMiss = false
@@ -697,14 +701,6 @@ export class PlayAlongPage extends React.Component {
     }
 
     return this.setters[name]
-  }
-
-  toggleSettings() {
-    this.setState(({ settingsPanelOpen }) => ({ settingsPanelOpen: !settingsPanelOpen }))
-  }
-
-  toggleKeyboard() {
-    this.setState(({ keyboardOpen }) => ({ keyboardOpen: !keyboardOpen }))
   }
 
   setShowComputerKeys(showComputerKeys) {
@@ -1125,7 +1121,6 @@ export class PlayAlongPage extends React.Component {
 
   componentDidMount() {
     setTitle(t("nav.play_along"))
-    document.addEventListener("click", this.releaseFocus)
     this.updateBeat(0)
     if (this.props.midiSource) {
       this.loadExternalMidi()
@@ -1148,18 +1143,9 @@ export class PlayAlongPage extends React.Component {
 
   componentWillUnmount() {
     this.unmounted = true
-    document.removeEventListener("click", this.releaseFocus)
     this.cancelPendingLoad()
     if (this.state.songTimer) {
       this.state.songTimer.reset()
-    }
-  }
-
-  // Clicking a button/checkbox shouldn't steal Space from Play/Pause
-  releaseFocus(event) {
-    let isMouse = event.detail > 0
-    if (isMouse && document.activeElement?.matches("button, input[type=checkbox]")) {
-      document.activeElement.blur()
     }
   }
 
@@ -1202,8 +1188,7 @@ export class PlayAlongPage extends React.Component {
       prevState.loopEnabled !== this.state.loopEnabled ||
       prevState.metronomeEnabled !== this.state.metronomeEnabled ||
       prevState.metronomeVolume !== this.state.metronomeVolume ||
-      prevState.countInEnabled !== this.state.countInEnabled ||
-      prevState.keyboardOpen !== this.state.keyboardOpen
+      prevState.countInEnabled !== this.state.countInEnabled
     ) {
       savePlayAlongSettings(this.state)
     }
@@ -1711,113 +1696,103 @@ export class PlayAlongPage extends React.Component {
     )
   }
 
-  renderHeader() {
-    const source = this.props.midiSource
-    const meta = this.state.externalMeta
-    const backUrl = source === "reading"
-      ? "/play-along/reading"
-      : source === "local"
-        ? "/play-along/local"
-        : "/play-along/online"
+  renderHeaderButtons() {
+    let {midiSource} = this.props
+
+    if (!midiSource) {
+      return <button
+        type="button"
+        className="outline"
+        onClick={() => this.setState({ enableEditor: !this.state.enableEditor })}
+      >
+        {t("play.editor")}
+      </button>
+    }
+
+    let library = ["reading", "local"].includes(midiSource) ? midiSource : "online"
+    return <Link to={`/play-along/${library}`} className={styles.back_link}>
+      ← {t("play.back_to_library")}
+    </Link>
+  }
+
+  renderTitle() {
+    let {externalMeta, songModel} = this.state
+    let title = externalMeta?.title || songModel?.title
+    if (!title) { return }
+
+    let details = externalMeta?.composer || externalMeta?.subtitle
+
+    return <span className={styles.title}>
+      <strong>{title}</strong>
+      {" "}
+      {details && <span className={layoutStyles.title_details}>{details}</span>}
+    </span>
+  }
+
+  renderNextPiece() {
+    if (this.state.externalMeta?.source != "reading") { return }
+
+    return <button
+      type="button"
+      className={classNames("outline", styles.next_reading_button)}
+      onClick={() => this.handleNextReadingPiece()}
+    >
+      <IconShuffle width={14} />
+      {t("play.next_reading_piece")}
+    </button>
+  }
+
+  // what else is known about it, and its other levels
+  renderSongDetails() {
+    let meta = this.state.externalMeta
+    if (!meta) { return }
+
+    let hasLevels = meta.source === "online" && meta.catalogSong?.levels?.length > 1
+    if (meta.gradeBand == null && !meta.key && !meta.timeSignature && !hasLevels &&
+      !meta.license && !meta.attribution
+    ) {
+      return
+    }
 
     return (
-      <div className={styles.page_header}>
-        <div className={styles.header_top_row}>
-          <div className={styles.header_actions_left}>
-            <button
-              type="button"
-              onClick={this.toggleSettings}
-              className="settings_toggle"
-            >
-              {t("practice.configure")}
-            </button>
+      <div className={styles.song_details}>
+        <div className={styles.song_details_row}>
+          {meta.gradeBand != null ? (
+            <span className={styles.header_grade_badge}>{formatGradeLabel(meta.gradeBand)}</span>
+          ) : null}
+          {meta.key ? <span className={styles.header_meta_tag}>{meta.key}</span> : null}
+          {meta.timeSignature ? <span className={styles.header_meta_tag}>{meta.timeSignature}</span> : null}
 
-            {source ? (
-              <Link to={backUrl} className={styles.back_link}>
-                ← {t("play.back_to_library")}
-              </Link>
-            ) : (
-              <button
-                type="button"
-                className="outline"
-                onClick={() => this.setState({ enableEditor: !this.state.enableEditor })}
-              >
-                {t("play.editor")}
-              </button>
-            )}
-          </div>
-
-          {meta?.source === "reading" ? (
-            <button
-              type="button"
-              className={classNames("outline", styles.next_reading_button)}
-              onClick={() => this.handleNextReadingPiece()}
-            >
-              <IconShuffle width={14} />
-              {t("play.next_reading_piece")}
-            </button>
+          {hasLevels ? (
+            <div className={styles.level_switcher}>
+              <span className={styles.level_switcher_label}>{t("play.difficulty_level")}</span>
+              {meta.catalogSong.levels.map(lvl => (
+                <Link
+                  key={lvl.level}
+                  to={`/play-along/online/${encodeURIComponent(meta.catalogSong.id)}/${lvl.level}`}
+                  className={classNames(styles.level_switch_pill, {
+                    [styles.active]: meta.activeLevel?.level === lvl.level,
+                  })}
+                >
+                  {lvl.level}. {formatLevelShortLabel(lvl)}
+                </Link>
+              ))}
+            </div>
           ) : null}
         </div>
 
-        {meta ? (
-          <div className={styles.header_meta_block}>
-            <div className={styles.external_title_row}>
-              <h2>{meta.title}</h2>
-              {meta.gradeBand != null ? (
-                <span className={styles.header_grade_badge}>
-                  {formatGradeLabel(meta.gradeBand)}
-                </span>
-              ) : null}
-              {meta.key ? <span className={styles.header_meta_tag}>{meta.key}</span> : null}
-              {meta.timeSignature ? <span className={styles.header_meta_tag}>{meta.timeSignature}</span> : null}
-            </div>
-
-            {meta.composer ? (
-              <div className={styles.external_subtitle}>{meta.composer}</div>
-            ) : meta.subtitle ? (
-              <div className={styles.external_subtitle}>{meta.subtitle}</div>
+        {meta.license || meta.attribution ? (
+          <div className={styles.attribution_bar}>
+            {meta.license ? <span>{meta.license}</span> : null}
+            {meta.attribution ? <span> · {meta.attribution}</span> : null}
+            {meta.sourceUrl ? (
+              <>
+                {" · "}
+                <a href={meta.sourceUrl} target="_blank" rel="noreferrer">
+                  {t("play.source_link")}
+                </a>
+              </>
             ) : null}
-
-            {meta.source === "online" && meta.catalogSong?.levels?.length > 1 ? (
-              <div className={styles.level_switcher}>
-                <span className={styles.level_switcher_label}>{t("play.difficulty_level")}</span>
-                {meta.catalogSong.levels.map(lvl => {
-                  let active = meta.activeLevel?.level === lvl.level
-                  return (
-                    <Link
-                      key={lvl.level}
-                      to={`/play-along/online/${encodeURIComponent(meta.catalogSong.id)}/${lvl.level}`}
-                      className={classNames(styles.level_switch_pill, {
-                        [styles.active]: active,
-                      })}
-                    >
-                      {lvl.level}. {formatLevelShortLabel(lvl)}
-                    </Link>
-                  )
-                })}
-              </div>
-            ) : null}
-
-            {meta.license || meta.attribution ? (
-              <div className={styles.attribution_bar}>
-                {meta.license ? <span>{meta.license}</span> : null}
-                {meta.attribution ? <span> · {meta.attribution}</span> : null}
-                {meta.sourceUrl ? (
-                  <>
-                    {" · "}
-                    <a href={meta.sourceUrl} target="_blank" rel="noreferrer">
-                      {t("play.source_link")}
-                    </a>
-                  </>
-                ) : null}
-              </div>
-            ) : null}
-          </div>
-        ) : this.state.songModel ? (
-          <div className={styles.header_meta_block}>
-            <div className={styles.external_title_row}>
-              <h2>{this.state.songModel.title}</h2>
-            </div>
           </div>
         ) : null}
       </div>
@@ -1884,52 +1859,46 @@ export class PlayAlongPage extends React.Component {
     )
   }
 
-  renderSettings() {
-    if (!this.state.settingsPanelOpen) {
-      return null
-    }
-
+  renderSettings(close) {
     let songStop = this.state.song ? this.state.song.getStopInBeats() : 0
 
     return (
-      <CSSTransition classNames="slide_right" timeout={{ enter: 200, exit: 100 }}>
-        <PlayAlongSettingsPanel
-          close={this.toggleSettings}
-          isExternalMidi={Boolean(this.props.midiSource)}
-          notationMode={this.state.notationMode}
-          setNotationMode={this.getSetter("notationMode")}
-          viewMode={this.state.viewMode}
-          setViewMode={this.getSetter("viewMode")}
-          fullWidth={this.state.fullWidth}
-          setFullWidth={this.getSetter("fullWidth")}
-          pixelsPerBeat={this.state.pixelsPerBeat}
-          setPixelsPerBeat={this.getSetter("pixelsPerBeat")}
-          playNotes={this.state.playNotes}
-          setPlayNotes={this.setPlayNotes}
-          enablePauseOnMiss={this.state.enablePauseOnMiss}
-          setEnablePauseOnMiss={this.getSetter("enablePauseOnMiss")}
-          loopEnabled={this.state.loopEnabled}
-          setLoopEnabled={this.getSetter("loopEnabled")}
-          loopLeft={this.state.loopLeft}
-          loopRight={this.state.loopRight}
-          songStop={songStop}
-          setLoopLeft={this.getSetter("loopLeft")}
-          setLoopRight={this.getSetter("loopRight")}
-          metronomeEnabled={this.state.metronomeEnabled}
-          setMetronomeEnabled={this.getSetter("metronomeEnabled")}
-          countInEnabled={this.state.countInEnabled}
-          setCountInEnabled={this.getSetter("countInEnabled")}
-          metronomeVolume={this.state.metronomeVolume}
-          setMetronomeVolume={this.getSetter("metronomeVolume")}
-          metronomeMultiplier={this.state.metronomeMultiplier}
-          setMetronomeMultiplier={this.getSetter("metronomeMultiplier")}
-          showComputerKeys={this.state.showComputerKeys}
-          setShowComputerKeys={this.setShowComputerKeys}
-          autoChordType={this.state.autoChordType}
-          chordMinSpacing={this.state.chordMinSpacing}
-          autochordsRate={this.state.autochordsRate}
-        />
-      </CSSTransition>
+      <PlayAlongSettingsPanel
+        close={close}
+        isExternalMidi={Boolean(this.props.midiSource)}
+        notationMode={this.state.notationMode}
+        setNotationMode={this.getSetter("notationMode")}
+        viewMode={this.state.viewMode}
+        setViewMode={this.getSetter("viewMode")}
+        fullWidth={this.state.fullWidth}
+        setFullWidth={this.getSetter("fullWidth")}
+        pixelsPerBeat={this.state.pixelsPerBeat}
+        setPixelsPerBeat={this.getSetter("pixelsPerBeat")}
+        playNotes={this.state.playNotes}
+        setPlayNotes={this.setPlayNotes}
+        enablePauseOnMiss={this.state.enablePauseOnMiss}
+        setEnablePauseOnMiss={this.getSetter("enablePauseOnMiss")}
+        loopEnabled={this.state.loopEnabled}
+        setLoopEnabled={this.getSetter("loopEnabled")}
+        loopLeft={this.state.loopLeft}
+        loopRight={this.state.loopRight}
+        songStop={songStop}
+        setLoopLeft={this.getSetter("loopLeft")}
+        setLoopRight={this.getSetter("loopRight")}
+        metronomeEnabled={this.state.metronomeEnabled}
+        setMetronomeEnabled={this.getSetter("metronomeEnabled")}
+        countInEnabled={this.state.countInEnabled}
+        setCountInEnabled={this.getSetter("countInEnabled")}
+        metronomeVolume={this.state.metronomeVolume}
+        setMetronomeVolume={this.getSetter("metronomeVolume")}
+        metronomeMultiplier={this.state.metronomeMultiplier}
+        setMetronomeMultiplier={this.getSetter("metronomeMultiplier")}
+        showComputerKeys={this.state.showComputerKeys}
+        setShowComputerKeys={this.setShowComputerKeys}
+        autoChordType={this.state.autoChordType}
+        chordMinSpacing={this.state.chordMinSpacing}
+        autochordsRate={this.state.autochordsRate}
+      />
     )
   }
 
@@ -2038,23 +2007,14 @@ export class PlayAlongPage extends React.Component {
             : t("play.practice_audio_off")}
         </button>
 
-        <div className={styles.spacer}></div>
-
-        <span
-          className={classNames(sliderStyles.slider_input, styles.transport_slider)}
-          title={t("play.bpm")}
-          onDoubleClick={() => this.setState({ bpm: this.state.defaultBpm })}
-        >
-          <span className={sliderStyles.slider_label}>BPM</span>
-          <Slider
-            min={10}
-            max={300}
-            defaultValue={this.state.defaultBpm}
-            onChange={this.getSetter("bpm")}
-            value={+this.state.bpm}
-          />
-          <span className={sliderStyles.slider_value}>{this.state.bpm}</span>
-        </span>
+        <TempoSlider
+          isBpm
+          min={10}
+          max={300}
+          defaultValue={this.state.defaultBpm}
+          onChange={this.getSetter("bpm")}
+          value={+this.state.bpm}
+        />
       </div>
     )
   }
@@ -2143,61 +2103,42 @@ export class PlayAlongPage extends React.Component {
 
     let renderedTracks = this.renderTracks()
     let isEditorShown = !this.props.midiSource && this.state.enableEditor
-    let showKeyboard = !isEditorShown && this.state.keyboardOpen
 
     return (
-      <div
+      <ExerciseLayout
         className={classNames(styles.play_along_page, {
           [styles.has_song]: Boolean(renderedTracks),
           [styles.full_width]: this.state.fullWidth,
-          settings_open: this.state.settingsPanelOpen,
-          keyboard_open: showKeyboard,
         })}
+        headerButtons={this.renderHeaderButtons()}
+        title={this.renderTitle()}
+        headerEnd={this.renderNextPiece()}
+        toolbar={this.renderTransportControls()}
+        footer={isEditorShown ? this.renderEditor() : null}
+        keyboard={isEditorShown ? null : this.renderKeyboard()}
+        renderSettings={close => this.renderSettings(close)}
       >
-        <div className={styles.play_along_workspace}>
-          <div className={styles.workspace_inner}>
-            {this.renderHeader()}
-            {this.renderSongTrackTools()}
+        {this.renderSongDetails()}
+        {this.renderSongTrackTools()}
 
-            <div className={classNames(staffStyles.staff_wrapper, styles.staff_wrapper)}>
-              {this.state.countIn != null ? (
-                <div className={styles.count_in_overlay} role="status" aria-live="polite">
-                  <span className={styles.count_in_number}>{this.state.countIn}</span>
-                </div>
-              ) : null}
-
-              {this.state.loading && !renderedTracks ? (
-                <div className={styles.loading_song}>{t("songs.loading")}</div>
-              ) : null}
-
-              {songError}
-              {renderedTracks}
-              {this.renderFeedbackBar()}
-              {this.renderTransportControls()}
+        <div className={classNames(staffStyles.staff_wrapper, styles.staff_wrapper)}>
+          {this.state.countIn != null ? (
+            <div className={styles.count_in_overlay} role="status" aria-live="polite">
+              <span className={styles.count_in_number}>{this.state.countIn}</span>
             </div>
+          ) : null}
 
-            {isEditorShown ? this.renderEditor() : null}
-          </div>
+          {this.state.loading && !renderedTracks ? (
+            <div className={styles.loading_song}>{t("songs.loading")}</div>
+          ) : null}
+
+          {songError}
+          {renderedTracks}
+          {this.renderFeedbackBar()}
         </div>
 
-        {showKeyboard ? this.renderKeyboard() : null}
-
-        <TransitionGroup>
-          {this.renderSettings()}
-        </TransitionGroup>
-
-        {!isEditorShown ? (
-          <button
-            type="button"
-            onClick={this.toggleKeyboard}
-            className={styles.keyboard_toggle}
-          >
-            {this.state.keyboardOpen ? t("practice.hide_keyboard") : t("practice.show_keyboard")}
-          </button>
-        ) : null}
-
         <Hotkeys keyMap={this.keyMap} />
-      </div>
+      </ExerciseLayout>
     )
   }
 

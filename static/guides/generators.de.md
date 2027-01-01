@@ -37,7 +37,7 @@ Die Levels werden der Reihe nach schwerer, und jedes bringt genau eine neue Sach
 
 Levels mit zwei Tonarten wechseln bei jedem Start zwischen ihnen. So liest du Kreuze und Bs. Du kannst unter **Tonart** auch selbst wechseln.
 
-Nach mindestens 40 Tönen oder Akkorden in einem Level achtet die App darauf, wie es läuft. Waren die letzten 20 hintereinander beim ersten Versuch richtig, schlägt sie dir unter den Noten das nächste Level vor. Waren 8 der letzten 20 falsch, schlägt sie dir das vorige vor. Mit **Nicht jetzt** bleibst du im Level, und die Zählung beginnt von vorn. Noten, die du ohne Fehler mit der Leertaste überspringst, zählen nicht mit.
+Nach mindestens 40 Tönen oder Akkorden in einem Level achtet die App darauf, wie es läuft. Waren die letzten 20 hintereinander beim ersten Versuch richtig, schlägt sie dir unter den Noten das nächste Level vor. Waren 8 der letzten 20 falsch, schlägt sie dir das vorige vor. Mit **Nicht jetzt** bleibst du im Level, und die Zählung beginnt von vorn. Noten, die du ohne Fehler mit der Pfeiltaste nach rechts überspringst, zählen nicht mit.
 
 Der Balken beim Level zeigt, wie nah du dran bist. Er beginnt in der Mitte. Jeder richtige Ton oder Akkord schiebt ihn nach rechts ins Grüne, zum nächsten Level. Jeder falsche schiebt ihn nach links ins Rote, zum vorigen. Am Anschlag wechselt das Level, oder die App schlägt es vor. Weil am Ende 20 hintereinander richtig sein müssen, wirft dich ein Fehler im letzten Stück auf die Hälfte der grünen Seite zurück.
 

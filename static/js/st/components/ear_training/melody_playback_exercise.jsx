@@ -15,15 +15,19 @@ import {parseMidiMessage} from "st/midi"
 import {RandomNotes} from "st/generators"
 import {STAVES} from "st/data"
 
+import ExerciseLayout from "st/components/exercise_layout"
 import Keyboard from "st/components/keyboard"
+import KeyboardSettings from "st/components/keyboard_settings"
+import LayoutSettings from "st/components/layout_settings"
+import EarTrainingSettings, {SettingsGroup} from "st/components/ear_training/settings_panel"
 
 import {setTitle} from "st/globals"
 import {t} from "st/i18n"
 import {noteLabel} from "st/note_labels"
+import {loadShowComputerKeys, saveShowComputerKeys} from "st/keyboard_input"
 
-import pageContainerStyles from "../page_container.module.css"
 import parentStyles from "../pages/ear_training_page.module.css"
-import styles from "./melody_playback_exercise.module.css"
+import settingsPanelStyles from "st/components/settings_panel.module.css"
 import sharedStyles from "st/components/shared.module.css"
 
 export default class MelodyPlaybackExercise extends React.Component {
@@ -36,8 +40,6 @@ export default class MelodyPlaybackExercise extends React.Component {
 
   constructor(props) {
     super(props)
-    this.setNotesPerMelody = value => this.setState({ notesPerMelody: value })
-
     this.state = {
       noteHistory: new NoteList([]),
       touchedNotes: {},
@@ -52,6 +54,7 @@ export default class MelodyPlaybackExercise extends React.Component {
 
       rand: new MersenneTwister(),
       successes: 0,
+      showComputerKeys: loadShowComputerKeys(),
     }
 
     // see st/midi_buttons
@@ -60,6 +63,7 @@ export default class MelodyPlaybackExercise extends React.Component {
       next: () => this.state.playing || this.state.locked || this.pushMelody(),
     }
 
+    this.setShowComputerKeys = this.setShowComputerKeys.bind(this)
     this.keyboardPressNote = this.keyboardPressNote.bind(this)
     this.keyboardReleaseNote = this.keyboardReleaseNote.bind(this)
   }
@@ -201,22 +205,59 @@ export default class MelodyPlaybackExercise extends React.Component {
     })
   }
 
+  setShowComputerKeys(showComputerKeys) {
+    saveShowComputerKeys(showComputerKeys)
+    this.setState({ showComputerKeys })
+  }
+
   render() {
-    let locked = this.state.playing || this.state.locked || false
+    return <ExerciseLayout
+      className={parentStyles.ear_training_page}
+      title={<strong>{t("melody.title")}</strong>}
+      headerEnd={<div className={sharedStyles.stat_container}>
+        <div className={sharedStyles.value}>{this.state.successes}</div>
+        <div className={sharedStyles.label}>{t("melody.melodies")}</div>
+      </div>}
+      toolbar={this.renderToolbar()}
+      keyboard={this.renderKeyboard()}
+      renderSettings={close => this.renderSettings(close)}
+    >
+      <div className={parentStyles.card}>
+        <strong className={parentStyles.status} role="status">{this.state.statusMessage}</strong>
 
-    let repeatButton, firstToggle
-    if (this.state.currentNotes) {
-      repeatButton = <button disabled={locked} onClick={(e) => {
-        e.preventDefault()
-        this.playMelody()
-      }}>{t("melody.repeat")}</button>
+        {this.state.currentNotes && <details>
+          <summary>{t("melody.first_note")}</summary>
+          <div className={parentStyles.solution}>
+            {this.state.currentNotes[0].map(note => noteLabel(note)).join(" ")}
+          </div>
+        </details>}
 
-      firstToggle = <details>
-        <summary>{t("melody.first_note")}</summary>
-        {this.state.currentNotes[0].map(note => noteLabel(note)).join(" ")}
-      </details>
-    }
+        <details className={parentStyles.instructions}>
+          <summary>{t("melody.how")}</summary>
+          <p>{t("melody.instructions")}</p>
+        </details>
+      </div>
+    </ExerciseLayout>
+  }
 
+  renderToolbar() {
+    let locked = !!(this.state.playing || this.state.locked)
+
+    // the one that's usually next stands out
+    return <div className={parentStyles.buttons}>
+      {this.state.currentNotes && <button
+        type="button"
+        disabled={locked}
+        onClick={() => this.playMelody()}>{t("melody.repeat")}</button>}
+      <button
+        type="button"
+        className={this.state.currentNotes ? "outline" : undefined}
+        disabled={locked}
+        onClick={() => this.pushMelody()}>{t("melody.new")}</button>
+    </div>
+  }
+
+  renderSettings(close) {
     let ranges = [
       {
         name: "singing",
@@ -226,143 +267,82 @@ export default class MelodyPlaybackExercise extends React.Component {
       ...STAVES.filter(s => s.mode == "notes")
     ]
 
+    let slider = (name, min, max, defaultValue) => <div
+      className={parentStyles.slider_row}
+      onDoubleClick={() => this.setState({ [name]: defaultValue })}
+    >
+      <Slider
+        min={min}
+        max={max}
+        defaultValue={defaultValue}
+        onChange={value => this.setState({ [name]: value })}
+        value={this.state[name]} />
+      <code>{this.state[name]}</code>
+    </div>
 
-    let page = <div className={classNames(pageContainerStyles.page_container, styles.page_container)}>
-      <details className={styles.instructions}>
-        <summary>{t("melody.how")}</summary>
-        <p>{t("melody.instructions")}</p>
-      </details>
-      <div className={styles.stat_controls}>
-        {repeatButton}
-        <button disabled={locked} onClick={(e) => {
-          e.preventDefault()
-          this.pushMelody()
-        }}>{t("melody.new")}</button>
-        {firstToggle}
-
-        <strong>{this.state.statusMessage}</strong>
-
-        <div className={styles.stats_row}>
-          <div className={sharedStyles.stat_container}>
-            <div className={sharedStyles.value}>{this.state.successes}</div>
-            <div className={sharedStyles.label}>{t("melody.melodies")}</div>
-          </div>
-        </div>
-      </div>
-
-      <fieldset>
-        <legend>{t("melody.notes_per_melody")}</legend>
-        <div
-          className={parentStyles.slider_group}
-          onDoubleClick={() => this.setNotesPerMelody(3)}
-        >
-          <Slider
-            min={2}
-            max={8}
-            defaultValue={3}
-            onChange={this.setNotesPerMelody}
-            value={this.state.notesPerMelody} />
-          <code>{this.state.notesPerMelody}</code>
-        </div>
-
-        <span className={styles.spacer}></span>
-
-        <label>
+    return <EarTrainingSettings close={close}>
+      <SettingsGroup title={t("melody.notes_per_melody")}>
+        {slider("notesPerMelody", 2, 8, 3)}
+        <label className={classNames(settingsPanelStyles.checkbox_row, parentStyles.checkbox)}>
           <input
             type="checkbox"
             checked={this.state.continuousMelody}
-            onChange={e => {
-              this.setState({continuousMelody: e.target.checked})
-            }} />
-
-          <span className="label">{t("melody.continuous")}</span>
+            onChange={e => this.setState({ continuousMelody: e.target.checked })} />
+          {" "}
+          {t("melody.continuous")}
         </label>
-      </fieldset>
+      </SettingsGroup>
 
-      <fieldset>
-        <legend>{t("melody.notes_per_column")}</legend>
-        <div
-          className={parentStyles.slider_group}
-          onDoubleClick={() => this.setState({ notesPerColumn: 1 })}
-        >
-          <Slider
-            min={1}
-            max={4}
-            defaultValue={1}
-            onChange={(value) => {
-              this.setState({ notesPerColumn: value })
-            }}
-            value={this.state.notesPerColumn} />
-          <code>{this.state.notesPerColumn}</code>
-        </div>
-      </fieldset>
+      <SettingsGroup title={t("melody.notes_per_column")}>
+        {slider("notesPerColumn", 1, 4, 1)}
+      </SettingsGroup>
 
-      <fieldset className={parentStyles.range_picker}>
-        <legend>{t("melody.range")}</legend>
-        {ranges.map(r => {
-          return <button
-            className={classNames({
-              [parentStyles.active]: r.range.join(",") == this.state.melodyRange.join(",")
+      <SettingsGroup
+        title={t("melody.range")}
+        hint={this.state.melodyRange.map(note => noteLabel(note)).join(" – ")}
+      >
+        <div className={settingsPanelStyles.button_group}>
+          {ranges.map(({name, label, range}) => <button
+            key={name}
+            type="button"
+            className={classNames(settingsPanelStyles.toggle_option, {
+              [settingsPanelStyles.active]: range.join(",") == this.state.melodyRange.join(",")
             })}
-            onClick={e => {
-              e.preventDefault();
-              this.setState({
-                melodyRange: r.range
-              })
-            }}
-            key={r.name}>{r.label || t(`staff.${r.name}`)}</button>
-        })}
-        <span className={parentStyles.current_range}>
-          {this.state.melodyRange.map(note => noteLabel(note)).join(" – ")}
-        </span>
-      </fieldset>
+            onClick={() => this.setState({ melodyRange: range })}>
+            {label || t(`staff.${name}`)}
+          </button>)}
+        </div>
+      </SettingsGroup>
 
-      <fieldset>
-        <legend>{t("melody.direction")}</legend>
+      <SettingsGroup title={t("melody.direction")}>
         <Select
+          className={parentStyles.select}
           value={this.state.melodyDirection}
-          onChange={(val) => {
-            this.setState({
-              melodyDirection: val
-            })
-          }}
+          onChange={melodyDirection => this.setState({ melodyDirection })}
           options={["any", "asc", "desc"].map(value => ({
             name: t(`melody.direction.${value}`), value
-          }))}
-      />
+          }))} />
+      </SettingsGroup>
 
-      </fieldset>
+      <SettingsGroup title={t("melody.scale")}>
+        <Select
+          className={parentStyles.select}
+          value={this.state.melodyScaleRoot}
+          onChange={melodyScaleRoot => this.setState({ melodyScaleRoot })}
+          options={[
+            { name: t("melody.random_scale"), value: "random"},
+            ...MelodyPlaybackExercise.ROOTS.map(root => ({
+              name: t("key.major", { key: noteLabel(root) }), value: root
+            }))
+          ]} />
+      </SettingsGroup>
 
-      <fieldset>
-        <legend>{t("melody.scale")}</legend>
-        {this.renderScalePicker()}
-      </fieldset>
-    </div>
+      <LayoutSettings />
 
-    return <div className={styles.melody_playback_exercise}>
-      <div className={parentStyles.exercise_header}>
-        {this.props.toggleSidebarButton}
-        <h1 className={parentStyles.exercise_label}>{t("melody.title")}</h1>
-      </div>
-      {page}
-      {this.renderKeyboard()}
-    </div>
-  }
-
-  renderScalePicker() {
-    if (!this.props.midi) {
-      return;
-    }
-
-    return <label>
-      <Select
-        value={this.state.melodyScaleRoot}
-        onChange={(val) => this.setState({ melodyScaleRoot: val})}
-        options={[
-          { name: t("melody.random_scale"), value: "random"},
-          ...MelodyPlaybackExercise.ROOTS.map((r) => ({ name: t("key.major", { key: noteLabel(r) }), value: r }))
-        ]}/>
-    </label>
+      <KeyboardSettings
+        showComputerKeys={this.state.showComputerKeys}
+        setShowComputerKeys={this.setShowComputerKeys} />
+    </EarTrainingSettings>
   }
 
   keyboardPressNote(note) {
@@ -430,7 +410,7 @@ export default class MelodyPlaybackExercise extends React.Component {
       upper={this.state.melodyRange[1]}
       heldNotes={this.state.keyboardHeldNotes}
       midiOutput={this.props.midiOutput}
-      className={styles.keyboard}
+      showComputerKeys={this.state.showComputerKeys}
       onKeyDown={this.keyboardPressNote}
       onKeyUp={this.keyboardReleaseNote} />
   }

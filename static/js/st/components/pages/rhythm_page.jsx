@@ -12,7 +12,7 @@ import LevelMessage from "st/components/level_message"
 import RhythmFeedback from "st/components/rhythm_feedback"
 import RhythmStaff from "st/components/rhythm_staff"
 import Select from "st/components/select"
-import Slider from "st/components/slider"
+import TempoSlider from "st/components/tempo_slider"
 
 import RhythmClock from "st/rhythm_clock"
 import {NoOutputError} from "st/rhythm_output"
@@ -33,7 +33,6 @@ import {t} from "st/i18n"
 
 import layoutStyles from "st/components/exercise_layout.module.css"
 import settingsPanelStyles from "st/components/settings_panel.module.css"
-import sliderStyles from "st/components/slider.module.css"
 import styles from "./rhythm_page.module.css"
 
 // the last note can be late too, in milliseconds
@@ -190,6 +189,7 @@ export default class RhythmPage extends React.PureComponent {
         event.preventDefault()
         this.goOn()
       },
+      "right": () => this.next(),
       "esc": event => {
         if (!this.state.running) { return }
         event.preventDefault()
@@ -238,7 +238,6 @@ export default class RhythmPage extends React.PureComponent {
 
   componentDidMount() {
     setTitle(t("nav.rhythm"))
-    document.addEventListener("click", this.releaseFocus)
 
     // It takes a moment, this way it's done when it's needed. If it doesn't work there's
     // another try then
@@ -259,18 +258,8 @@ export default class RhythmPage extends React.PureComponent {
   }
 
   componentWillUnmount() {
-    document.removeEventListener("click", this.releaseFocus)
     clearTimeout(this.startedLevelTimeout)
     this.clock.close()
-  }
-
-  // The space key is for playing, but a button that was clicked before would get it. Doesn't
-  // change anything for those who use the keyboard to get there
-  releaseFocus(event) {
-    let isMouse = event.detail > 0
-    if (isMouse && document.activeElement?.matches("button, input[type=checkbox]")) {
-      document.activeElement.blur()
-    }
   }
 
   onMidiMessage(message) {
@@ -328,9 +317,6 @@ export default class RhythmPage extends React.PureComponent {
     this.tries = new LineTries()
     this.startProgress(level, exercise)
     this.setState({ [key]: level, line: randomLine(level), feedback: null, measuring: null, suggestedLevel: null })
-
-    // the list has the focus otherwise, see releaseFocus
-    document.activeElement?.blur()
   }
 
   setAutoLevel(autoLevel) {
@@ -716,21 +702,14 @@ export default class RhythmPage extends React.PureComponent {
         )}
       </div>
 
-      <span
-        className={classNames(sliderStyles.slider_input, styles.tempo)}
-        title={t("rhythm.bpm")}
-        onDoubleClick={() => { if (!measuring) this.setBpm(DEFAULT_BPM) }}
-      >
-        <span className={sliderStyles.slider_label}>{t("practice.speed")}</span>
-        <Slider
-          min={MIN_BPM}
-          max={MAX_BPM}
-          defaultValue={DEFAULT_BPM}
-          onChange={this.setBpm}
-          disabled={!!measuring}
-          value={measuring ? LATENCY_BPM : bpm} />
-        <span className={sliderStyles.slider_value}>{measuring ? LATENCY_BPM : bpm}</span>
-      </span>
+      <TempoSlider
+        isBpm
+        min={MIN_BPM}
+        max={MAX_BPM}
+        defaultValue={DEFAULT_BPM}
+        onChange={this.setBpm}
+        disabled={!!measuring}
+        value={measuring ? LATENCY_BPM : bpm} />
     </>
   }
 

@@ -8,7 +8,8 @@
     }
 }
 
-/* used on exercise pages, songs page */
+/* used on the songs page, looks like the settings of the exercises in
+ * st/components/settings_panel.module.css */
 .has_sidebar {
     width: auto;
     max-width: none;
@@ -52,10 +53,11 @@
     }
 
     .sidebar {
-        width: 250px;
+        width: var(--settings-panel-width);
         flex: none;
         box-sizing: border-box;
-        background: #EFEFEF;
+        background: var(--settings-panel-background);
+        border-right: 2px solid var(--border-color);
         padding: 20px;
 
         .nav_header {

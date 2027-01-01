@@ -4,12 +4,10 @@ import classNames from "classnames"
 import {TransitionGroup, CSSTransition} from "react-transition-group"
 
 import {t} from "st/i18n"
+import {loadExercisePanels, saveKeyboardOpen, saveSettingsOpen} from "st/exercise_panels"
 
 import sharedStyles from "st/components/shared.module.css"
 import styles from "./exercise_layout.module.css"
-
-// the settings are open at first unless there'd be no room left for the exercise
-const MIN_WIDTH_FOR_SETTINGS = 700
 
 // What the pages for practicing have in common: settings on the left, a keyboard at
 // the bottom, and the exercise in between with a header above and a toolbar below
@@ -19,7 +17,10 @@ export default class ExerciseLayout extends React.Component {
     children: types.node,
 
     title: types.node, // next to the buttons in the header
+    headerButtons: types.node, // more of them, after the ones that every page has
+    headerEnd: types.node, // on the right, where the stats are on other pages
     toolbar: types.node,
+    footer: types.node, // below the toolbar
     keyboard: types.node, // there's a button for hiding it if there is one
 
     stats: types.shape({
@@ -39,10 +40,11 @@ export default class ExerciseLayout extends React.Component {
     this.toggleSettings = this.toggleSettings.bind(this)
     this.toggleKeyboard = this.toggleKeyboard.bind(this)
     this.onKeyDown = this.onKeyDown.bind(this)
+    this.onPointerDown = this.onPointerDown.bind(this)
+    this.releaseFocus = this.releaseFocus.bind(this)
 
     this.state = {
-      settingsOpen: window.innerWidth >= MIN_WIDTH_FOR_SETTINGS,
-      keyboardOpen: true,
+      ...loadExercisePanels(window.innerWidth),
       // only the exercise, the toolbar and the keyboard are left
       focus: false,
     }
@@ -50,20 +52,43 @@ export default class ExerciseLayout extends React.Component {
 
   componentDidMount() {
     window.addEventListener("keydown", this.onKeyDown)
+    window.addEventListener("pointerdown", this.onPointerDown, true)
+    // before anything is done for the click, that can give the focus to something else
+    window.addEventListener("click", this.releaseFocus, true)
+    window.addEventListener("change", this.releaseFocus)
   }
 
   componentWillUnmount() {
     window.removeEventListener("keydown", this.onKeyDown)
+    window.removeEventListener("pointerdown", this.onPointerDown, true)
+    window.removeEventListener("click", this.releaseFocus, true)
+    window.removeEventListener("change", this.releaseFocus)
     document.documentElement.classList.remove("focus_mode")
   }
 
   // The pages are first because their listeners are added before this one. They prevent the
   // default if there was something to stop
   onKeyDown(event) {
+    this.usesMouse = false
+
     if (event.key != "Escape" || event.defaultPrevented || !this.state.focus) { return }
     if (document.querySelector("dialog[open]")) { return }
 
     this.setFocus(false)
+  }
+
+  onPointerDown() {
+    this.usesMouse = true
+  }
+
+  // The space key is for the exercise, but something that was clicked before would get it.
+  // Doesn't change anything for those who use the keyboard to get there
+  releaseFocus(event) {
+    let selector = event.type == "change" ? "select" : "button, input[type=checkbox]"
+
+    if (this.usesMouse && document.activeElement?.matches(selector)) {
+      document.activeElement.blur()
+    }
   }
 
   setFocus(focus) {
@@ -73,15 +98,19 @@ export default class ExerciseLayout extends React.Component {
   }
 
   toggleSettings() {
-    this.setState(({settingsOpen}) => ({ settingsOpen: !settingsOpen }))
+    let settingsOpen = !this.state.settingsOpen
+    saveSettingsOpen(settingsOpen, window.innerWidth)
+    this.setState({ settingsOpen })
   }
 
   toggleKeyboard() {
-    this.setState(({keyboardOpen}) => ({ keyboardOpen: !keyboardOpen }))
+    let keyboardOpen = !this.state.keyboardOpen
+    saveKeyboardOpen(keyboardOpen)
+    this.setState({ keyboardOpen })
   }
 
   render() {
-    let {className, children, toolbar, keyboard, renderSettings} = this.props
+    let {className, children, toolbar, footer, keyboard, renderSettings} = this.props
     let {settingsOpen, keyboardOpen, focus} = this.state
 
     let showSettings = settingsOpen && !focus
@@ -96,8 +125,11 @@ export default class ExerciseLayout extends React.Component {
       <div className={styles.workspace}>
         <div className={styles.workspace_wrapper}>
           {this.renderHeader()}
-          {children}
-          <div className={styles.toolbar}>{toolbar}</div>
+          <div className={styles.exercise}>
+            {children}
+            <div className={styles.toolbar}>{toolbar}</div>
+            {footer}
+          </div>
         </div>
       </div>
 
@@ -138,7 +170,7 @@ export default class ExerciseLayout extends React.Component {
   }
 
   renderHeader() {
-    let {stats, onShowStats, statsTitle} = this.props
+    let {stats, onShowStats, statsTitle, headerButtons, headerEnd} = this.props
 
     let stat = (label, value, onClick) =>
       <div className={sharedStyles.stat_container} onClick={onClick}>
@@ -155,6 +187,7 @@ export default class ExerciseLayout extends React.Component {
         <button type="button" title={t("practice.focus_hint")} onClick={() => this.setFocus(true)}>
           {t("practice.focus")}
         </button>
+        {headerButtons}
       </div>
 
       <div className={styles.title}>{this.props.title}</div>
@@ -164,6 +197,8 @@ export default class ExerciseLayout extends React.Component {
         {stat(t("practice.hits"), stats.hits, onShowStats)}
         {stat(t("practice.misses"), stats.misses, onShowStats)}
       </div>}
+
+      {headerEnd && <div className={styles.stats}>{headerEnd}</div>}
     </div>
   }
 }

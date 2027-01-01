@@ -50,6 +50,17 @@ There are many different tools included to practice your music and sight reading
 * **[Ear Training](/ear-training)** -- Various tools to practice your ear, including interval recognition and playing back a melody.
 * **[Flash Cards](/flash-cards)** -- Generates random flash cards to help you memorize or quickly identify things related to music theory: intervals, chords and the key signatures of the major and minor keys. You can answer intervals and key signatures with a MIDI keyboard too. Chords and key signatures have levels that change by the same rules as when [reading notes](/guide/generators): the app suggests them, or switches by itself. How much it takes for the next level depends on how much there is in it, though: every chord has to be right twice, or every key twice in both clefs, without a mistake in between
 
+## Keys on your Computer
+
+These keys work in every exercise:
+
+* **Space** -- starts and stops the exercise, or goes on. On the staff it switches between **Wait** and **Scroll**, and with flash cards you'll get the next card after you've used **Show answer**.
+* **Right arrow** -- skips the note, line, exercise, melody or card. In Play Along the arrow keys go forward and back. There's nothing to skip in a Note Run.
+* **Esc** -- stops what's playing. If there's nothing to stop it leaves the focus mode. In Play Along it goes back to the beginning when you're not in focus mode.
+
+**Focus** hides everything you don't need for practicing. **Fullscreen** on the top
+right uses the entire screen and leaves everything else where it is.
+
 ## Using a MIDI Keyboard
 
 Although it's possible to play using your mouse or computer keyboard, we

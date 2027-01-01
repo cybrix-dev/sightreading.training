@@ -391,7 +391,6 @@ export default class NoteRunPage extends React.Component {
 
     this.pressNote = this.pressNote.bind(this)
     this.releaseNote = this.releaseNote.bind(this)
-    this.releaseFocus = this.releaseFocus.bind(this)
     this.toggleRun = this.toggleRun.bind(this)
     this.stopRun = this.stopRun.bind(this)
     this.setTrack = this.setTrack.bind(this)
@@ -434,7 +433,6 @@ export default class NoteRunPage extends React.Component {
 
   componentDidMount() {
     setTitle(t("nav.note_run"))
-    document.addEventListener("click", this.releaseFocus)
     this.preparePreview(this.state.track, this.state.mode, this.state.startStage, this.state.record)
 
     this.observer = new ResizeObserver(([{target}]) => {
@@ -482,7 +480,6 @@ export default class NoteRunPage extends React.Component {
 
   componentWillUnmount() {
     this.observer.disconnect()
-    document.removeEventListener("click", this.releaseFocus)
     if (this.confirmResetTimer) {
       window.clearTimeout(this.confirmResetTimer)
       this.confirmResetTimer = null
@@ -494,13 +491,6 @@ export default class NoteRunPage extends React.Component {
       }
     }
     this.stream.destroy()
-  }
-
-  releaseFocus(event) {
-    let isMouse = event.detail > 0
-    if (isMouse && document.activeElement?.matches("button, input[type=checkbox], select")) {
-      document.activeElement.blur()
-    }
   }
 
   onMidiMessage(message) {

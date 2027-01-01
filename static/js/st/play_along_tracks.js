@@ -17,7 +17,6 @@ export const DEFAULT_PLAY_ALONG_SETTINGS = {
   metronomeEnabled: true,
   metronomeVolume: DEFAULT_METRONOME_VOLUME,
   countInEnabled: true,
-  keyboardOpen: true,
 }
 
 export function clampMetronomeVolume(value) {
@@ -51,7 +50,6 @@ export function loadPlayAlongSettings() {
     metronomeEnabled: saved.metronomeEnabled !== false,
     metronomeVolume: clampMetronomeVolume(saved.metronomeVolume),
     countInEnabled: saved.countInEnabled !== false,
-    keyboardOpen: saved.keyboardOpen !== false,
   }
 }
 
@@ -69,7 +67,6 @@ export function savePlayAlongSettings(settings) {
     metronomeEnabled: settings.metronomeEnabled !== false,
     metronomeVolume: clampMetronomeVolume(settings.metronomeVolume),
     countInEnabled: settings.countInEnabled !== false,
-    keyboardOpen: settings.keyboardOpen !== false,
   })
 }
 
